@@ -26,6 +26,9 @@ qt_add_qml_module(appHopper_Rewrite
     VERSION 1.0
     QML_FILES
         qml/core/Main.qml
+
+        qml/primitives/StyledButton.qml
+        qml/primitives/StyledCheckBox.qml
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

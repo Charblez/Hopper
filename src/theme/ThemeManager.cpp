@@ -109,7 +109,7 @@ void ThemeManager::mf_ensureDefaultTheme()
         .outerRadiusPx = 16,
         .innerRadiusPx = 8,
         .borderWidthPx = 2,
-        .fieldHeightPx = 32,
+        .fieldHeightPx = 40,
     };
 
     JsonThemeHandler::saveTheme(darkTheme);

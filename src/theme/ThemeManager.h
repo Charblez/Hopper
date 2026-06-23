@@ -43,9 +43,9 @@ class ThemeManager : public QObject
     Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeChanged)
     Q_PROPERTY(QFont font READ font NOTIFY themeChanged)
     Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeChanged)
-    Q_PROPERTY(int innerRadiusPx READ outerRadiusPx NOTIFY themeChanged)
-    Q_PROPERTY(int borderWidthPx READ outerRadiusPx NOTIFY themeChanged)
-    Q_PROPERTY(int fieldHeightPx READ outerRadiusPx NOTIFY themeChanged)
+    Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeChanged)
+    Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeChanged)
+    Q_PROPERTY(int fieldHeightPx READ fieldHeightPx NOTIFY themeChanged)
 
 public:
     //-----------------------------------------------------------------------

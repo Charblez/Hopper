@@ -23,5 +23,16 @@ ApplicationWindow {
         anchors.margins: 16
         color: ThemeManager.surface1
         radius: ThemeManager.outerRadiusPx
+
+        StyledCheckBox
+        {
+            width: 40
+            height: 40
+            borderWidth: 2
+            borderColor: ThemeManager.primary0
+
+            backgroundColor: ThemeManager.surface2
+            backgroundColorChecked: ThemeManager.primary0
+        }
     }
 }
