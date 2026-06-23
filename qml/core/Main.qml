@@ -1,11 +1,24 @@
+//---------------------------------------------------------------------------
+// Filename: Main.qml
+// Author: Charles Bassani
+// Description: Main qml form
+//---------------------------------------------------------------------------
+import Hopper_Rewrite 1.0
+//---------------------------------------------------------------------------
+
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
 import QtQuick.Layouts
 
-import Hopper_Rewrite 1.0
-
-ApplicationWindow {
+//---------------------------------------------------------------------------
+// QML Definition
+//---------------------------------------------------------------------------
+ApplicationWindow
+{
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
     width: 640
     height: 480
     visible: true
@@ -23,16 +36,5 @@ ApplicationWindow {
         anchors.margins: 16
         color: ThemeManager.surface1
         radius: ThemeManager.outerRadiusPx
-
-        StyledCheckBox
-        {
-            width: 40
-            height: 40
-            borderWidth: 2
-            borderColor: ThemeManager.primary0
-
-            backgroundColor: ThemeManager.surface2
-            backgroundColorChecked: ThemeManager.primary0
-        }
     }
 }

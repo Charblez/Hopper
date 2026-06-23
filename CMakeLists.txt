@@ -9,7 +9,9 @@ find_package(Qt6 REQUIRED COMPONENTS Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(appHopper_Rewrite
-    src/core/_Formatting.txt
+    src/core/_Formatting_h.txt
+    src/core/_Formatting_cpp.txt
+    src/core/_Formatting_qml.txt
     src/core/Logging.h
     src/core/Logging.cpp
     src/core/main.cpp
