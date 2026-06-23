@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: ThemeColor.h
+// Filename: Theme.h
 // Author: Charles Bassani
 // Description: Colors to be loaded into ThemeManager
 //---------------------------------------------------------------------------
@@ -13,7 +13,7 @@
 //---------------------------------------------------------------------------
 // Struct Definition
 //---------------------------------------------------------------------------
-struct ThemeColor
+struct Theme
 {
     QString name;
     QColor contrast;
@@ -35,4 +35,8 @@ struct ThemeColor
     QColor danger;
     QColor dangerFill;
     QFont font;
+    int outerRadiusPx;
+    int innerRadiusPx;
+    int borderWidthPx;
+    int fieldHeightPx;
 };

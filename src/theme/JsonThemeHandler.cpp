@@ -42,7 +42,7 @@ QStringList JsonThemeHandler::getThemes()
     return ret;
 }
 
-void JsonThemeHandler::saveTheme(ThemeColor &arg_theme)
+void JsonThemeHandler::saveTheme(Theme &arg_theme)
 {
     //Ensure themes dir exists
     QDir themesDir = mf_checkThemeFolderExistance();
@@ -84,6 +84,10 @@ void JsonThemeHandler::saveTheme(ThemeColor &arg_theme)
     obj.insert("danger", arg_theme.danger.name(QColor::HexArgb));
     obj.insert("danger_fill", arg_theme.dangerFill.name(QColor::HexArgb));
     obj.insert("font", arg_theme.font.toString());
+    obj.insert("outer_radius_px", arg_theme.outerRadiusPx);
+    obj.insert("inner_radius_px", arg_theme.innerRadiusPx);
+    obj.insert("border_width_px", arg_theme.borderWidthPx);
+    obj.insert("field_height_px", arg_theme.fieldHeightPx);
 
     doc.setObject(obj);
 
@@ -98,7 +102,7 @@ void JsonThemeHandler::saveTheme(ThemeColor &arg_theme)
     qCDebug(THEME).noquote() << "Wrote theme data to" << themeName + ".json";
 }
 
-bool JsonThemeHandler::loadTheme(ThemeColor &arg_theme, const QString &arg_themeName)
+bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
 {
     //Ensure themes dir exists
     QDir themesDir = mf_checkThemeFolderExistance();
@@ -145,7 +149,8 @@ bool JsonThemeHandler::loadTheme(ThemeColor &arg_theme, const QString &arg_theme
         "name", "contrast", "contrast_dull", "highlight", "primary0", "primary1",
         "primary2", "primary_fill", "surface0", "surface1", "surface2", "good",
         "good_fill", "warning", "warning_fill", "bad", "bad_fill", "danger",
-        "danger_fill", "font"
+        "danger_fill", "font", "outer_radius_px", "inner_radius_px",
+        "border_width_px", "field_height_px"
     };
 
     for(const QString &key : requiredKeys)
@@ -178,6 +183,10 @@ bool JsonThemeHandler::loadTheme(ThemeColor &arg_theme, const QString &arg_theme
     arg_theme.danger       = QColor(obj.value("danger").toString());
     arg_theme.dangerFill   = QColor(obj.value("danger_fill").toString());
     arg_theme.font.fromString(obj.value("font").toString());
+    arg_theme.outerRadiusPx = obj.value("outer_radius_px").toInt();
+    arg_theme.innerRadiusPx = obj.value("inner_radius_px").toInt();
+    arg_theme.borderWidthPx = obj.value("border_width_px").toInt();
+    arg_theme.fieldHeightPx = obj.value("field_height_px").toInt();
 
     jsonFile.close();
     qCDebug(THEME) << "Loaded theme: " << themeName;

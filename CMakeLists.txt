@@ -18,7 +18,7 @@ qt_add_executable(appHopper_Rewrite
     src/theme/ThemeManager.cpp
     src/theme/JsonThemeHandler.h
     src/theme/JsonThemeHandler.cpp
-    src/theme/ThemeColor.h
+    src/theme/Theme.h
 )
 
 qt_add_qml_module(appHopper_Rewrite

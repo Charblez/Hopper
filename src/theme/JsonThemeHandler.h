@@ -11,7 +11,7 @@
 #include <QObject>
 #include <QString>
 
-#include "ThemeColor.h"
+#include "Theme.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -28,8 +28,8 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     static QStringList getThemes();
-    static void saveTheme(ThemeColor& arg_theme);
-    static bool loadTheme(ThemeColor& arg_theme, const QString& arg_themeName);
+    static void saveTheme(Theme& arg_theme);
+    static bool loadTheme(Theme& arg_theme, const QString& arg_themeName);
 
 private:
     //-----------------------------------------------------------------------

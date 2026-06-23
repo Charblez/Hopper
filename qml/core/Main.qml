@@ -14,7 +14,14 @@ ApplicationWindow {
     background: Rectangle
     {
         anchors.fill: parent
-        color: ThemeManager.primary0
+        color: ThemeManager.surface0
+    }
 
+    Rectangle
+    {
+        anchors.fill: parent
+        anchors.margins: 16
+        color: ThemeManager.surface1
+        radius: ThemeManager.outerRadiusPx
     }
 }

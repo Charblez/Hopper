@@ -10,7 +10,7 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 
-#include "ThemeColor.h"
+#include "Theme.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -42,6 +42,10 @@ class ThemeManager : public QObject
     Q_PROPERTY(QColor danger READ danger NOTIFY themeChanged)
     Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeChanged)
     Q_PROPERTY(QFont font READ font NOTIFY themeChanged)
+    Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeChanged)
+    Q_PROPERTY(int innerRadiusPx READ outerRadiusPx NOTIFY themeChanged)
+    Q_PROPERTY(int borderWidthPx READ outerRadiusPx NOTIFY themeChanged)
+    Q_PROPERTY(int fieldHeightPx READ outerRadiusPx NOTIFY themeChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -83,6 +87,10 @@ public:
     QColor danger() const;
     QColor dangerFill() const;
     QFont font() const;
+    int outerRadiusPx() const;
+    int innerRadiusPx() const;
+    int borderWidthPx() const;
+    int fieldHeightPx() const;
 
 private:
     //-----------------------------------------------------------------------
@@ -98,7 +106,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    static ThemeColor m_activeTheme;
+    static Theme m_activeTheme;
     static QStringList m_themesList;
 
 signals:

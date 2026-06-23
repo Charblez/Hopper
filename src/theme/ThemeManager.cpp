@@ -10,7 +10,7 @@
 //---------------------------------------------------------------------------
 // Singleton Setup
 //---------------------------------------------------------------------------
-ThemeColor ThemeManager::m_activeTheme;
+Theme ThemeManager::m_activeTheme;
 QStringList ThemeManager::m_themesList;
 
 ThemeManager &ThemeManager::instance()
@@ -59,6 +59,10 @@ QColor ThemeManager::badFill() const { return m_activeTheme.badFill; }
 QColor ThemeManager::danger() const { return m_activeTheme.danger; }
 QColor ThemeManager::dangerFill() const { return m_activeTheme.dangerFill; }
 QFont ThemeManager::font() const { return m_activeTheme.font; }
+int ThemeManager::outerRadiusPx() const { return m_activeTheme.outerRadiusPx; }
+int ThemeManager::innerRadiusPx() const { return m_activeTheme.innerRadiusPx; }
+int ThemeManager::borderWidthPx() const { return m_activeTheme.borderWidthPx; }
+int ThemeManager::fieldHeightPx() const { return m_activeTheme.fieldHeightPx; }
 
 //---------------------------------------------------------------------------
 // Private Constructors/Destructor
@@ -81,7 +85,7 @@ ThemeManager::ThemeManager(QObject* argp_parent)
 //---------------------------------------------------------------------------
 void ThemeManager::mf_ensureDefaultTheme()
 {
-    ThemeColor darkTheme = {
+    Theme darkTheme = {
         .name          = "Dark",
         .contrast      = QColor(0xFFf4f7f8),
         .contrastDull  = QColor(0xFF8b969b),
@@ -101,7 +105,11 @@ void ThemeManager::mf_ensureDefaultTheme()
         .badFill       = QColor(0x24e63838),
         .danger        = QColor(0xFFee6666),
         .dangerFill    = QColor(0x24e63838),
-        .font          = QFont("Segoe UI Variable")
+        .font          = QFont("Segoe UI Variable"),
+        .outerRadiusPx = 16,
+        .innerRadiusPx = 8,
+        .borderWidthPx = 2,
+        .fieldHeightPx = 32,
     };
 
     JsonThemeHandler::saveTheme(darkTheme);
