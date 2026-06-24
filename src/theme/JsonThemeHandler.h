@@ -28,12 +28,6 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     static QStringList getThemes();
-    static void saveTheme(Theme& arg_theme);
     static bool loadTheme(Theme& arg_theme, const QString& arg_themeName);
-
-private:
-    //-----------------------------------------------------------------------
-    // Private Functions
-    //-----------------------------------------------------------------------
-    static QDir mf_checkThemeFolderExistance();
+    static bool saveTheme(Theme& arg_theme);
 };

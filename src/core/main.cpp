@@ -10,6 +10,7 @@
 
 #include "Logging.h"
 #include "src/theme/ThemeManager.h"
+#include "src/core/FileSystemValidator.h"
 
 void initSingletons()
 {
@@ -29,6 +30,8 @@ int main(int argc, char *argv[])
 
     //Install message handler
     qInstallMessageHandler(customMessagePattern);
+
+    FileSystemValidator::validate();
 
     //Init singletons
     initSingletons();
