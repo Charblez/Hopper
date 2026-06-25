@@ -1,20 +1,30 @@
+//---------------------------------------------------------------------------
+// Filename: JsonAppConfigHandler.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
 #include "JsonAppConfigHandler.h"
+//---------------------------------------------------------------------------
 
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
 
-#include "src/core/FileSystemValidator.h"
 #include "src/core/Logging.h"
 
+//---------------------------------------------------------------------------
+// Public Constructors/Destructor
+//---------------------------------------------------------------------------
 JsonAppConfigHandler::JsonAppConfigHandler(QObject* argp_parent)
     : QObject(argp_parent) {}
 
-void JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
 {
     //Ensure Files
-    FileSystemValidator::ensureConfigDir();
+    mf_ensureConfigDir();
 
     QFile jsonFile(QCoreApplication::applicationDirPath() + "/config/app_config.json");
 
@@ -22,15 +32,16 @@ void JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
     {
         qCCritical(THEME).noquote() << "Couldn't open app_config.json for reading";
         jsonFile.close();
-        return;
+        return false;
     }
 
     QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll());
+    jsonFile.close();
+
     if(!doc.isObject())
     {
         qCCritical(THEME) << "app_config.json root is not an object";
-        jsonFile.close();
-        return;
+        return false;
     }
 
     QJsonObject obj = doc.object();
@@ -46,16 +57,14 @@ void JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
         if(!obj.contains(key) || obj.value(key).isNull())
         {
             qCWarning(THEME) << "app_config.json invalid: Missing key -> " << key;
-            jsonFile.close();
-            return;
+            return false;
         }
     }
 
     if(!obj.value("default_java_args").isArray())
     {
         qCCritical(THEME) << "app_config.json default java args value is not an array";
-        jsonFile.close();
-        return;
+        return false;
     }
 
     arg_config.defaultJavaArgs.clear();
@@ -70,13 +79,13 @@ void JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
     arg_config.defaultJavaBinary = obj.value("default_java_binary").toString();
 
     qCDebug(CORE) << "Loaded app config";
+    return true;
 }
 
 bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config)
 {
     //Ensure files
-    FileSystemValidator::ensureConfigDir();
-
+    mf_ensureConfigDir();
 
     QFile jsonFile(QCoreApplication::applicationDirPath() + "/config/app_config.json");
     if(!jsonFile.open(QIODevice::WriteOnly))
@@ -92,19 +101,11 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config)
     obj.insert("default_java_xms", arg_config.defaultJavaXms);
     obj.insert("default_java_xmx", arg_config.defaultJavaXmx);
     obj.insert("default_java_binary", arg_config.defaultJavaBinary);
-
-    QJsonArray arr;
-
-    for(const QString& val : arg_config.defaultJavaArgs)
-    {
-        arr.append(val);
-    }
-
-    obj.insert("default_java_args", arr);
+    obj.insert("default_java_args", QJsonArray::fromStringList(arg_config.defaultJavaArgs));
 
     doc.setObject(obj);
 
-    if(!jsonFile.write(doc.toJson()))
+    if(jsonFile.write(doc.toJson()) == -1)
     {
         jsonFile.close();
         qCCritical(THEME) << "Couldn't write data to app_config.json";
@@ -114,4 +115,18 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config)
     jsonFile.close();
     qCDebug(THEME).noquote() << "Wrote data to app_config.json";
     return true;
+}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void JsonAppConfigHandler::mf_ensureConfigDir()
+{
+    QDir themesDir(QCoreApplication::applicationDirPath() + "/config");
+
+    if(!themesDir.exists())
+    {
+        themesDir.mkpath(".");
+        qCDebug(FS) << "Created config directory at: " << themesDir.absolutePath();
+    }
 }

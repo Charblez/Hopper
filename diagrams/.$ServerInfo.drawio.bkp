@@ -1,0 +1,34 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="sxnzoL39sR9MdeeLbam0">
+    <mxGraphModel dx="1712" dy="1001" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-1" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="ServerInfo" vertex="1">
+          <mxGeometry height="150" width="250" x="770" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-2" parent="NfmwMVuQuOhGeWzlOtpx-1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- VersionInfo version&lt;div&gt;- FlavorInfo flavor&lt;/div&gt;&lt;div&gt;- int javaXms&lt;/div&gt;&lt;div&gt;- int javaXmx&lt;/div&gt;&lt;div&gt;- QString javaBinary&lt;/div&gt;&lt;div&gt;- QStringList javaArgs&lt;/div&gt;&lt;div&gt;- QDir folderDir&lt;/div&gt;&lt;div&gt;- ServerStatus status&lt;/div&gt;" vertex="1">
+          <mxGeometry height="124" width="250" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-13" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="FlavorInfo" vertex="1">
+          <mxGeometry height="70" width="230" x="420" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-14" parent="NfmwMVuQuOhGeWzlOtpx-13" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- QString name&lt;div&gt;- LoaderType loaderType&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-17" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;LoaderTypes&amp;nbsp;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="100" width="230" x="90" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-18" parent="NfmwMVuQuOhGeWzlOtpx-17" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="Enum&lt;div&gt;- NONE&lt;/div&gt;&lt;div&gt;- MODS&lt;/div&gt;&lt;div&gt;- PLUGINS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="74" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-32" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.004;entryY=0.176;entryDx=0;entryDy=0;entryPerimeter=0;" target="NfmwMVuQuOhGeWzlOtpx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-33" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="NfmwMVuQuOhGeWzlOtpx-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

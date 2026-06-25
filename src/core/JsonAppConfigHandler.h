@@ -31,7 +31,13 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    static void loadAppConfig(AppConfig& arg_config);
+    static bool loadAppConfig(AppConfig& arg_config);
     static bool saveAppConfig(const AppConfig& arg_config);
+
+private:
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    static void mf_ensureConfigDir();
 };
 

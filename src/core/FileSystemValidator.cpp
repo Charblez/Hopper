@@ -27,7 +27,7 @@ FileSystemValidator::FileSystemValidator(QObject *argp_parent)
 //---------------------------------------------------------------------------
 void FileSystemValidator::validate()
 {
-    ensureThemeDir();
+    mf_ensureDir("themes");
     if(!mf_validateDefaultTheme())
     {
         Theme darkTheme = {
@@ -60,7 +60,7 @@ void FileSystemValidator::validate()
         JsonThemeHandler::saveTheme(darkTheme);
     }
 
-    ensureConfigDir();
+    mf_ensureDir("config");
     if(!mf_validateAppConfig())
     {
         AppConfig defaultConfig = {
@@ -75,25 +75,14 @@ void FileSystemValidator::validate()
     }
 }
 
-void FileSystemValidator::ensureThemeDir()
+void FileSystemValidator::mf_ensureDir(const QString& arg_dir)
 {
-    QDir themesDir(QCoreApplication::applicationDirPath() + "/themes");
+    QDir dir(QCoreApplication::applicationDirPath() + "/" + arg_dir);
 
-    if(!themesDir.exists())
+    if(!dir.exists())
     {
-        themesDir.mkpath(".");
-        qCDebug(FS) << "Created themes directory at: " << themesDir.absolutePath();
-    }
-}
-
-void FileSystemValidator::ensureConfigDir()
-{
-    QDir configDir(QCoreApplication::applicationDirPath() + "/config");
-
-    if(!configDir.exists())
-    {
-        configDir.mkpath(".");
-        qCDebug(FS) << "Created config directory at: " << configDir.absolutePath();
+        dir.mkpath(".");
+        qCDebug(FS) << "Created " + arg_dir + " directory at: " << dir.absolutePath();
     }
 }
 

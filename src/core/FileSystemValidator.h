@@ -25,13 +25,12 @@ public:
     //-----------------------------------------------------------------------
     FileSystemValidator(QObject* argp_parent = nullptr);
     static void validate();
-    static void ensureThemeDir();
-    static void ensureConfigDir();
 
 private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
+    static void mf_ensureDir(const QString& arg_dir);
     static bool mf_validateDefaultTheme();
     static bool mf_validateAppConfig();
 };

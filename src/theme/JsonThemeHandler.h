@@ -30,4 +30,10 @@ public:
     static QStringList getThemes();
     static bool loadTheme(Theme& arg_theme, const QString& arg_themeName);
     static bool saveTheme(Theme& arg_theme);
+
+private:
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    static void mf_ensureThemesDir();
 };

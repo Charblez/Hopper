@@ -21,6 +21,8 @@ qt_add_executable(appHopper_Rewrite
     src/theme/JsonThemeHandler.h
     src/theme/JsonThemeHandler.cpp
     src/theme/Theme.h
+
+    src/server/ServerInfo.h
 )
 
 qt_add_qml_module(appHopper_Rewrite
@@ -34,6 +36,8 @@ qt_add_qml_module(appHopper_Rewrite
         SOURCES src/core/FileSystemValidator.h src/core/FileSystemValidator.cpp
         SOURCES src/core/AppConfig.h
         SOURCES src/core/JsonAppConfigHandler.h src/core/JsonAppConfigHandler.cpp
+        SOURCES src/server/VersionInfo.h
+        SOURCES src/server/FlavorInfo.h
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

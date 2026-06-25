@@ -1,0 +1,61 @@
+<mxfile host="Electron">
+  <diagram name="Page-1" id="sxnzoL39sR9MdeeLbam0">
+    <mxGraphModel dx="1664" dy="1047" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-1" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="ServerInfo" vertex="1">
+          <mxGeometry height="150" width="250" x="765" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-2" parent="NfmwMVuQuOhGeWzlOtpx-1" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- VersionInfo version&lt;div&gt;- FlavorInfo flavor&lt;/div&gt;&lt;div&gt;- int javaXms&lt;/div&gt;&lt;div&gt;- int javaXmx&lt;/div&gt;&lt;div&gt;- QString javaBinary&lt;/div&gt;&lt;div&gt;- QStringList javaArgs&lt;/div&gt;&lt;div&gt;- QDir folderDir&lt;/div&gt;&lt;div&gt;- eServerStatus status&lt;/div&gt;" vertex="1">
+          <mxGeometry height="124" width="250" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-13" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="FlavorInfo" vertex="1">
+          <mxGeometry height="70" width="230" x="380" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-14" parent="NfmwMVuQuOhGeWzlOtpx-13" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- QString name&lt;div&gt;- eLoaderTypes loaderType&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-17" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;eLoaderTypes&amp;nbsp;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="100" width="230" x="50" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-18" parent="NfmwMVuQuOhGeWzlOtpx-17" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="Enum&lt;div&gt;- NONE&lt;/div&gt;&lt;div&gt;- MODS&lt;/div&gt;&lt;div&gt;- PLUGINS&lt;/div&gt;" vertex="1">
+          <mxGeometry height="74" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-33" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="NfmwMVuQuOhGeWzlOtpx-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-34" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="VersionInfo" vertex="1">
+          <mxGeometry height="70" width="230" x="380" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-35" parent="NfmwMVuQuOhGeWzlOtpx-34" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="- QString version&lt;div&gt;- eReleaseTypes releaseType&lt;/div&gt;" vertex="1">
+          <mxGeometry height="44" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-36" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;eReleaseTypes&lt;/span&gt;" vertex="1">
+          <mxGeometry height="130" width="230" x="50" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-37" parent="NfmwMVuQuOhGeWzlOtpx-36" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="Enum&lt;div&gt;- RELEASE&lt;/div&gt;&lt;div&gt;- SNAPSHOT&lt;/div&gt;&lt;div&gt;- OLD_ALPHA&lt;/div&gt;&lt;div&gt;- OLD_BETA&lt;/div&gt;&lt;div&gt;- CUSTOM&lt;/div&gt;" vertex="1">
+          <mxGeometry height="104" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-39" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="NfmwMVuQuOhGeWzlOtpx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-40" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.015;entryY=0.172;entryDx=0;entryDy=0;entryPerimeter=0;" target="NfmwMVuQuOhGeWzlOtpx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-41" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="NfmwMVuQuOhGeWzlOtpx-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-42" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-align: left;&quot;&gt;eServerStatus&lt;/span&gt;" vertex="1">
+          <mxGeometry height="180" width="230" x="380" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-43" parent="NfmwMVuQuOhGeWzlOtpx-42" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" value="Enum&lt;div&gt;- STARTING&lt;/div&gt;&lt;div&gt;- RUNNING&lt;/div&gt;&lt;div&gt;- STOPPING&lt;/div&gt;&lt;div&gt;-&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;DOWN&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;- PAUSED&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;- CRASHED&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;- BROKEN&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;- GENERATING&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;- PENDING_ACTION&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="154" width="230" y="26" as="geometry" />
+        </mxCell>
+        <mxCell id="NfmwMVuQuOhGeWzlOtpx-44" edge="1" parent="1" source="NfmwMVuQuOhGeWzlOtpx-43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="NfmwMVuQuOhGeWzlOtpx-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

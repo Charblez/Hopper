@@ -10,11 +10,10 @@
 #include <QJsonObject>
 #include <QJsonValue>
 
-#include "src/core/FileSystemValidator.h"
 #include "src/core/Logging.h"
 
 //---------------------------------------------------------------------------
-// Constructors/Destructor
+// Public Constructors/Destructor
 //---------------------------------------------------------------------------
 JsonThemeHandler::JsonThemeHandler(QObject* argp_parent)
     : QObject(argp_parent) {}
@@ -25,7 +24,7 @@ JsonThemeHandler::JsonThemeHandler(QObject* argp_parent)
 QStringList JsonThemeHandler::getThemes()
 {
     //Ensure files
-    FileSystemValidator::ensureThemeDir();
+    mf_ensureThemesDir();
 
     //Return json files in directory
     QDir themesDir(QCoreApplication::applicationDirPath() + "/themes");
@@ -47,7 +46,7 @@ QStringList JsonThemeHandler::getThemes()
 bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
 {
     //Ensure files
-    FileSystemValidator::ensureThemeDir();
+    mf_ensureThemesDir();
 
     //Check if file exists
     QString themeName = arg_themeName.toLower() + ".json";
@@ -121,7 +120,7 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
     arg_theme.fieldHeightPx = obj.value("field_height_px").toInt();
 
     jsonFile.close();
-    qCDebug(THEME).noquote() << "Loaded " << themeName;
+    qCDebug(THEME).noquote() << "Loaded" << themeName;
 
     return true;
 }
@@ -129,7 +128,7 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
 bool JsonThemeHandler::saveTheme(Theme &arg_theme)
 {
     //Ensure files
-    FileSystemValidator::ensureThemeDir();
+    mf_ensureThemesDir();
 
     //Empty string check
     QString themeName = arg_theme.name.toLower();
@@ -190,4 +189,15 @@ bool JsonThemeHandler::saveTheme(Theme &arg_theme)
     jsonFile.close();
     qCDebug(THEME).noquote() << "Wrote theme data to" << themeName;
     return true;
+}
+
+void JsonThemeHandler::mf_ensureThemesDir()
+{
+    QDir themesDir(QCoreApplication::applicationDirPath() + "/themes");
+
+    if(!themesDir.exists())
+    {
+        themesDir.mkpath(".");
+        qCDebug(FS) << "Created themes directory at: " << themesDir.absolutePath();
+    }
 }
