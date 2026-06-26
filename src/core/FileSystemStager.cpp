@@ -1,14 +1,14 @@
 //---------------------------------------------------------------------------
-// Filename: FileSystemValidator.cpp
+// Filename: FileSystemStager.cpp
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
-#include "FileSystemValidator.h"
+#include "FileSystemStager.h"
 //---------------------------------------------------------------------------
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStandardPaths>
 
 #include "src/core/AppConfig.h"
 #include "src/core/JsonAppConfigHandler.h"
@@ -19,13 +19,31 @@
 //---------------------------------------------------------------------------
 // Constructors/Destructor
 //---------------------------------------------------------------------------
-FileSystemValidator::FileSystemValidator(QObject *argp_parent)
+FileSystemStager::FileSystemStager(QObject *argp_parent)
     : QObject(argp_parent) {}
+
+void FileSystemStager::stage()
+{
+    QStringList directories = {
+        "config", "themes", "logs", "cache", "temp"
+    };
+
+    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+
+    for(const QString& dir : directories)
+    {
+        if(!baseDir.mkpath(baseDir.filePath(dir)))
+        {
+            qCFatal(CORE) << "Couldn't create app directory: " + dir;
+            return;
+        }
+    }
+}
 
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void FileSystemValidator::validate()
+void FileSystemStager::validate()
 {
     mf_ensureDir("themes");
     if(!mf_validateDefaultTheme())
@@ -75,7 +93,7 @@ void FileSystemValidator::validate()
     }
 }
 
-void FileSystemValidator::mf_ensureDir(const QString& arg_dir)
+void FileSystemStager::mf_ensureDir(const QString& arg_dir)
 {
     QDir dir(QCoreApplication::applicationDirPath() + "/" + arg_dir);
 
@@ -89,7 +107,7 @@ void FileSystemValidator::mf_ensureDir(const QString& arg_dir)
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-bool FileSystemValidator::mf_validateDefaultTheme()
+bool FileSystemStager::mf_validateDefaultTheme()
 {
     QFile defaultThemeFile(QCoreApplication::applicationDirPath() + "/themes/default.json");
 
@@ -139,7 +157,7 @@ bool FileSystemValidator::mf_validateDefaultTheme()
     return true;
 }
 
-bool FileSystemValidator::mf_validateAppConfig()
+bool FileSystemStager::mf_validateAppConfig()
 {
     QFile appConfigFile(QCoreApplication::applicationDirPath() + "/config/app_config.json");
 

@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: FileSystemValidator.h
+// Filename: FileSystemStager.h
 // Author: Charles Bassani
 // Description: Validates the apps file system and restores defaults if any
 //              data is corrupted or missing
@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class FileSystemValidator : public QObject
+class FileSystemStager : public QObject
 {
     //-----------------------------------------------------------------------
     // Qt Macros
@@ -23,8 +23,8 @@ public:
     //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    FileSystemValidator(QObject* argp_parent = nullptr);
-    static void validate();
+    FileSystemStager(QObject* argp_parent = nullptr);
+    static void stage();
 
 private:
     //-----------------------------------------------------------------------
@@ -33,5 +33,11 @@ private:
     static void mf_ensureDir(const QString& arg_dir);
     static bool mf_validateDefaultTheme();
     static bool mf_validateAppConfig();
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void progressChanged(const QString& arg_msg);
 };
 

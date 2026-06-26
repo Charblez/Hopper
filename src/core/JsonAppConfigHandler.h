@@ -15,29 +15,20 @@
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class JsonAppConfigHandler : public QObject
+class JsonAppConfigHandler
 {
-    //-----------------------------------------------------------------------
-    // Qt Macros
-    //-----------------------------------------------------------------------
-    Q_OBJECT
-
 public:
-    //-----------------------------------------------------------------------
-    // Constructors/Destructor
-    //-----------------------------------------------------------------------
-    JsonAppConfigHandler(QObject* argp_parent = nullptr);
-
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    static bool loadAppConfig(AppConfig& arg_config);
-    static bool saveAppConfig(const AppConfig& arg_config);
+    static bool loadAppConfig(AppConfig& arg_config, QString* argp_msg = nullptr);
+    static bool saveAppConfig(const AppConfig& arg_config, QString* argp_msg = nullptr);
 
 private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
+    static inline QString mf_configDirFilePath(const QString& arg_fileName);
     static void mf_ensureConfigDir();
 };
 

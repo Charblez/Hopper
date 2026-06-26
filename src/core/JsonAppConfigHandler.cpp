@@ -5,7 +5,7 @@
 #include "JsonAppConfigHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QCoreApplication>
+#include <QStandardPaths>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -13,34 +13,37 @@
 #include "src/core/Logging.h"
 
 //---------------------------------------------------------------------------
-// Public Constructors/Destructor
-//---------------------------------------------------------------------------
-JsonAppConfigHandler::JsonAppConfigHandler(QObject* argp_parent)
-    : QObject(argp_parent) {}
-
-//---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
+bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_msg)
 {
     //Ensure Files
     mf_ensureConfigDir();
 
-    QFile jsonFile(QCoreApplication::applicationDirPath() + "/config/app_config.json");
+    QFile jsonFile(mf_configDirFilePath("app_config.json"));
 
     if(!jsonFile.open(QIODevice::ReadOnly))
     {
-        qCCritical(THEME).noquote() << "Couldn't open app_config.json for reading";
         jsonFile.close();
+        if(argp_msg) *argp_msg = "Couldn't Open Config";
+        qCCritical(FS).noquote() << "Couldn't open app_config.json for reading";
         return false;
     }
 
     QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll());
     jsonFile.close();
 
+    if(doc.isEmpty())
+    {
+        if(argp_msg) *argp_msg = "Config Empty";
+        qCCritical(FS).noquote() << "app_config.json contained an empty document";
+        return false;
+    }
+
     if(!doc.isObject())
     {
-        qCCritical(THEME) << "app_config.json root is not an object";
+        if(argp_msg) *argp_msg = "Config Corrupted";
+        qCCritical(FS) << "app_config.json root is not an object";
         return false;
     }
 
@@ -56,14 +59,16 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
     {
         if(!obj.contains(key) || obj.value(key).isNull())
         {
-            qCWarning(THEME) << "app_config.json invalid: Missing key -> " << key;
+            if(argp_msg) *argp_msg = "Config Corrupted";
+            qCCritical(FS) << "app_config.json invalid: Missing key -> " << key;
             return false;
         }
     }
 
     if(!obj.value("default_java_args").isArray())
     {
-        qCCritical(THEME) << "app_config.json default java args value is not an array";
+        if(argp_msg) *argp_msg = "Config Corrupted";
+        qCCritical(FS) << "app_config.json default java args value is not an array";
         return false;
     }
 
@@ -82,15 +87,17 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config)
     return true;
 }
 
-bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config)
+bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config, QString* argp_msg)
 {
     //Ensure files
     mf_ensureConfigDir();
 
-    QFile jsonFile(QCoreApplication::applicationDirPath() + "/config/app_config.json");
+    QFile jsonFile(mf_configDirFilePath("app_config.json"));
+
     if(!jsonFile.open(QIODevice::WriteOnly))
     {
-        qCCritical(THEME).noquote() << "Cannot open app_config.json for writing";
+        if(argp_msg) *argp_msg = "Couldn't Open Config";
+        qCCritical(FS).noquote() << "Cannot open app_config.json for writing";
         return false;
     }
 
@@ -108,25 +115,34 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config)
     if(jsonFile.write(doc.toJson()) == -1)
     {
         jsonFile.close();
-        qCCritical(THEME) << "Couldn't write data to app_config.json";
+        if(argp_msg) *argp_msg = "Couldn't Save Config";
+        qCCritical(FS) << "Couldn't write data to app_config.json";
         return false;
     }
 
     jsonFile.close();
-    qCDebug(THEME).noquote() << "Wrote data to app_config.json";
+    qCDebug(FS).noquote() << "Wrote data to app_config.json";
     return true;
 }
+
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
+QString JsonAppConfigHandler::mf_configDirFilePath(const QString &arg_fileName)
+{
+    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    return QDir(baseDir.filePath("config")).filePath(arg_fileName);
+}
+
 void JsonAppConfigHandler::mf_ensureConfigDir()
 {
-    QDir themesDir(QCoreApplication::applicationDirPath() + "/config");
+    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    QDir configDir(baseDir.filePath("config"));
 
-    if(!themesDir.exists())
+    if(!configDir.exists())
     {
-        themesDir.mkpath(".");
-        qCDebug(FS) << "Created config directory at: " << themesDir.absolutePath();
+        configDir.mkpath(".");
+        qCWarning(CORE) << "Config dir missing. Recreated";
     }
 }

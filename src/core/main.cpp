@@ -10,7 +10,7 @@
 
 #include "Logging.h"
 #include "src/theme/ThemeManager.h"
-#include "src/core/FileSystemValidator.h"
+#include "src/core/FileSystemStager.h"
 
 void initSingletons()
 {
