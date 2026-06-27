@@ -12,32 +12,12 @@
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class FileSystemStager : public QObject
+class FileSystemStager
 {
-    //-----------------------------------------------------------------------
-    // Qt Macros
-    //-----------------------------------------------------------------------
-    Q_OBJECT
-
 public:
     //-----------------------------------------------------------------------
-    // Constructors/Destructor
+    // Public Functions
     //-----------------------------------------------------------------------
-    FileSystemStager(QObject* argp_parent = nullptr);
     static void stage();
-
-private:
-    //-----------------------------------------------------------------------
-    // Private Functions
-    //-----------------------------------------------------------------------
-    static void mf_ensureDir(const QString& arg_dir);
-    static bool mf_validateDefaultTheme();
-    static bool mf_validateAppConfig();
-
-signals:
-    //-----------------------------------------------------------------------
-    // Signals
-    //-----------------------------------------------------------------------
-    void progressChanged(const QString& arg_msg);
 };
 

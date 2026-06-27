@@ -5,7 +5,7 @@
 #include "JsonThemeHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QCoreApplication>
+#include <QStandardPaths>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -13,21 +13,12 @@
 #include "src/core/Logging.h"
 
 //---------------------------------------------------------------------------
-// Public Constructors/Destructor
-//---------------------------------------------------------------------------
-JsonThemeHandler::JsonThemeHandler(QObject* argp_parent)
-    : QObject(argp_parent) {}
-
-//---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
 QStringList JsonThemeHandler::getThemes()
 {
-    //Ensure files
-    mf_ensureThemesDir();
-
     //Return json files in directory
-    QDir themesDir(QCoreApplication::applicationDirPath() + "/themes");
+    QDir themesDir(themeFilePath(""));
     QStringList ret;
     QFileInfoList fileList = themesDir.entryInfoList({"*.json"}, QDir::Files | QDir::NoDotAndDotDot);
     ret.reserve(fileList.size());
@@ -43,33 +34,38 @@ QStringList JsonThemeHandler::getThemes()
     return ret;
 }
 
-bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
+bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName, QString* argp_msg)
 {
     //Ensure files
     mf_ensureThemesDir();
 
     //Check if file exists
-    QString themeName = arg_themeName.toLower() + ".json";
-    QFile jsonFile(QCoreApplication::applicationDirPath() + "/themes/" + themeName);
-
-    if(!jsonFile.exists())
-    {
-        qCCritical(THEME).noquote() << "Couldn't find" << themeName;
-        return false;
-    }
+    QString themeName = arg_themeName.trimmed() + ".json";
+    QFile jsonFile(themeFilePath(themeName));
 
     if(!jsonFile.open(QIODevice::ReadOnly))
     {
-        qCCritical(THEME).noquote() << "Couldn't open" << themeName << "for reading";
         jsonFile.close();
+        if(argp_msg) *argp_msg = "Couldn't Open Theme";
+        qCCritical(FS).noquote() << "Couldn't open" << themeName << "for reading";
         return false;
     }
 
     QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll());
+    jsonFile.close();
+
+
+    if(doc.isEmpty())
+    {
+        if(argp_msg) *argp_msg = "Theme Empty";
+        qCCritical(FS).noquote() << themeName << "contained an empty document";
+        return false;
+    }
+
     if(!doc.isObject())
     {
-        qCCritical(THEME).noquote() << themeName << "root is not an object";
-        jsonFile.close();
+        if(argp_msg) *argp_msg = "Theme Corrupted";
+        qCCritical(FS).noquote() << themeName << "root is not an object";
         return false;
     }
 
@@ -88,8 +84,8 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
     {
         if(!obj.contains(key) || obj.value(key).isNull())
         {
-            qCWarning(THEME).noquote() << "Failed to load" << themeName << ": Missing key -> " << key;
-            jsonFile.close();
+            if(argp_msg) *argp_msg = "Config Corrupted";
+            qCWarning(FS).noquote() << themeName << " invalid: Missing key -> " << key;
             return false;
         }
     }
@@ -119,32 +115,32 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName)
     arg_theme.borderWidthPx = obj.value("border_width_px").toInt();
     arg_theme.fieldHeightPx = obj.value("field_height_px").toInt();
 
-    jsonFile.close();
-    qCDebug(THEME).noquote() << "Loaded" << themeName;
-
+    qCDebug(FS).noquote() << "Loaded" << themeName;
     return true;
 }
 
-bool JsonThemeHandler::saveTheme(Theme &arg_theme)
+bool JsonThemeHandler::saveTheme(Theme &arg_theme, QString* argp_msg)
 {
     //Ensure files
     mf_ensureThemesDir();
 
     //Empty string check
-    QString themeName = arg_theme.name.toLower();
+    QString themeName = arg_theme.name.trimmed();
 
     if(themeName.isEmpty())
     {
-        qCCritical(THEME) << "Theme name empty. Cannot save";
+        if(argp_msg) *argp_msg = "Theme Name Empty";
+        qCWarning(THEME) << "Theme name empty. Cannot save";
         return false;
     }
 
     //Add json extension
     themeName += ".json";
 
-    QFile jsonFile(QCoreApplication::applicationDirPath() + "/themes/" + themeName);
+    QFile jsonFile(themeFilePath(themeName));
     if(!jsonFile.open(QIODevice::WriteOnly))
     {
+        if(argp_msg) *argp_msg = "Couldn't Open Theme";
         qCCritical(THEME).noquote() << "Cannot open " << themeName << "for writing";
         return false;
     }
@@ -182,22 +178,30 @@ bool JsonThemeHandler::saveTheme(Theme &arg_theme)
     if(!jsonFile.write(doc.toJson()))
     {
         jsonFile.close();
-        qCCritical(THEME).noquote() << "Couldn't write theme data to" << themeName;
+        if(argp_msg) *argp_msg = "Couldn't Save Theme";
+        qCCritical(FS).noquote() << "Couldn't write theme data to" << themeName;
         return false;
     }
 
     jsonFile.close();
-    qCDebug(THEME).noquote() << "Wrote theme data to" << themeName;
+    qCDebug(FS).noquote() << "Wrote theme data to" << themeName;
     return true;
+}
+
+QString JsonThemeHandler::themeFilePath(const QString &arg_themeName)
+{
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    return QDir::cleanPath(base + "/themes/" + arg_themeName);
 }
 
 void JsonThemeHandler::mf_ensureThemesDir()
 {
-    QDir themesDir(QCoreApplication::applicationDirPath() + "/themes");
+    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    QDir themesDir(baseDir.filePath("themes"));
 
     if(!themesDir.exists())
     {
         themesDir.mkpath(".");
-        qCDebug(FS) << "Created themes directory at: " << themesDir.absolutePath();
+        qCWarning(CORE) << "Themes dir missing. Recreated";
     }
 }

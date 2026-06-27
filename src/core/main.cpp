@@ -1,5 +1,9 @@
+//---------------------------------------------------------------------------
+// Filename: main.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
+
 #include <QGuiApplication>
-#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QTimer>
@@ -11,17 +15,19 @@
 #include "Logging.h"
 #include "src/theme/ThemeManager.h"
 #include "src/core/FileSystemStager.h"
+#include "src/core/AppConfigManager.h"
 
-void initSingletons()
-{
-    ThemeManager::instance();
-}
-
+#define TEST
+//---------------------------------------------------------------------------
+// Functions
+//---------------------------------------------------------------------------
 void registerQmlTypes()
 {
 }
 
-
+//---------------------------------------------------------------------------
+// Main
+//---------------------------------------------------------------------------
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
@@ -31,18 +37,20 @@ int main(int argc, char *argv[])
     //Install message handler
     qInstallMessageHandler(customMessagePattern);
 
-    FileSystemValidator::validate();
-
-    //Init singletons
-    initSingletons();
-
     //Register qml types
     registerQmlTypes();
+
+#ifdef TEST
+    FileSystemStager::stage();
+    AppConfigManager::instance().init();
+    ThemeManager::instance().init();
+#endif
 
     //Create QML Engine
     QQmlApplicationEngine engine;
 
     //Register QML singletons
+    engine.rootContext()->setContextProperty("AppConfigManager", &AppConfigManager::instance());
     engine.rootContext()->setContextProperty("ThemeManager", &ThemeManager::instance());
 
     QObject::connect(

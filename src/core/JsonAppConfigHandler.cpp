@@ -20,7 +20,7 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     //Ensure Files
     mf_ensureConfigDir();
 
-    QFile jsonFile(mf_configDirFilePath("app_config.json"));
+    QFile jsonFile(appConfigFilePath());
 
     if(!jsonFile.open(QIODevice::ReadOnly))
     {
@@ -83,7 +83,7 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     arg_config.defaultJavaXmx = obj.value("default_java_xmx").toInt();
     arg_config.defaultJavaBinary = obj.value("default_java_binary").toString();
 
-    qCDebug(CORE) << "Loaded app config";
+    qCDebug(FS) << "Loaded app_config.json";
     return true;
 }
 
@@ -92,7 +92,7 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config, QString* a
     //Ensure files
     mf_ensureConfigDir();
 
-    QFile jsonFile(mf_configDirFilePath("app_config.json"));
+    QFile jsonFile(appConfigFilePath());
 
     if(!jsonFile.open(QIODevice::WriteOnly))
     {
@@ -116,25 +116,24 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config, QString* a
     {
         jsonFile.close();
         if(argp_msg) *argp_msg = "Couldn't Save Config";
-        qCCritical(FS) << "Couldn't write data to app_config.json";
+        qCCritical(FS) << "Couldn't write app config data to app_config.json";
         return false;
     }
 
     jsonFile.close();
-    qCDebug(FS).noquote() << "Wrote data to app_config.json";
+    qCDebug(FS).noquote() << "Wrote app config data to app_config.json";
     return true;
 }
 
+QString JsonAppConfigHandler::appConfigFilePath()
+{
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    return QDir::cleanPath(base + "/config/app_config.json");
+}
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-QString JsonAppConfigHandler::mf_configDirFilePath(const QString &arg_fileName)
-{
-    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
-    return QDir(baseDir.filePath("config")).filePath(arg_fileName);
-}
-
 void JsonAppConfigHandler::mf_ensureConfigDir()
 {
     QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));

@@ -5,14 +5,13 @@
 #include "ThemeManager.h"
 //---------------------------------------------------------------------------
 
+#include "src/core/Logging.h"
 #include "JsonThemeHandler.h"
+#include "src/core/AppConfigManager.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
 //---------------------------------------------------------------------------
-Theme ThemeManager::m_activeTheme;
-QStringList ThemeManager::m_themesList;
-
 ThemeManager &ThemeManager::instance()
 {
     static ThemeManager instance;
@@ -28,11 +27,81 @@ void ThemeManager::refreshThemes()
     emit themesListChanged();
 }
 
-bool ThemeManager::loadTheme(const QString &arg_theme)
+bool ThemeManager::loadTheme(const QString &arg_themeName)
 {
-    bool ret = JsonThemeHandler::loadTheme(m_activeTheme, arg_theme);
-    if(ret) emit instance().themeChanged();
-    return ret;
+    QString errorMsg;
+    if(!JsonThemeHandler::loadTheme(m_activeTheme, arg_themeName, &errorMsg))
+    {
+        emit themeLoadFailed(errorMsg);
+        qCWarning(THEME) << "Failed to load theme: " << arg_themeName;
+        return false;
+    }
+    else
+    {
+        emit themeLoaded();
+        qCDebug(THEME) << "Loaded theme: " << arg_themeName;
+        return true;
+    }
+}
+
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+void ThemeManager::init()
+{
+    QString errorMsg;
+    if(!JsonThemeHandler::loadTheme(m_activeTheme, AppConfigManager::instance().activeTheme(), &errorMsg))
+    {
+        qCWarning(THEME) << "Failed to load theme: " << AppConfigManager::instance().activeTheme()
+                         << "Attempting to load default theme. Error:" << errorMsg;
+
+        if(!JsonThemeHandler::loadTheme(m_activeTheme, "default", &errorMsg))
+        {
+            qCWarning(THEME) << "Failed to load default theme. "
+                                "Attempting to regenerate default theme. Error:" << errorMsg;
+
+            Theme defaultTheme = {
+                .name          = "default",
+                .contrast      = QColor(0xFFf4f7f8),
+                .contrastDull  = QColor(0xFF8b969b),
+                .highlight     = QColor(0xFFff7a3d),
+                .primary0      = QColor(0xFFff7a3d),
+                .primary1      = QColor(0xFFff9a5f),
+                .primary2      = QColor(0xFFffc08a),
+                .primaryFill   = QColor(0x26ff7a3d),
+                .surface0      = QColor(0xFF111315),
+                .surface1      = QColor(0xFF181c20),
+                .surface2      = QColor(0xFF22282d),
+                .good          = QColor(0xFF58c78a),
+                .goodFill      = QColor(0x2938a663),
+                .warning       = QColor(0xFFe0b84d),
+                .warningFill   = QColor(0x26d99e2e),
+                .bad           = QColor(0xFFee6666),
+                .badFill       = QColor(0x24e63838),
+                .danger        = QColor(0xFFee6666),
+                .dangerFill    = QColor(0x24e63838),
+                .font          = QFont("Segoe UI Variable"),
+                .outerRadiusPx = 16,
+                .innerRadiusPx = 8,
+                .borderWidthPx = 2,
+                .fieldHeightPx = 40
+            };
+
+            if(!JsonThemeHandler::saveTheme(defaultTheme, &errorMsg))
+            {
+                qCFatal(CORE) << "Couldn't regenerate default theme."
+                                 "Error:" << errorMsg;
+                return;
+            }
+
+            m_activeTheme = defaultTheme;
+        }
+    }
+
+    emit themeLoaded();
+
+    m_themesList = JsonThemeHandler::getThemes();
+    emit themesListChanged();
 }
 
 //---------------------------------------------------------------------------
@@ -68,12 +137,5 @@ int ThemeManager::fieldHeightPx() const { return m_activeTheme.fieldHeightPx; }
 // Private Constructors/Destructor
 //---------------------------------------------------------------------------
 ThemeManager::ThemeManager(QObject* argp_parent)
-    : QObject(argp_parent)
-{
-    //Load themes
-    m_themesList = JsonThemeHandler::getThemes();
-
-    //Load default
-    JsonThemeHandler::loadTheme(m_activeTheme, "default");
-}
+    : QObject(argp_parent) {}
 

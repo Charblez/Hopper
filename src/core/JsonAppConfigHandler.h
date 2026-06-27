@@ -8,9 +8,9 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
-#include <QObject>
+#include <QString>
 
-#include "src/core/AppConfig.h"
+#include "AppConfig.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -23,12 +23,12 @@ public:
     //-----------------------------------------------------------------------
     static bool loadAppConfig(AppConfig& arg_config, QString* argp_msg = nullptr);
     static bool saveAppConfig(const AppConfig& arg_config, QString* argp_msg = nullptr);
+    static QString appConfigFilePath();
 
 private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    static inline QString mf_configDirFilePath(const QString& arg_fileName);
     static void mf_ensureConfigDir();
 };
 

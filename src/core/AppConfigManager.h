@@ -40,6 +40,12 @@ public:
     // Invokable Functions
     //-----------------------------------------------------------------------
     Q_INVOKABLE bool saveChanges();
+    Q_INVOKABLE void undoChanges();
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    void init();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -67,8 +73,8 @@ private:
     // Private Functions
     //-----------------------------------------------------------------------
     AppConfig m_activeConfig;
-    AppConfig m_stagedChangesConfig;
-    bool m_unsavedChanges;
+    AppConfig m_scratchPadConfig;
+    bool m_unsavedChanges = false;
 
 signals:
     //-----------------------------------------------------------------------

@@ -22,30 +22,30 @@ class ThemeManager : public QObject
     //-----------------------------------------------------------------------
     Q_OBJECT
     Q_PROPERTY(QStringList themes READ themes NOTIFY themesListChanged)
-    Q_PROPERTY(QString themeName READ themeName NOTIFY themeChanged)
-    Q_PROPERTY(QColor contrast READ contrast NOTIFY themeChanged)
-    Q_PROPERTY(QColor contrastDull READ contrastDull NOTIFY themeChanged)
-    Q_PROPERTY(QColor highlight READ highlight NOTIFY themeChanged)
-    Q_PROPERTY(QColor primary0 READ primary0 NOTIFY themeChanged)
-    Q_PROPERTY(QColor primary1 READ primary1 NOTIFY themeChanged)
-    Q_PROPERTY(QColor primary2 READ primary2 NOTIFY themeChanged)
-    Q_PROPERTY(QColor primaryFill READ primaryFill NOTIFY themeChanged)
-    Q_PROPERTY(QColor surface0 READ surface0 NOTIFY themeChanged)
-    Q_PROPERTY(QColor surface1 READ surface1 NOTIFY themeChanged)
-    Q_PROPERTY(QColor surface2 READ surface2 NOTIFY themeChanged)
-    Q_PROPERTY(QColor good READ good NOTIFY themeChanged)
-    Q_PROPERTY(QColor goodFill READ goodFill NOTIFY themeChanged)
-    Q_PROPERTY(QColor warning READ warning NOTIFY themeChanged)
-    Q_PROPERTY(QColor warningFill READ warningFill NOTIFY themeChanged)
-    Q_PROPERTY(QColor bad READ bad NOTIFY themeChanged)
-    Q_PROPERTY(QColor badFill READ badFill NOTIFY themeChanged)
-    Q_PROPERTY(QColor danger READ danger NOTIFY themeChanged)
-    Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeChanged)
-    Q_PROPERTY(QFont font READ font NOTIFY themeChanged)
-    Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeChanged)
-    Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeChanged)
-    Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeChanged)
-    Q_PROPERTY(int fieldHeightPx READ fieldHeightPx NOTIFY themeChanged)
+    Q_PROPERTY(QString themeName READ themeName NOTIFY themeLoaded)
+    Q_PROPERTY(QColor contrast READ contrast NOTIFY themeLoaded)
+    Q_PROPERTY(QColor contrastDull READ contrastDull NOTIFY themeLoaded)
+    Q_PROPERTY(QColor highlight READ highlight NOTIFY themeLoaded)
+    Q_PROPERTY(QColor primary0 READ primary0 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor primary1 READ primary1 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor primary2 READ primary2 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor primaryFill READ primaryFill NOTIFY themeLoaded)
+    Q_PROPERTY(QColor surface0 READ surface0 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor surface1 READ surface1 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor surface2 READ surface2 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor good READ good NOTIFY themeLoaded)
+    Q_PROPERTY(QColor goodFill READ goodFill NOTIFY themeLoaded)
+    Q_PROPERTY(QColor warning READ warning NOTIFY themeLoaded)
+    Q_PROPERTY(QColor warningFill READ warningFill NOTIFY themeLoaded)
+    Q_PROPERTY(QColor bad READ bad NOTIFY themeLoaded)
+    Q_PROPERTY(QColor badFill READ badFill NOTIFY themeLoaded)
+    Q_PROPERTY(QColor danger READ danger NOTIFY themeLoaded)
+    Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeLoaded)
+    Q_PROPERTY(QFont font READ font NOTIFY themeLoaded)
+    Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeLoaded)
+    Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeLoaded)
+    Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeLoaded)
+    Q_PROPERTY(int fieldHeightPx READ fieldHeightPx NOTIFY themeLoaded)
 
 public:
     //-----------------------------------------------------------------------
@@ -61,7 +61,12 @@ public:
     // Invokable Functions
     //-----------------------------------------------------------------------
     Q_INVOKABLE void refreshThemes();
-    Q_INVOKABLE bool loadTheme(const QString& arg_theme);
+    Q_INVOKABLE bool loadTheme(const QString& arg_themeName);
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    void init();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -101,13 +106,14 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    static Theme m_activeTheme;
-    static QStringList m_themesList;
+    Theme m_activeTheme;
+    QStringList m_themesList;
 
 signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
-    void themeChanged();
     void themesListChanged();
+    void themeLoaded();
+    void themeLoadFailed(const QString& arg_reason);
 };

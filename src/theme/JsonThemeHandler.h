@@ -8,7 +8,6 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
-#include <QObject>
 #include <QString>
 
 #include "Theme.h"
@@ -16,20 +15,18 @@
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class JsonThemeHandler : public QObject
+class JsonThemeHandler
 {
 public:
-    //-----------------------------------------------------------------------
-    // Public Constructors/Destructor
-    //-----------------------------------------------------------------------
-    JsonThemeHandler(QObject* argp_parent = nullptr);
-
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
     static QStringList getThemes();
-    static bool loadTheme(Theme& arg_theme, const QString& arg_themeName);
-    static bool saveTheme(Theme& arg_theme);
+    static bool loadTheme(Theme& arg_theme,
+                          const QString& arg_themeName,
+                          QString* argp_msg = nullptr);
+    static bool saveTheme(Theme& arg_theme, QString* argp_msg = nullptr);
+    static QString themeFilePath(const QString& arg_themeName);
 
 private:
     //-----------------------------------------------------------------------
