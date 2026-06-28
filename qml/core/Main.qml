@@ -28,4 +28,5 @@ ApplicationWindow
     {
         color: ThemeManager.surface0
     }
+
 }

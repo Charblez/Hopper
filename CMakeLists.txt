@@ -4,7 +4,7 @@ project(appHopper_Rewrite VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick)
+find_package(Qt6 REQUIRED COMPONENTS Quick Network)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -12,17 +12,26 @@ qt_add_executable(appHopper_Rewrite
     src/core/_Formatting_h.txt
     src/core/_Formatting_cpp.txt
     src/core/_Formatting_qml.txt
+    src/core/AppConfig.h
+    src/core/AppConfigManager.h
+    src/core/AppConfigManager.cpp
+    src/core/FileSystemStager.h
+    src/core/FileSystemStager.cpp
+    src/core/JsonAppConfigHandler.h
+    src/core/JsonAppConfigHandler.cpp
     src/core/Logging.h
     src/core/Logging.cpp
     src/core/main.cpp
 
-    src/theme/ThemeManager.h
-    src/theme/ThemeManager.cpp
     src/theme/JsonThemeHandler.h
     src/theme/JsonThemeHandler.cpp
     src/theme/Theme.h
+    src/theme/ThemeManager.h
+    src/theme/ThemeManager.cpp
 
+    src/server/FlavorInfo.h
     src/server/ServerInfo.h
+    src/server/VersionInfo.h
 )
 
 qt_add_qml_module(appHopper_Rewrite
@@ -33,12 +42,7 @@ qt_add_qml_module(appHopper_Rewrite
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES src/core/FileSystemStager.h src/core/FileSystemStager.cpp
-        SOURCES src/core/AppConfig.h
-        SOURCES src/core/JsonAppConfigHandler.h src/core/JsonAppConfigHandler.cpp
-        SOURCES src/server/VersionInfo.h
-        SOURCES src/server/FlavorInfo.h
-        SOURCES src/core/AppConfigManager.h src/core/AppConfigManager.cpp
+        SOURCES src/core/NetworkConnectionManager.h src/core/NetworkConnectionManager.cpp
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

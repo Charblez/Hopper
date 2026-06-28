@@ -16,6 +16,7 @@
 #include "src/theme/ThemeManager.h"
 #include "src/core/FileSystemStager.h"
 #include "src/core/AppConfigManager.h"
+#include "src/core/NetworkConnectionManager.h"
 
 #define TEST
 //---------------------------------------------------------------------------
@@ -23,6 +24,9 @@
 //---------------------------------------------------------------------------
 void registerQmlTypes()
 {
+    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "AppConfigManager", &AppConfigManager::instance());
+    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "ThemeManager", &ThemeManager::instance());
+    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
 }
 
 //---------------------------------------------------------------------------
@@ -44,14 +48,11 @@ int main(int argc, char *argv[])
     FileSystemStager::stage();
     AppConfigManager::instance().init();
     ThemeManager::instance().init();
+    NetworkConnectionManager::instance().init();
 #endif
 
     //Create QML Engine
     QQmlApplicationEngine engine;
-
-    //Register QML singletons
-    engine.rootContext()->setContextProperty("AppConfigManager", &AppConfigManager::instance());
-    engine.rootContext()->setContextProperty("ThemeManager", &ThemeManager::instance());
 
     QObject::connect(
         &engine,
