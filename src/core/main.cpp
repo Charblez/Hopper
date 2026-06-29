@@ -17,6 +17,7 @@
 #include "src/core/FileSystemStager.h"
 #include "src/core/AppConfigManager.h"
 #include "src/core/NetworkConnectionManager.h"
+#include "src/core/NetworkAccessManager.h"
 
 #define TEST
 //---------------------------------------------------------------------------
@@ -27,6 +28,7 @@ void registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "AppConfigManager", &AppConfigManager::instance());
     qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "ThemeManager", &ThemeManager::instance());
     qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
+    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
 }
 
 //---------------------------------------------------------------------------
@@ -49,6 +51,7 @@ int main(int argc, char *argv[])
     AppConfigManager::instance().init();
     ThemeManager::instance().init();
     NetworkConnectionManager::instance().init();
+    NetworkAccessManager::instance().init();
 #endif
 
     //Create QML Engine
