@@ -30,8 +30,22 @@ qt_add_executable(appHopper_Rewrite
     src/theme/ThemeManager.cpp
 
     src/server/FlavorInfo.h
+    src/server/JsonVanillaManifestHandler.h
+    src/server/JsonVanillaManifestHandler.cpp
     src/server/ServerInfo.h
     src/server/VersionInfo.h
+    src/server/VersionManifestManager.h
+    src/server/VersionManifestManager.cpp
+
+    src/network/NetworkConnectionManager.h
+    src/network/NetworkConnectionManager.cpp
+    src/network/NetworkAccessManager.h
+    src/network/NetworkAccessManager.cpp
+
+    src/network/NetworkTicket.h
+    src/network/NetworkTicket.cpp
+    src/network/NetworkBatch.h
+    src/network/NetworkBatch.cpp
 )
 
 qt_add_qml_module(appHopper_Rewrite
@@ -42,9 +56,7 @@ qt_add_qml_module(appHopper_Rewrite
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES src/core/NetworkConnectionManager.h src/core/NetworkConnectionManager.cpp
-        SOURCES src/core/NetworkAccessManager.h src/core/NetworkAccessManager.cpp
-        SOURCES src/core/PendingNetworkRequest.h
+
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

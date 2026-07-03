@@ -16,8 +16,13 @@
 #include "src/theme/ThemeManager.h"
 #include "src/core/FileSystemStager.h"
 #include "src/core/AppConfigManager.h"
-#include "src/core/NetworkConnectionManager.h"
-#include "src/core/NetworkAccessManager.h"
+#include "src/network/NetworkConnectionManager.h"
+#include "src/network/NetworkAccessManager.h"
+#include "src/server/VersionManifestManager.h"
+
+#include "src/server/FlavorInfo.h"
+#include "src/server/ServerInfo.h"
+#include "src/server/VersionInfo.h"
 
 #define TEST
 //---------------------------------------------------------------------------
@@ -25,10 +30,17 @@
 //---------------------------------------------------------------------------
 void registerQmlTypes()
 {
-    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "AppConfigManager", &AppConfigManager::instance());
-    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "ThemeManager", &ThemeManager::instance());
-    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
-    qmlRegisterSingletonInstance("Hopper_Rewrite", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
+    //Structs
+    qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "flavorInfo", "");
+    qmlRegisterUncreatableType<ServerInfo>("Hopper", 1, 0, "serverInfo", "");
+    qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "versionInfo", "");
+
+    //Singletons
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "AppConfigManager", &AppConfigManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "ThemeManager", &ThemeManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
 }
 
 //---------------------------------------------------------------------------
@@ -52,6 +64,7 @@ int main(int argc, char *argv[])
     ThemeManager::instance().init();
     NetworkConnectionManager::instance().init();
     NetworkAccessManager::instance().init();
+    VersionManifestManager::instance().init();
 #endif
 
     //Create QML Engine

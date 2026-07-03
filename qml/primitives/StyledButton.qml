@@ -3,7 +3,7 @@
 // Author: Charles Bassani
 // Description: Custom styling for a qml button
 //---------------------------------------------------------------------------
-import Hopper_Rewrite 1.0
+import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick

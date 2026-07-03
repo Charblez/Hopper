@@ -3,7 +3,7 @@
 // Author: Charles Bassani
 // Description: Main qml form
 //---------------------------------------------------------------------------
-import Hopper_Rewrite 1.0
+import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick

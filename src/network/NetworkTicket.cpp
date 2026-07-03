@@ -1,0 +1,236 @@
+//---------------------------------------------------------------------------
+// Filename: NetworkTicket.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
+#include "NetworkTicket.h"
+#include "NetworkAccessManager.h"
+//---------------------------------------------------------------------------
+
+#include <QNetworkReply>
+#include <QIODevice>
+#include <QFileDevice>
+
+#include "src/core/Logging.h"
+
+//---------------------------------------------------------------------------
+// Getters/Setters
+//---------------------------------------------------------------------------
+quint64 NetworkTicket::id() const { return m_id; };
+NetworkTicket::eState NetworkTicket::state() const { return m_state; };
+int NetworkTicket::priority() const { return m_priority; };
+QUrl NetworkTicket::url() const { return m_request.url(); };
+bool NetworkTicket::isPost() const { return m_isPost; };
+int NetworkTicket::retryCount() const { return m_retryCount; };
+int NetworkTicket::maxRetries() const { return m_maxRetries; };
+bool NetworkTicket::autoDelete() const { return m_autoDelete; };
+
+void NetworkTicket::setMaxRetries(int arg_count)
+{
+    m_maxRetries = arg_count;
+};
+
+void NetworkTicket::setAutoDelete(bool arg_on)
+{
+    m_autoDelete = arg_on;
+}
+
+//---------------------------------------------------------------------------
+// Private Constructors/Destructor
+//---------------------------------------------------------------------------
+NetworkTicket::NetworkTicket(QObject *argp_parent)
+    : QObject(argp_parent) {}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void NetworkTicket::mf_setState(eState arg_state)
+{
+    if(m_state != arg_state)
+    {
+        m_state = arg_state;
+        emit stateChanged(arg_state);
+    }
+}
+
+bool NetworkTicket::mf_openDevice()
+{
+    if(!mp_device) return false;
+
+    if(mp_device->isOpen()) mp_device->close();
+    return mp_device->open(QIODevice::WriteOnly);
+}
+
+void NetworkTicket::mf_bind(QNetworkReply *argp_reply)
+{
+    mp_reply = argp_reply;
+    m_buffer.clear();
+
+    QObject::connect(argp_reply, &QNetworkReply::readyRead,
+                     this, &NetworkTicket::mf_onReadyRead);
+
+    QObject::connect(argp_reply, &QNetworkReply::downloadProgress,
+                     this, &NetworkTicket::progress);
+
+    QObject::connect(argp_reply, &QNetworkReply::finished,
+                     this, &NetworkTicket::mf_onFinished);
+}
+
+void NetworkTicket::mf_onReadyRead()
+{
+    if(!mp_reply) return;
+
+    if(m_writeFile && mp_device) mp_device->write(mp_reply->readAll());
+    else m_buffer.append(mp_reply->readAll());
+}
+
+void NetworkTicket::mf_onFinished()
+{
+    if(!mp_reply) return;
+
+    m_httpStatus = mp_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    m_retryAfterMs = -1;
+
+    if(mp_reply->hasRawHeader("Retry-After"))
+    {
+        bool ok = false;
+        const int secs = mp_reply->rawHeader("Retry-After").toInt(&ok);
+        if(ok) m_retryAfterMs = secs * 1000;
+    }
+
+    const QNetworkReply::NetworkError err = mp_reply->error();
+
+    if(m_state == eState::CANCELLED || err == QNetworkReply::OperationCanceledError)
+    {
+        mf_setState(eState::CANCELLED);
+        m_settledOk = false;
+        m_retryableError = false;
+        if(m_writeFile && mp_device) mp_device->close();
+    }
+    else if(err != QNetworkReply::NoError)
+    {
+        m_settledOk = false;
+        m_settledError = mp_reply->errorString();
+        m_retryableError = mf_isRetryable();
+        if(m_writeFile && mp_device) mp_device->close();
+
+        qCCritical(NETWORK) << "Network reply error from" << url().toString()
+                            << "- Error:" << m_settledError
+                            << "- HTTP:" << m_httpStatus
+                            << "- ID:" << m_id;
+    }
+    else
+    {
+        const QByteArray rest = mp_reply->readAll();
+
+        if(m_writeFile && mp_device)
+        {
+            if(!rest.isEmpty()) mp_device->write(rest);
+            mp_device->close();
+
+            QString name;
+            if(QFileDevice* p_file = qobject_cast<QFileDevice*>(mp_device))
+            {
+                name = p_file->fileName();
+            }
+
+            qCDebug(NETWORK) << "Reply received from" <<url().toString()
+                             << "- Written to:" << name << "- ID:" << m_id;
+        }
+        else
+        {
+            m_buffer.append(rest);
+            m_settledData = m_buffer;
+            qCDebug(NETWORK) << "Reply received from" << url().toString() << "- ID:" << m_id;
+        }
+
+        m_settledOk = true;
+    }
+
+    mp_reply->deleteLater();
+    mp_reply = nullptr;
+
+    emit settled(this);
+}
+
+void NetworkTicket::mf_deliver()
+{
+    if(m_state == eState::CANCELLED)
+    {
+        emit cancelled();
+        return;
+    }
+
+    if(m_settledOk)
+    {
+        mf_setState(eState::SUCCEEDED);
+        if(m_writeFile) emit written();
+        else emit done(m_settledData);
+    }
+    else
+    {
+        mf_setState(eState::FAILED);
+        emit failed(m_settledError);
+    }
+}
+
+void NetworkTicket::mf_prepareRetry()
+{
+    m_buffer.clear();
+    m_settledData.clear();
+    m_settledError.clear();
+    m_settledOk      = false;
+    m_retryableError = false;
+    m_httpStatus     = 0;
+    m_retryAfterMs   = -1;
+    mf_setState(eState::PENDING);
+}
+
+bool NetworkTicket::mf_isRetryable() const
+{
+    switch(m_httpStatus)
+    {
+        case 429:
+        case 500:
+        case 502:
+        case 503:
+        case 504:
+            return true;
+        default:
+            break;
+    }
+
+    if(m_httpStatus >= 400 && m_httpStatus < 600) return false;
+
+    switch(mp_reply ? mp_reply->error() : QNetworkReply::NoError)
+    {
+        case QNetworkReply::TimeoutError:
+        case QNetworkReply::TemporaryNetworkFailureError:
+        case QNetworkReply::ConnectionRefusedError:
+        case QNetworkReply::RemoteHostClosedError:
+        case QNetworkReply::ProxyConnectionRefusedError:
+        case QNetworkReply::ProxyTimeoutError:
+        case QNetworkReply::UnknownNetworkError:
+            return true;
+        default:
+            return false;
+    }
+}
+
+//---------------------------------------------------------------------------
+// Public Slots
+//---------------------------------------------------------------------------
+void NetworkTicket::cancel()
+{
+    if(m_state == eState::SUCCEEDED || m_state == eState::FAILED || m_state == eState::CANCELLED) return;
+
+    if(m_state == eState::IN_FLIGHT && mp_reply)
+    {
+        mf_setState(eState::CANCELLED);
+        mp_reply->abort();
+    }
+    else
+    {
+        mf_setState(eState::CANCELLED);
+        if(mp_manager) mp_manager->mf_pumpRequests();
+    }
+}

@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QString>
 #include <QStringList>
+#include <qqml.h>
 
 #include "FlavorInfo.h"
 #include "VersionInfo.h"
@@ -19,7 +20,13 @@
 struct ServerInfo
 {
     //-----------------------------------------------------------------------
-    // Enumerations
+    // Qt Macros
+    //-----------------------------------------------------------------------
+    Q_GADGET
+
+public:
+    //-----------------------------------------------------------------------
+    // Public Enumerations
     //-----------------------------------------------------------------------
     enum eServerStatus
     {
@@ -33,9 +40,10 @@ struct ServerInfo
         GENERATING,
         PENDING_ACTION
     };
+    Q_ENUM(eServerStatus)
 
     //-----------------------------------------------------------------------
-    // Variables
+    // Public Variables
     //-----------------------------------------------------------------------
     VersionInfo versionInfo;
     FlavorInfo flavorInfo;

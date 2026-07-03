@@ -7,6 +7,7 @@
 //---------------------------------------------------------------------------
 
 #include <QString>
+#include <qqml.h>
 
 //---------------------------------------------------------------------------
 // Struct Definition
@@ -14,18 +15,37 @@
 struct FlavorInfo
 {
     //-----------------------------------------------------------------------
-    // Enumerations
+    // Qt Macros
     //-----------------------------------------------------------------------
-    enum eLoaderTypes
+    Q_GADGET
+
+public:
+    //-----------------------------------------------------------------------
+    // Public Enumerations
+    //-----------------------------------------------------------------------
+    enum class eFlavors
+    {
+        VANILLA = 0,
+        PAPER,
+        SPIGOT,
+        PURPUR,
+        FABRIC,
+        FORGE,
+        NEOFORGE
+    };
+
+    enum class eLoaderTypes
     {
         NONE = 0,
         MODS,
         PLUGINS
     };
+    Q_ENUM(eLoaderTypes)
+
 
     //-----------------------------------------------------------------------
-    // Variables
+    // Public Variables
     //-----------------------------------------------------------------------
-    QString name;
+    eFlavors flavor;
     eLoaderTypes loaderType;
 };
