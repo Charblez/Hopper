@@ -38,10 +38,11 @@ void DatabaseManager::init()
     QSqlQuery schemaQuery;
     if(!schemaQuery.exec(R"(CREATE TABLE IF NOT EXISTS versions (
                                 version_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                version VARCHAR(50) NOT NULL,
+                                version TEXT NOT NULL,
                                 flavor INT NOT NULL,
                                 release_type INT NOT NULL,
-                                release_time VARCHAR(100)
+                                release_time TEXT,
+                                UNIQUE(version, flavor)
                             );)"))
     {
         qCFatal(DB) << "Couldn't create versions table in database: " << schemaQuery.lastError().text();
@@ -111,7 +112,7 @@ bool DatabaseManager::insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo
     QSqlQuery versionQuery;
     versionQuery.prepare(R"(
         INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
-        VALUES (:version, :flavor, :release_type, ":release_time)
+        VALUES (:version, :flavor, :release_type, :release_time)
     )");
 
     versionQuery.bindValue(":version", arg_version.version);
