@@ -24,6 +24,8 @@
 #include "src/server/ServerInfo.h"
 #include "src/server/VersionInfo.h"
 
+#include "src/database/DatabaseManager.h"
+
 #define TEST
 //---------------------------------------------------------------------------
 // Functions
@@ -64,6 +66,7 @@ int main(int argc, char *argv[])
     ThemeManager::instance().init();
     NetworkConnectionManager::instance().init();
     NetworkAccessManager::instance().init();
+    DatabaseManager::instance().init();
     VersionManifestManager::instance().init();
 #endif
 

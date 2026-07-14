@@ -9,6 +9,7 @@
 #include <QObject>
 
 #include "FlavorInfo.h"
+#include "VanillaManifestHandler.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -33,7 +34,7 @@ public:
     //-----------------------------------------------------------------------
     // Invokable Functions
     //-----------------------------------------------------------------------
-    Q_INVOKABLE void loadVersionManifest(FlavorInfo::eFlavors arg_flavor);
+    Q_INVOKABLE void selectVersion(FlavorInfo::eFlavors arg_flavor);
     Q_INVOKABLE void updateManifests();
 
     //-----------------------------------------------------------------------
@@ -50,8 +51,19 @@ private:
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    QString mf_manifestFilePath(const QString& arg_fileName);
-    void mf_ensureManifestsDir();
     void mf_fetchManifests();
+
+    //-----------------------------------------------------------------------
+    // Variables
+    //-----------------------------------------------------------------------
+    VanillaManifestHandler vanillaHandler;
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void manifestsFetched();
+    void manifestsFetchFailed(const QString& arg_reason);
+
 };
 

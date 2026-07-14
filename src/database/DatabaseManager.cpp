@@ -1,0 +1,164 @@
+//---------------------------------------------------------------------------
+// Filename: DatabaseManager.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
+#include "DatabaseManager.h"
+//---------------------------------------------------------------------------
+
+#include <QDir>
+#include <QStandardPaths>
+#include <QSqlQuery>
+#include <QSqlError>
+
+#include "src/core/Logging.h"
+
+//---------------------------------------------------------------------------
+// Singleton Setup
+//---------------------------------------------------------------------------
+DatabaseManager& DatabaseManager::instance()
+{
+    static DatabaseManager instance;
+    return instance;
+}
+
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+void DatabaseManager::init()
+{
+    m_db = QSqlDatabase::addDatabase("QSQLITE");
+    m_db.setDatabaseName(databaseFilePath());
+    mf_ensureDatabaseDir();
+
+    if(!m_db.open())
+    {
+        qCFatal(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
+    }
+
+    QSqlQuery schemaQuery;
+    if(!schemaQuery.exec(R"(CREATE TABLE IF NOT EXISTS versions (
+                                version_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                                version VARCHAR(50) NOT NULL,
+                                flavor INT NOT NULL,
+                                release_type INT NOT NULL,
+                                release_time VARCHAR(100)
+                            );)"))
+    {
+        qCFatal(DB) << "Couldn't create versions table in database: " << schemaQuery.lastError().text();
+    }
+
+    qCDebug(DB) << "Connection to database established";
+    m_db.close();
+}
+
+bool DatabaseManager::insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo> &arg_versions)
+{
+    if(!m_db.isOpen() && !m_db.open())
+    {
+        qCCritical(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
+        return false;
+    }
+
+    if(!m_db.transaction())
+    {
+        qCCritical(DB) << "Error: Couldn't start database transaction:" << m_db.lastError().text();
+        return false;
+    }
+
+    QSqlQuery versionQuery;
+    versionQuery.prepare(R"(
+        INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
+        VALUES (:version, :flavor, :release_type, :release_time)
+    )");
+
+    for(const VersionInfo& info : arg_versions)
+    {
+        versionQuery.bindValue(":version", info.version);
+        versionQuery.bindValue(":flavor", arg_flavor);
+        versionQuery.bindValue(":release_type", info.releaseType);
+        versionQuery.bindValue(":release_time", info.releaseTime.toString(Qt::ISODate));
+
+        if(!versionQuery.exec())
+        {
+            qCCritical(DB) << "Insert failed, rolling back transaction:" << versionQuery.lastError().text();
+            m_db.rollback();
+            m_db.close();
+            return false;
+        }
+    }
+
+    if(!m_db.commit())
+    {
+        qCCritical(DB) << "Transaction commit failed:" << m_db.lastError().text();
+        m_db.rollback();
+        m_db.close();
+        return false;
+    }
+
+    m_db.close();
+    qCDebug(DB) << "Version list transaction committed";
+    return true;
+}
+
+bool DatabaseManager::insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version)
+{
+    if(!m_db.open())
+    {
+        qCCritical(DB) << "Error: Connection failed:" << m_db.lastError().text();
+        return false;
+    }
+
+    QSqlQuery versionQuery;
+    versionQuery.prepare(R"(
+        INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
+        VALUES (:version, :flavor, :release_type, ":release_time)
+    )");
+
+    versionQuery.bindValue(":version", arg_version.version);
+    versionQuery.bindValue(":flavor", arg_flavor);
+    versionQuery.bindValue(":release_type", arg_version.releaseType);
+    versionQuery.bindValue(":release_time", arg_version.releaseTime.toString(Qt::ISODate));
+
+    if(!versionQuery.exec())
+    {
+        qCCritical(DB) << "Insert failed:" << versionQuery.lastError().text();
+        m_db.close();
+        return false;
+    }
+
+    m_db.close();
+    qCDebug(DB) << "Version inserted";
+    return true;
+}
+
+//---------------------------------------------------------------------------
+// Private Constructors/Destructor
+//---------------------------------------------------------------------------
+DatabaseManager::DatabaseManager(QObject *argp_parent)
+    : QObject(argp_parent) {}
+
+DatabaseManager::~DatabaseManager()
+{
+    if(m_db.isOpen()) m_db.close();
+}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void DatabaseManager::mf_ensureDatabaseDir()
+{
+    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
+    QDir configDir(baseDir.filePath("database"));
+
+    if(!configDir.exists())
+    {
+        configDir.mkpath(".");
+        qCWarning(CORE) << "Database dir missing. Recreated";
+    }
+}
+
+QString DatabaseManager::databaseFilePath()
+{
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    return QDir::cleanPath(base + "/database/hopper.db");
+}

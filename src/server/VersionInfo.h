@@ -7,6 +7,7 @@
 //---------------------------------------------------------------------------
 
 #include <QString>
+#include <QDateTime>
 #include <qqml.h>
 
 //---------------------------------------------------------------------------
@@ -23,12 +24,12 @@ public:
     //-----------------------------------------------------------------------
     // Public Enumerations
     //-----------------------------------------------------------------------
-    enum class eReleaseTypes
+    enum eReleaseTypes
     {
         RELEASE = 0,
         SNAPSHOT,
-        OLD_ALPHA,
         OLD_BETA,
+        OLD_ALPHA,
         CUSTOM
     };
     Q_ENUM(eReleaseTypes)
@@ -37,5 +38,7 @@ public:
     // Public Variables
     //-----------------------------------------------------------------------
     QString version;
+    int build;
     eReleaseTypes releaseType;
+    QDateTime releaseTime;
 };

@@ -47,6 +47,7 @@ public:
     //-----------------------------------------------------------------------
     VersionInfo versionInfo;
     FlavorInfo flavorInfo;
+    QString loaderVersion;
     int javaXms;
     int javaXmx;
     QString javaBinary;

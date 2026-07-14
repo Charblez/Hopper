@@ -4,7 +4,7 @@ project(appHopper_Rewrite VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick Network)
+find_package(Qt6 REQUIRED COMPONENTS Quick Network Sql)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -30,8 +30,6 @@ qt_add_executable(appHopper_Rewrite
     src/theme/ThemeManager.cpp
 
     src/server/FlavorInfo.h
-    src/server/JsonVanillaManifestHandler.h
-    src/server/JsonVanillaManifestHandler.cpp
     src/server/ServerInfo.h
     src/server/VersionInfo.h
     src/server/VersionManifestManager.h
@@ -41,11 +39,13 @@ qt_add_executable(appHopper_Rewrite
     src/network/NetworkConnectionManager.cpp
     src/network/NetworkAccessManager.h
     src/network/NetworkAccessManager.cpp
-
     src/network/NetworkTicket.h
     src/network/NetworkTicket.cpp
     src/network/NetworkBatch.h
     src/network/NetworkBatch.cpp
+
+    src/database/DatabaseManager.h
+    src/database/DatabaseManager.cpp
 )
 
 qt_add_qml_module(appHopper_Rewrite
@@ -56,6 +56,8 @@ qt_add_qml_module(appHopper_Rewrite
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
+        SOURCES src/server/VanillaManifestHandler.h src/server/VanillaManifestHandler.cpp
+        SOURCES src/server/FlavorManifestHandler_Base.h
 
 )
 
@@ -70,8 +72,9 @@ set_target_properties(appHopper_Rewrite PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
 
-target_link_libraries(appHopper_Rewrite
-    PRIVATE Qt6::Quick
+target_link_libraries(appHopper_Rewrite PRIVATE
+    Qt6::Quick
+    Qt6::Sql
 )
 
 include(GNUInstallDirs)
