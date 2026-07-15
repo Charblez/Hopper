@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(appHopper_Rewrite VERSION 0.1.0 LANGUAGES CXX)
+project(Hopper VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -8,7 +8,7 @@ find_package(Qt6 REQUIRED COMPONENTS Quick Network Sql)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
-qt_add_executable(appHopper_Rewrite
+qt_add_executable(appHopper
     src/core/_Formatting_h.txt
     src/core/_Formatting_cpp.txt
     src/core/_Formatting_qml.txt
@@ -30,7 +30,10 @@ qt_add_executable(appHopper_Rewrite
     src/theme/ThemeManager.cpp
 
     src/server/FlavorInfo.h
+    src/server/FlavorManifestHandler_Base.h
     src/server/ServerInfo.h
+    src/server/VanillaManifestHandler.h
+    src/server/VanillaManifestHandler.cpp
     src/server/VersionInfo.h
     src/server/VersionManifestManager.h
     src/server/VersionManifestManager.cpp
@@ -48,37 +51,34 @@ qt_add_executable(appHopper_Rewrite
     src/database/DatabaseManager.cpp
 )
 
-qt_add_qml_module(appHopper_Rewrite
-    URI Hopper_Rewrite
+qt_add_qml_module(appHopper
+    URI Hopper
     VERSION 1.0
     QML_FILES
         qml/core/Main.qml
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES src/server/VanillaManifestHandler.h src/server/VanillaManifestHandler.cpp
-        SOURCES src/server/FlavorManifestHandler_Base.h
-
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an
 # explicit, fixed bundle identifier manually though.
-set_target_properties(appHopper_Rewrite PROPERTIES
-#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appHopper_Rewrite
+set_target_properties(appHopper PROPERTIES
+#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appHopper
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
 
-target_link_libraries(appHopper_Rewrite PRIVATE
+target_link_libraries(appHopper PRIVATE
     Qt6::Quick
     Qt6::Sql
 )
 
 include(GNUInstallDirs)
-install(TARGETS appHopper_Rewrite
+install(TARGETS appHopper
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

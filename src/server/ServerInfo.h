@@ -23,6 +23,15 @@ struct ServerInfo
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_GADGET
+    Q_PROPERTY(VersionInfo versionInfo MEMBER versionInfo CONSTANT)
+    Q_PROPERTY(FlavorInfo flavorInfo MEMBER flavorInfo CONSTANT)
+    Q_PROPERTY(QString loaderVersion MEMBER loaderVersion CONSTANT)
+    Q_PROPERTY(int javaXms MEMBER javaXms CONSTANT)
+    Q_PROPERTY(int javaXmx MEMBER javaXmx CONSTANT)
+    Q_PROPERTY(QString javaBinary MEMBER javaBinary CONSTANT)
+    Q_PROPERTY(QStringList javaArgs MEMBER javaArgs CONSTANT)
+    Q_PROPERTY(QDir folderDir MEMBER folderDir CONSTANT)
+    Q_PROPERTY(eServerStatus status MEMBER status CONSTANT)
 
 public:
     //-----------------------------------------------------------------------
@@ -55,3 +64,4 @@ public:
     QDir folderDir;
     eServerStatus status;
 };
+Q_DECLARE_METATYPE(ServerInfo)

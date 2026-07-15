@@ -38,6 +38,7 @@ public:
     void init();
     bool insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo>& arg_versions);
     bool insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version);
+    bool getVersionList(QList<VersionInfo>& arg_list, FlavorInfo::eFlavors arg_flavor);
 
 private:
     //-----------------------------------------------------------------------

@@ -19,6 +19,10 @@ struct VersionInfo
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_GADGET
+    Q_PROPERTY(QString version MEMBER version CONSTANT)
+    Q_PROPERTY(int build MEMBER build CONSTANT)
+    Q_PROPERTY(eReleaseTypes releaseType MEMBER releaseType CONSTANT)
+    Q_PROPERTY(QDateTime releaseTime MEMBER releaseTime CONSTANT)
 
 public:
     //-----------------------------------------------------------------------
@@ -42,3 +46,4 @@ public:
     eReleaseTypes releaseType;
     QDateTime releaseTime;
 };
+Q_DECLARE_METATYPE(VersionInfo)

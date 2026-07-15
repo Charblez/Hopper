@@ -18,6 +18,8 @@ struct FlavorInfo
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_GADGET
+    Q_PROPERTY(eFlavors flavor MEMBER flavor CONSTANT)
+    Q_PROPERTY(eLoaderTypes loaderType MEMBER loaderType CONSTANT)
 
 public:
     //-----------------------------------------------------------------------
@@ -49,3 +51,4 @@ public:
     eFlavors flavor;
     eLoaderTypes loaderType;
 };
+Q_DECLARE_METATYPE(FlavorInfo)

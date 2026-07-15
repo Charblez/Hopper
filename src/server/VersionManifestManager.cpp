@@ -9,8 +9,9 @@
 #include <QStandardPaths>
 
 #include "src/core/Logging.h"
-#include "src/network/NetworkAccessManager.h"
 #include "src/network/NetworkConnectionManager.h"
+
+#include "src/database/DatabaseManager.h"
 
 //---------------------------------------------------------------------------
 // Macros
@@ -35,9 +36,16 @@ VersionManifestManager &VersionManifestManager::instance()
 //-----------------------------------------------------------------------
 // Invokable Functions
 //-----------------------------------------------------------------------
-void VersionManifestManager::selectVersion(FlavorInfo::eFlavors arg_flavor)
+void VersionManifestManager::selectVersionList(FlavorInfo::eFlavors arg_flavor)
 {
-    //to implement
+    if(DatabaseManager::instance().getVersionList(m_versionList, arg_flavor))
+    {
+        emit versionListChanged();
+    }
+    else
+    {
+        qCWarning(CORE) << "Failed to update version list";
+    }
 }
 
 
@@ -83,3 +91,8 @@ void VersionManifestManager::mf_fetchManifests()
 {
     vanillaHandler.updateManifest();
 }
+
+//---------------------------------------------------------------------------
+// Getters/Setters
+//---------------------------------------------------------------------------
+QList<VersionInfo> VersionManifestManager::versionList() const { return m_versionList; }

@@ -33,9 +33,9 @@
 void registerQmlTypes()
 {
     //Structs
-    qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "flavorInfo", "");
-    qmlRegisterUncreatableType<ServerInfo>("Hopper", 1, 0, "serverInfo", "");
-    qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "versionInfo", "");
+    qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
+    qmlRegisterUncreatableType<ServerInfo>("Hopper", 1, 0, "ServerInfo", "");
+    qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
 
     //Singletons
     qmlRegisterSingletonInstance("Hopper", 1, 0, "AppConfigManager", &AppConfigManager::instance());
@@ -69,7 +69,6 @@ int main(int argc, char *argv[])
     DatabaseManager::instance().init();
     VersionManifestManager::instance().init();
 #endif
-
     //Create QML Engine
     QQmlApplicationEngine engine;
 
@@ -79,7 +78,7 @@ int main(int argc, char *argv[])
         &app,
         []() { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
-    engine.loadFromModule("Hopper_Rewrite", "Main");
+    engine.loadFromModule("Hopper", "Main");
 
     return app.exec();
 }

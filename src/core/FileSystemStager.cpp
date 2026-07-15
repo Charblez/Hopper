@@ -16,7 +16,7 @@
 void FileSystemStager::stage()
 {
     QStringList directories = {
-        "config", "themes", "logs", "cache", "temp", "manifests", "database"
+        "config", "themes", "logs", "cache", "temp", "database"
     };
 
     QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));

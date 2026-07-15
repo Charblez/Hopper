@@ -29,4 +29,22 @@ ApplicationWindow
         color: ThemeManager.surface0
     }
 
+    ListView
+    {
+        id: list
+        Component.onCompleted: VersionManifestManager.selectVersionList(FlavorInfo.VANILLA)
+        anchors.fill: parent
+        model: VersionManifestManager.versionList
+
+        delegate: Text
+        {
+            width: list.width
+            height: releaseType === VersionInfo.RELEASE ? 20 : 0
+            required property string version
+            required property int releaseType
+            visible: releaseType === VersionInfo.RELEASE
+            text: version
+            color: ThemeManager.primary0
+        }
+    }
 }

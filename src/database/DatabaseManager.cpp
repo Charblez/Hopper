@@ -132,6 +132,49 @@ bool DatabaseManager::insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo
     return true;
 }
 
+bool DatabaseManager::getVersionList(QList<VersionInfo> &arg_list, FlavorInfo::eFlavors arg_flavor)
+{
+    if(!m_db.open())
+    {
+        qCCritical(DB) << "Error: Connection failed:" << m_db.lastError().text();
+        return false;
+    }
+
+    QSqlQuery versionQuery;
+    versionQuery.prepare(R"(
+        SELECT target.*
+        FROM versions target
+        LEFT JOIN versions vanilla
+            ON target.version = vanilla.version
+            AND vanilla.flavor = 0
+        WHERE target.flavor = :flavor
+        ORDER BY vanilla.release_time DESC;
+    )");
+
+    versionQuery.bindValue(":flavor", arg_flavor);
+
+    if(!versionQuery.exec())
+    {
+        qCCritical(DB) << "Version list fetch failed:" << versionQuery.lastError().text();
+        m_db.close();
+        return false;
+    }
+
+    arg_list.clear();
+    VersionInfo info;
+    while(versionQuery.next())
+    {
+        info.version = versionQuery.value("version").toString();
+        info.releaseType = static_cast<VersionInfo::eReleaseTypes>(versionQuery.value("release_type").toInt());
+        info.releaseTime = QDateTime::fromString(versionQuery.value("release_time").toString(), Qt::ISODate);
+        arg_list.append(info);
+    }
+
+    m_db.close();
+    qCDebug(DB) << "Version list fetched";
+    return true;
+}
+
 //---------------------------------------------------------------------------
 // Private Constructors/Destructor
 //---------------------------------------------------------------------------
