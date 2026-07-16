@@ -13,8 +13,8 @@
 #include <QTimer>
 #include <chrono>
 
-#include "NetworkTicket.h"
-#include "NetworkBatch.h"
+#include "src/network/NetworkTicket.h"
+#include "src/network/NetworkBatch.h"
 
 //---------------------------------------------------------------------------
 // Forward Declarations

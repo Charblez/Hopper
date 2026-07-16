@@ -20,11 +20,13 @@
 #include "src/network/NetworkAccessManager.h"
 #include "src/server/VersionManifestManager.h"
 
-#include "src/server/FlavorInfo.h"
+#include "src/flavor/FlavorInfo.h"
 #include "src/server/ServerInfo.h"
 #include "src/server/VersionInfo.h"
 
 #include "src/database/DatabaseManager.h"
+
+#include "src/vanilla/VanillaJarDownloader.h"
 
 #define TEST
 //---------------------------------------------------------------------------
@@ -45,6 +47,17 @@ void registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
 }
 
+void init()
+{
+    FileSystemStager::stage();
+    AppConfigManager::instance().init();
+    ThemeManager::instance().init();
+    NetworkConnectionManager::instance().init();
+    NetworkAccessManager::instance().init();
+    DatabaseManager::instance().init();
+    VersionManifestManager::instance().init();
+}
+
 //---------------------------------------------------------------------------
 // Main
 //---------------------------------------------------------------------------
@@ -60,15 +73,16 @@ int main(int argc, char *argv[])
     //Register qml types
     registerQmlTypes();
 
+    //init
+    init();
+
 #ifdef TEST
-    FileSystemStager::stage();
-    AppConfigManager::instance().init();
-    ThemeManager::instance().init();
-    NetworkConnectionManager::instance().init();
-    NetworkAccessManager::instance().init();
-    DatabaseManager::instance().init();
-    VersionManifestManager::instance().init();
+
+    VanillaJarDownloader vjd;
+    vjd.download("1.21.6", "C:/Users/Charlie/Downloads/1.21.6.jar");
+
 #endif
+
     //Create QML Engine
     QQmlApplicationEngine engine;
 

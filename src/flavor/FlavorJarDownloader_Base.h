@@ -1,54 +1,43 @@
 //---------------------------------------------------------------------------
-// Filename: FlavorInfo.h
+// Filename: FlavorJarDownloader_Base.h
 // Author: Charles Bassani
-// Description: Data container on mc flavors
+// Description: Base class for jar downloader classes
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QString>
-#include <qqml.h>
+#include <QObject>
 
 //---------------------------------------------------------------------------
-// Struct Definition
+// Class Definition
 //---------------------------------------------------------------------------
-struct FlavorInfo
+class FlavorJarDownloader_Base : public QObject
 {
     //-----------------------------------------------------------------------
     // Qt Macros
     //-----------------------------------------------------------------------
-    Q_GADGET
-    Q_PROPERTY(eFlavors flavor MEMBER flavor CONSTANT)
-    Q_PROPERTY(eLoaderTypes loaderType MEMBER loaderType CONSTANT)
+    Q_OBJECT
 
 public:
-    //-----------------------------------------------------------------------
-    // Public Enumerations
-    //-----------------------------------------------------------------------
-    enum eFlavors
-    {
-        VANILLA = 0,
-        PAPER,
-        SPIGOT,
-        PURPUR,
-        FABRIC,
-        FORGE,
-        NEOFORGE
-    };
-
-    enum class eLoaderTypes
-    {
-        NONE = 0,
-        MODS,
-        PLUGINS
-    };
-    Q_ENUM(eLoaderTypes)
-
+    //---------------------------------------------------------------------------
+    // Public Constructors/Destructor
+    //---------------------------------------------------------------------------
+    explicit FlavorJarDownloader_Base(QObject* argp_parent = nullptr)
+        : QObject(argp_parent) {};
+    virtual ~FlavorJarDownloader_Base() = default;
 
     //-----------------------------------------------------------------------
-    // Public Variables
+    // Virtual Public Functions
     //-----------------------------------------------------------------------
-    eFlavors flavor;
-    eLoaderTypes loaderType;
+    virtual void download(const QString& arg_version,
+                          const QString& arg_destination,
+                          const QString& arg_secondary = "") = 0;
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void progress(qint64 arg_received, qint64 arg_total);
+    void jarDownloaded();
+    void jarDownloadFailed(const QString& arg_reason);
 };
-Q_DECLARE_METATYPE(FlavorInfo)

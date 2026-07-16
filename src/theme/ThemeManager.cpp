@@ -6,7 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include "src/core/Logging.h"
-#include "JsonThemeHandler.h"
+#include "src/theme/JsonThemeHandler.h"
 #include "src/core/AppConfigManager.h"
 
 //---------------------------------------------------------------------------

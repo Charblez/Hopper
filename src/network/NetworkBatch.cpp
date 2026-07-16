@@ -3,8 +3,9 @@
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
 #include "NetworkBatch.h"
-#include "NetworkAccessManager.h"
 //---------------------------------------------------------------------------
+
+#include "src/network/NetworkAccessManager.h"
 
 //---------------------------------------------------------------------------
 // Getters/Setters

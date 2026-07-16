@@ -11,8 +11,8 @@
 #include <QStringList>
 #include <qqml.h>
 
-#include "FlavorInfo.h"
-#include "VersionInfo.h"
+#include "src/flavor/FlavorInfo.h"
+#include "src/server/VersionInfo.h"
 
 //---------------------------------------------------------------------------
 // Struct Definition

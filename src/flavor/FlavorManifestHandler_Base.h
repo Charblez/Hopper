@@ -8,7 +8,7 @@
 
 #include <QObject>
 
-#include "FlavorInfo.h"
+#include "src/flavor/FlavorInfo.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -21,6 +21,13 @@ class FlavorManifestHandler_Base : public QObject
     Q_OBJECT
 
 public:
+    //-----------------------------------------------------------------------
+    // Public Constructors/Destructor
+    //-----------------------------------------------------------------------
+    explicit FlavorManifestHandler_Base(QObject* parent = nullptr)
+        : QObject(parent) {}
+    virtual ~FlavorManifestHandler_Base() = default;
+
     //-----------------------------------------------------------------------
     // Virtual Functions
     //-----------------------------------------------------------------------

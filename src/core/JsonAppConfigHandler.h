@@ -10,7 +10,7 @@
 #include <QDir>
 #include <QString>
 
-#include "AppConfig.h"
+#include "src/core/AppConfig.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

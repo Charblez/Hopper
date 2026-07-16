@@ -22,8 +22,15 @@
 #define VANILLA_MANIFEST_API "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 
 //---------------------------------------------------------------------------
+// Constructors/Destructor
+//---------------------------------------------------------------------------
+VanillaManifestHandler::VanillaManifestHandler(QObject *argp_parent)
+    : FlavorManifestHandler_Base(argp_parent) {};
+
+//---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
+
 FlavorInfo::eFlavors VanillaManifestHandler::flavor() const
 {
     return FlavorInfo::eFlavors::VANILLA;
@@ -33,7 +40,12 @@ void VanillaManifestHandler::updateManifest()
 {
     NetworkTicket* p_ticket = NetworkAccessManager::instance().fetchData(VANILLA_MANIFEST_API);
 
-    QObject::connect(p_ticket, &NetworkTicket::done, this, &VanillaManifestHandler::ms_onManifestFetched, Qt::SingleShotConnection);
+    QObject::connect(p_ticket, &NetworkTicket::done, this,
+                     &VanillaManifestHandler::ms_onManifestFetched,
+                     Qt::SingleShotConnection);
+    QObject::connect(p_ticket, &NetworkTicket::failed, this,
+                     &VanillaManifestHandler::ms_onManifestFetchFailed,
+                     Qt::SingleShotConnection);
 }
 
 QStringList VanillaManifestHandler::fetchSecondaries(const QString &arg_version)
@@ -130,5 +142,11 @@ void VanillaManifestHandler::ms_onManifestFetched(const QByteArray &arg_data)
 
     qCDebug(CORE) << "Vanilla manifest stored";
     emit manifestUpdated();
+}
+
+void VanillaManifestHandler::ms_onManifestFetchFailed(const QString& arg_reason)
+{
+    qCCritical(NETWORK) << arg_reason;
+    emit manifestUpdateFailed(arg_reason);
 }
 

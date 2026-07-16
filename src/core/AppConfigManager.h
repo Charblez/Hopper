@@ -8,7 +8,7 @@
 
 #include <QObject>
 
-#include "AppConfig.h"
+#include "src/core/AppConfig.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

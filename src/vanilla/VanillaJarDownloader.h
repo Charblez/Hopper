@@ -1,0 +1,52 @@
+//---------------------------------------------------------------------------
+// Filename: VanillaJarDownloader.h
+// Author: Charles Bassani
+// Description: Downloads vanilla jar files
+//---------------------------------------------------------------------------
+#pragma once
+//---------------------------------------------------------------------------
+
+#include "src/flavor/FlavorJarDownloader_Base.h"
+
+//---------------------------------------------------------------------------
+// Class Definition
+//---------------------------------------------------------------------------
+class VanillaJarDownloader : public FlavorJarDownloader_Base
+{
+    //-----------------------------------------------------------------------
+    // Qt Macros
+    //-----------------------------------------------------------------------
+    Q_OBJECT
+
+public:
+    //-----------------------------------------------------------------------
+    // Public Constructors/Destructor
+    //-----------------------------------------------------------------------
+    explicit VanillaJarDownloader(QObject* argp_parent = nullptr);
+
+    //-----------------------------------------------------------------------
+    // Public Functions
+    //-----------------------------------------------------------------------
+    void download(const QString& arg_version,
+                  const QString& arg_destination,
+                  const QString& arg_secondary = "") override;
+
+private:
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_onVanillaManifestFetched(const QByteArray& arg_manifest,
+                                     const QString& arg_destination,
+                                     const QString& arg_version);
+    void mf_onVersionManifestFetched(const QByteArray& arg_manifest,
+                                     const QString& arg_destination);
+
+private slots:
+    //-----------------------------------------------------------------------
+    // Private Slots
+    //-----------------------------------------------------------------------
+    void ms_onProgressChanged(qint64 arg_received, qint64 arg_total);
+    void ms_onJarDownloaded();
+    void ms_onFetchFailed(const QString& arg_reason);
+};
+

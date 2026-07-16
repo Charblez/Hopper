@@ -10,7 +10,7 @@
 #include <QObject>
 #include <QList>
 
-#include "NetworkTicket.h"
+#include "src/network/NetworkTicket.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

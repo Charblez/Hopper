@@ -10,7 +10,7 @@
 #include <QDir>
 #include <QString>
 
-#include "Theme.h"
+#include "src/theme/Theme.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

@@ -9,7 +9,7 @@
 #include <QObject>
 #include <QSqlDatabase>
 
-#include "src/server/FlavorInfo.h"
+#include "src/flavor/FlavorInfo.h"
 #include "src/server/VersionInfo.h"
 
 //---------------------------------------------------------------------------

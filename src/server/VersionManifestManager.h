@@ -8,9 +8,9 @@
 
 #include <QObject>
 
-#include "FlavorInfo.h"
-#include "VanillaManifestHandler.h"
-#include "VersionInfo.h"
+#include "src/flavor/FlavorInfo.h"
+#include "src/vanilla/VanillaManifestHandler.h"
+#include "src/server/VersionInfo.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

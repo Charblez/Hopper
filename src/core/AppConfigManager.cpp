@@ -6,7 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include "src/core/Logging.h"
-#include "JsonAppConfigHandler.h"
+#include "src/core/JsonAppConfigHandler.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup

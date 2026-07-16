@@ -8,7 +8,7 @@
 
 #include <QString>
 
-#include "FlavorManifestHandler_Base.h"
+#include "src/flavor/FlavorManifestHandler_Base.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -22,6 +22,11 @@ class VanillaManifestHandler : public FlavorManifestHandler_Base
 
 public:
     //-----------------------------------------------------------------------
+    // Public Constructors/Destructor
+    //-----------------------------------------------------------------------
+    explicit VanillaManifestHandler(QObject* argp_parent = nullptr);
+
+    //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
     FlavorInfo::eFlavors flavor() const override;
@@ -33,4 +38,5 @@ private slots:
     // Private Slots
     //-----------------------------------------------------------------------
     void ms_onManifestFetched(const QByteArray& arg_data);
+    void ms_onManifestFetchFailed(const QString& arg_reason);
 };
