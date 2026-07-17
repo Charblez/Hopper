@@ -29,11 +29,14 @@ qt_add_executable(appHopper
     src/theme/ThemeManager.h
     src/theme/ThemeManager.cpp
 
-
     src/server/ServerInfo.h
     src/server/VersionInfo.h
     src/server/VersionManifestManager.h
     src/server/VersionManifestManager.cpp
+    src/server/VersionListModel.h
+    src/server/VersionListModel.cpp
+    src/server/VersionListFilterProxyModel.h
+    src/server/VersionListFilterProxyModel.cpp
 
     src/network/NetworkConnectionManager.h
     src/network/NetworkConnectionManager.cpp
@@ -65,8 +68,6 @@ qt_add_qml_module(appHopper
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES src/server/VersionListModel.h src/server/VersionListModel.cpp
-        SOURCES src/server/VersionListFilterProxyModel.h src/server/VersionListFilterProxyModel.cpp
 
 )
 

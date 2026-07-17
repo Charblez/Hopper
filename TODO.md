@@ -1,6 +1,6 @@
 # TODO
 - Create `ServerInstanceCreationHandler` to handle server instance creation
-- Create `ServerInstanceFileSystemHandler` to handle server instance filesystem ops (Create, Delete, check)
+- Create `ServerInstanceValidator` to probe server instance folders for validity and generate reports
 - Create `ServerInstanceProcessHandler` to handle server instance processes
 - Create `ServerManager` to handle server operations
 
