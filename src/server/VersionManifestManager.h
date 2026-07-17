@@ -10,7 +10,6 @@
 
 #include "src/flavor/FlavorInfo.h"
 #include "src/vanilla/VanillaManifestHandler.h"
-#include "src/server/VersionInfo.h"
 #include "src/server/VersionListModel.h"
 
 //---------------------------------------------------------------------------

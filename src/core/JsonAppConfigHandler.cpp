@@ -52,7 +52,7 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     //Check to make sure all values are present
     QStringList requiredKeys = {
         "active_theme", "default_java_xms", "default_java_xmx", "default_java_binary",
-        "default_java_args"
+        "default_java_args", "servers_path"
     };
 
     for(const QString &key : requiredKeys)
@@ -82,6 +82,7 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     arg_config.defaultJavaXms = obj.value("default_java_xms").toInt();
     arg_config.defaultJavaXmx = obj.value("default_java_xmx").toInt();
     arg_config.defaultJavaBinary = obj.value("default_java_binary").toString();
+    arg_config.serversPath = obj.value("servers_path").toString();
 
     qCDebug(FS) << "Loaded app_config.json";
     return true;
@@ -109,6 +110,7 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config, QString* a
     obj.insert("default_java_xmx", arg_config.defaultJavaXmx);
     obj.insert("default_java_binary", arg_config.defaultJavaBinary);
     obj.insert("default_java_args", QJsonArray::fromStringList(arg_config.defaultJavaArgs));
+    obj.insert("servers_path", arg_config.serversPath);
 
     doc.setObject(obj);
 

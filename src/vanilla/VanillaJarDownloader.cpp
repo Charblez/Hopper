@@ -31,13 +31,32 @@ void VanillaJarDownloader::download(const QString &arg_version,
                                     const QString &arg_destination,
                                     const QString &arg_secondary)
 {
-    NetworkTicket* p_ticket = NetworkAccessManager::instance().fetchData(VANILLA_MANIFEST_API);
+    if(m_downloading)
+    {
+        qCWarning(CORE) << "Downloader already in use";
+        return;
+    }
 
-    QObject::connect(p_ticket, &NetworkTicket::done,
+    m_downloading = true;
+    mp_ticket = NetworkAccessManager::instance().fetchData(VANILLA_MANIFEST_API);
+
+    QObject::connect(mp_ticket, &NetworkTicket::done,
                      this, [this, arg_destination, arg_version](const QByteArray& arg_manifest)
                      { mf_onVanillaManifestFetched(arg_manifest, arg_destination, arg_version); });
-    QObject::connect(p_ticket, &NetworkTicket::failed,
+    QObject::connect(mp_ticket, &NetworkTicket::failed,
                      this, &VanillaJarDownloader::ms_onFetchFailed);
+}
+
+void VanillaJarDownloader::cancel()
+{
+    if(mp_ticket) mp_ticket->cancel();
+    m_downloading = false;
+    emit jarDownloadCancelled();
+}
+
+bool VanillaJarDownloader::isDownloading()
+{
+    return m_downloading;
 }
 
 //---------------------------------------------------------------------------
@@ -52,6 +71,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
     if(doc.isEmpty())
     {
         qCWarning(CORE) << "Vanilla manifest contained an empty document";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla manifest contained an empty document");
         return;
     }
@@ -59,6 +79,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
     if(!doc.isObject())
     {
         qCWarning(CORE) << "Vanilla manifest is not an object";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla manifest is not an object");
         return;
     }
@@ -68,6 +89,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
     if(!root.contains("versions"))
     {
         qCWarning(CORE) << "Vanilla manifest invalid: Missing key -> messages";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla manifest invalid: Missing key -> messages");
         return;
     }
@@ -75,6 +97,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
     if(!root.value("versions").isArray())
     {
         qCWarning(CORE) << "Vanilla manifest versions value is not an array";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla manifest versions value is not an array");
         return;
     }
@@ -90,6 +113,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
         if(!val.isObject())
         {
             qCWarning(CORE) << "Vanilla manifest version value is not an object";
+            m_downloading = false;
             emit jarDownloadFailed("Vanilla manifest version value is not an object");
             return;
         }
@@ -100,6 +124,7 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
             if(!versionObj.contains(key) || versionObj.value(key).isNull())
             {
                 qCWarning(CORE) << "Vanilla manifest version value invalid: Missing key -> " + key;
+                m_downloading = false;
                 emit jarDownloadFailed("Vanilla manifest version value invalid: Missing key -> " + key);
                 return;
             }
@@ -110,12 +135,12 @@ void VanillaJarDownloader::mf_onVanillaManifestFetched(const QByteArray &arg_man
         else
         {
             QString url = versionObj.value("url").toString();
-            NetworkTicket* p_ticket = NetworkAccessManager::instance().fetchData(url);
+            mp_ticket = NetworkAccessManager::instance().fetchData(url);
 
-            QObject::connect(p_ticket, &NetworkTicket::done,
+            QObject::connect(mp_ticket, &NetworkTicket::done,
                              this, [this, arg_destination](const QByteArray& arg_manifest)
                              { mf_onVersionManifestFetched(arg_manifest, arg_destination); });
-            QObject::connect(p_ticket, &NetworkTicket::failed,
+            QObject::connect(mp_ticket, &NetworkTicket::failed,
                              this, &VanillaJarDownloader::ms_onFetchFailed);
 
             return;
@@ -133,6 +158,7 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     if(doc.isEmpty())
     {
         qCWarning(CORE) << "Vanilla version manifest contained an empty document";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla version manifest contained an empty document");
         return;
     }
@@ -140,6 +166,7 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     if(!doc.isObject())
     {
         qCWarning(CORE) << "Vanilla version manifest is not an object";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla version manifest is not an object");
         return;
     }
@@ -149,6 +176,7 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     if(!root.contains("downloads"))
     {
         qCWarning(CORE) << "Vanilla version manifest invalid: Missing key -> downloads";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla version manifest invalid: Missing key -> downloads");
         return;
     }
@@ -158,6 +186,7 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     if(!downloadsObj.contains("server"))
     {
         qCWarning(CORE) << "Vanilla version downloads object invalid: Missing key -> server";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla version downloads object invalid: Missing key -> server");
         return;
     }
@@ -167,6 +196,7 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     if(!serverObj.contains("url"))
     {
         qCWarning(CORE) << "Vanilla version server object invalid: Missing key -> url";
+        m_downloading = false;
         emit jarDownloadFailed("Vanilla version server object invalid: Missing key -> url");
         return;
     }
@@ -174,14 +204,14 @@ void VanillaJarDownloader::mf_onVersionManifestFetched(const QByteArray &arg_man
     QString url = serverObj.value("url").toString();
 
     QFile* p_file = new QFile(arg_destination);
-    NetworkTicket* p_ticket = NetworkAccessManager::instance().fetchData(url, p_file);
-    p_file->setParent(p_ticket);
+    mp_ticket = NetworkAccessManager::instance().fetchData(url, p_file);
+    p_file->setParent(mp_ticket);
 
-    QObject::connect(p_ticket, &NetworkTicket::done,
+    QObject::connect(mp_ticket, &NetworkTicket::written,
                      this, &VanillaJarDownloader::ms_onJarDownloaded);
-    QObject::connect(p_ticket, &NetworkTicket::failed,
+    QObject::connect(mp_ticket, &NetworkTicket::failed,
                      this, &VanillaJarDownloader::ms_onFetchFailed);
-    QObject::connect(p_ticket, &NetworkTicket::progress,
+    QObject::connect(mp_ticket, &NetworkTicket::progress,
                      this, &VanillaJarDownloader::ms_onProgressChanged);
 }
 
@@ -195,10 +225,12 @@ void VanillaJarDownloader::ms_onProgressChanged(qint64 arg_received, qint64 arg_
 
 void VanillaJarDownloader::ms_onJarDownloaded()
 {
+    m_downloading = false;
     emit jarDownloaded();
 }
 
 void VanillaJarDownloader::ms_onFetchFailed(const QString &arg_reason)
 {
+    m_downloading = false;
     emit jarDownloadFailed(arg_reason);
 }

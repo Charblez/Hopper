@@ -5,7 +5,6 @@
 #include "VersionListFilterProxyModel.h"
 //---------------------------------------------------------------------------
 
-#include "src/core/Logging.h"
 #include "src/server/VersionListModel.h"
 
 //---------------------------------------------------------------------------

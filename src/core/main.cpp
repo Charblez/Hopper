@@ -27,6 +27,7 @@
 #include "src/database/DatabaseManager.h"
 
 #include "src/vanilla/VanillaJarDownloader.h"
+#include "src/server/ServerCreationHandler.h"
 
 #include "src/server/VersionListFilterProxyModel.h"
 
@@ -52,7 +53,7 @@ void registerQmlTypes()
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
 }
 
-void init()
+void initManagers()
 {
     FileSystemStager::stage();
     AppConfigManager::instance().init();
@@ -79,10 +80,21 @@ int main(int argc, char *argv[])
     registerQmlTypes();
 
     //init
-    init();
+    initManagers();
 
 #ifdef TEST
+    ServerCreationHandler* sch = new ServerCreationHandler;
 
+    QObject::connect(sch, &ServerCreationHandler::pendingEulaSignage, [sch](){
+        qDebug() << "pending eula signage";
+        sch->signEula();
+    });
+
+    QObject::connect(sch, &ServerCreationHandler::serverCreationFailed, [sch](const QString& arg_reason){
+        qDebug() << "error" << arg_reason;
+    });
+
+    sch->create("Test Server", FlavorInfo::VANILLA, "26.2");
 #endif
 
     //Create QML Engine

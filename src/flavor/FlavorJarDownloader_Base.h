@@ -32,6 +32,8 @@ public:
     virtual void download(const QString& arg_version,
                           const QString& arg_destination,
                           const QString& arg_secondary = "") = 0;
+    virtual void cancel() = 0;
+    virtual bool isDownloading() = 0;
 
 signals:
     //-----------------------------------------------------------------------
@@ -40,4 +42,5 @@ signals:
     void progress(qint64 arg_received, qint64 arg_total);
     void jarDownloaded();
     void jarDownloadFailed(const QString& arg_reason);
+    void jarDownloadCancelled();
 };

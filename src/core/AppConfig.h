@@ -8,6 +8,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <QDir>
 
 //---------------------------------------------------------------------------
 // Struct Definition
@@ -19,4 +20,5 @@ struct AppConfig
     int defaultJavaXmx;
     QString defaultJavaBinary;
     QStringList defaultJavaArgs;
+    QString serversPath;
 };

@@ -68,6 +68,8 @@ qt_add_qml_module(appHopper
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
+        SOURCES src/server/ServerCreationHandler.h src/server/ServerCreationHandler.cpp
+        SOURCES
 
 )
 

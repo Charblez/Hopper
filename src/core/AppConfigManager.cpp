@@ -5,6 +5,8 @@
 #include "AppConfigManager.h"
 //---------------------------------------------------------------------------
 
+#include <QCoreApplication>
+
 #include "src/core/Logging.h"
 #include "src/core/JsonAppConfigHandler.h"
 
@@ -40,9 +42,9 @@ bool AppConfigManager::saveChanges()
             m_activeConfig = m_scratchPadConfig;
             m_unsavedChanges = false;
 
-            emit instance().appConfigChanged();
-            emit instance().appConfigSaved();
-            emit instance().unsavedChangesChanged();
+            emit appConfigChanged();
+            emit appConfigSaved();
+            emit unsavedChangesChanged();
 
             qCDebug(CORE) << "Saved changes to app_config.json";
             return true;
@@ -78,7 +80,8 @@ void AppConfigManager::init()
             .defaultJavaXms = 1024,
             .defaultJavaXmx = 2048,
             .defaultJavaBinary = "",
-            .defaultJavaArgs = {}
+            .defaultJavaArgs = {},
+            .serversPath = QCoreApplication::applicationDirPath() + "/servers"
         };
 
         if(!JsonAppConfigHandler::saveAppConfig(defaultConfig, &errorMsg))
@@ -98,12 +101,13 @@ void AppConfigManager::init()
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-const QString AppConfigManager::activeTheme() const { return m_scratchPadConfig.activeTheme; }
-const int AppConfigManager::defaultJavaXms() const { return m_scratchPadConfig.defaultJavaXms; }
-const int AppConfigManager::defaultJavaXmx() const { return m_scratchPadConfig.defaultJavaXmx; }
-const QString AppConfigManager::defaultJavaBinary() const { return m_scratchPadConfig.defaultJavaBinary; }
-const QStringList AppConfigManager::defaultJavaArgs() const { return m_scratchPadConfig.defaultJavaArgs; }
-const bool AppConfigManager::unsavedChanges() const { return m_unsavedChanges; };
+QString AppConfigManager::activeTheme() const { return m_scratchPadConfig.activeTheme; }
+int AppConfigManager::defaultJavaXms() const { return m_scratchPadConfig.defaultJavaXms; }
+int AppConfigManager::defaultJavaXmx() const { return m_scratchPadConfig.defaultJavaXmx; }
+QString AppConfigManager::defaultJavaBinary() const { return m_scratchPadConfig.defaultJavaBinary; }
+QStringList AppConfigManager::defaultJavaArgs() const { return m_scratchPadConfig.defaultJavaArgs; }
+QString AppConfigManager::serversPath() const { return m_scratchPadConfig.serversPath; }
+bool AppConfigManager::unsavedChanges() const { return m_unsavedChanges; };
 
 void AppConfigManager::setActiveTheme(const QString& arg_theme)
 {
@@ -115,7 +119,7 @@ void AppConfigManager::setActiveTheme(const QString& arg_theme)
     if(m_scratchPadConfig.activeTheme != m_activeConfig.activeTheme && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
-        emit instance().unsavedChangesChanged();
+        emit unsavedChangesChanged();
     }
 }
 
@@ -129,7 +133,7 @@ void AppConfigManager::setDefaultJavaXms(const int arg_xms)
     if(m_scratchPadConfig.defaultJavaXms != m_activeConfig.defaultJavaXms && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
-        emit instance().unsavedChangesChanged();
+        emit unsavedChangesChanged();
     }
 }
 
@@ -143,7 +147,7 @@ void AppConfigManager::setDefaultJavaXmx(const int arg_xmx)
     if(m_scratchPadConfig.defaultJavaXmx != m_activeConfig.defaultJavaXmx && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
-        emit instance().unsavedChangesChanged();
+        emit unsavedChangesChanged();
     }
 }
 
@@ -157,7 +161,7 @@ void AppConfigManager::setDefaultJavaBinary(const QString& arg_binary)
     if(m_scratchPadConfig.defaultJavaBinary != m_activeConfig.defaultJavaBinary && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
-        emit instance().unsavedChangesChanged();
+        emit unsavedChangesChanged();
     }
 }
 
@@ -171,7 +175,21 @@ void AppConfigManager::setDefaultJavaArgs(const QStringList& arg_args)
     if(m_scratchPadConfig.defaultJavaArgs != m_activeConfig.defaultJavaArgs && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
-        emit instance().unsavedChangesChanged();
+        emit unsavedChangesChanged();
+    }
+}
+
+void AppConfigManager::setServersPath(const QString &arg_path)
+{
+    if(arg_path != m_scratchPadConfig.serversPath)
+    {
+        m_scratchPadConfig.serversPath = arg_path;
+    }
+
+    if(m_scratchPadConfig.serversPath != m_activeConfig.serversPath && !m_unsavedChanges)
+    {
+        m_unsavedChanges = true;
+        emit unsavedChangesChanged();
     }
 }
 

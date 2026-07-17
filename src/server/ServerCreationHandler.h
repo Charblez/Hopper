@@ -1,0 +1,90 @@
+//---------------------------------------------------------------------------
+// Filename: ServerCreationHandler.h
+// Author: Charles Bassani
+// Description: Handles the creation of server instances
+//---------------------------------------------------------------------------
+#pragma once
+//---------------------------------------------------------------------------
+
+#include <QObject>
+#include <QProcess>
+#include <QDir>
+
+#include "src/flavor/FlavorInfo.h"
+#include "src/flavor/FlavorJarDownloader_Base.h"
+
+//---------------------------------------------------------------------------
+// Class Definition
+//---------------------------------------------------------------------------
+class ServerCreationHandler : public QObject
+{
+    //-----------------------------------------------------------------------
+    // Qt Macros
+    //-----------------------------------------------------------------------
+    Q_OBJECT
+
+public:
+    //-----------------------------------------------------------------------
+    // Constructors/Destructor
+    //-----------------------------------------------------------------------
+    explicit ServerCreationHandler(QObject* argp_parent = nullptr);
+
+    //-----------------------------------------------------------------------
+    // Public Functions
+    //-----------------------------------------------------------------------
+    void create(const QString& arg_serverName,
+                FlavorInfo::eFlavors arg_flavor,
+                const QString& arg_version,
+                const QString& arg_secondary = "");
+    void signEula();
+    void cancel();
+    bool isCreating();
+
+private:
+    //---------------------------------------------------------------------------
+    // Private Functions
+    //---------------------------------------------------------------------------
+    void mf_ensureServersDir();
+    void mf_createServerFolder();
+    void mf_downloadJar();
+    void mf_generateFiles();
+
+    void mf_handleCancellation();
+    void mf_handleCreationError(const QString& arg_reason);
+    void mf_cleanup();
+
+    //-----------------------------------------------------------------------
+    // Private Variables
+    //-----------------------------------------------------------------------
+    QString m_serverName;
+    FlavorInfo::eFlavors m_flavor;
+    QString m_version;
+    QString m_secondary;
+    QDir m_serverPath;
+    FlavorJarDownloader_Base* mp_downloader = nullptr;
+    QProcess* mp_process;
+    bool m_creating = false;
+    bool m_cancelled = false;
+    bool m_goodExit = false;
+
+private slots:
+    //-----------------------------------------------------------------------
+    // Private Slots
+    //-----------------------------------------------------------------------
+    void ms_onJarDownloaded();
+    void ms_onJarDownloadFailed();
+    void ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error);
+    void ms_onProcessError();
+    void ms_onProcessReadyReadStandardOutput();
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void creationProgress(const QString& arg_status, int arg_percentage);
+    void pendingEulaSignage();
+    void serverCreated();
+    void serverCreationCancelled();
+    void serverCreationFailed(const QString& arg_reason);
+};
+
