@@ -11,8 +11,6 @@
 #include "src/core/Logging.h"
 #include "src/network/NetworkConnectionManager.h"
 
-#include "src/database/DatabaseManager.h"
-
 //---------------------------------------------------------------------------
 // Macros
 //---------------------------------------------------------------------------
@@ -38,14 +36,7 @@ VersionManifestManager &VersionManifestManager::instance()
 //-----------------------------------------------------------------------
 void VersionManifestManager::selectVersionList(FlavorInfo::eFlavors arg_flavor)
 {
-    if(DatabaseManager::instance().getVersionList(m_versionList, arg_flavor))
-    {
-        emit versionListChanged();
-    }
-    else
-    {
-        qCWarning(CORE) << "Failed to update version list";
-    }
+    m_versionListModel.selectVersionList(arg_flavor);
 }
 
 
@@ -95,4 +86,4 @@ void VersionManifestManager::mf_fetchManifests()
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-QList<VersionInfo> VersionManifestManager::versionList() const { return m_versionList; }
+VersionListModel* VersionManifestManager::versionListModel() { return &m_versionListModel; }

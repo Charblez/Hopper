@@ -65,6 +65,8 @@ qt_add_qml_module(appHopper
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
+        SOURCES src/server/VersionListModel.h src/server/VersionListModel.cpp
+        SOURCES src/server/VersionListFilterProxyModel.h src/server/VersionListFilterProxyModel.cpp
 
 )
 

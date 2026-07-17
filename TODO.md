@@ -1,5 +1,4 @@
 # TODO
-- Create `VersionListModel` and `VersionListProxyModel`
 - Create `ServerInstanceCreationHandler` to handle server instance creation
 - Create `ServerInstanceFileSystemHandler` to handle server instance filesystem ops (Create, Delete, check)
 - Create `ServerInstanceProcessHandler` to handle server instance processes
@@ -11,6 +10,7 @@
 - Create Jar Downloaders for all other flavors
 
 # Done
+- Create `VersionListModel` and `VersionListFilterProxyModel`
 - Write method in `DatabaseManager` to fetch version list based on flavor
 - Write method in `VersionManifestManager` to load and store version list for flavor
 - Create `FlavorJarDownloader_Base` to handle downloading of jar files

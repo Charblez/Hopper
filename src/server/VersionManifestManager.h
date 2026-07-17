@@ -11,6 +11,7 @@
 #include "src/flavor/FlavorInfo.h"
 #include "src/vanilla/VanillaManifestHandler.h"
 #include "src/server/VersionInfo.h"
+#include "src/server/VersionListModel.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -21,7 +22,7 @@ class VersionManifestManager: public QObject
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(QList<VersionInfo> versionList READ versionList NOTIFY versionListChanged)
+    Q_PROPERTY(VersionListModel* versionListModel READ versionListModel CONSTANT)
 
 public:
     //-----------------------------------------------------------------------
@@ -58,12 +59,12 @@ private:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    QList<VersionInfo> versionList() const;
+    VersionListModel* versionListModel();
 
     //-----------------------------------------------------------------------
     // Variables
     //-----------------------------------------------------------------------
-    QList<VersionInfo> m_versionList;
+    VersionListModel m_versionListModel;
     VanillaManifestHandler vanillaHandler;
 
 signals:
@@ -72,7 +73,5 @@ signals:
     //-----------------------------------------------------------------------
     void manifestsFetched();
     void manifestsFetchFailed(const QString& arg_reason);
-
-    void versionListChanged();
 };
 

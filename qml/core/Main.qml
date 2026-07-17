@@ -29,22 +29,81 @@ ApplicationWindow
         color: ThemeManager.surface0
     }
 
-    ListView
+    VersionListFilterProxyModel
     {
-        id: list
-        Component.onCompleted: VersionManifestManager.selectVersionList(FlavorInfo.VANILLA)
-        anchors.fill: parent
-        model: VersionManifestManager.versionList
+        id: filteredModel
+        sourceModel: VersionManifestManager.versionListModel
+        filterText: searchBox.text
+        showSnapshots: snapshotToggle.checked
+    }
 
-        delegate: Text
+    ColumnLayout
+    {
+        anchors.fill: parent
+        RowLayout
         {
-            width: list.width
-            height: releaseType === VersionInfo.RELEASE ? 20 : 0
-            required property string version
-            required property int releaseType
-            visible: releaseType === VersionInfo.RELEASE
-            text: version
-            color: ThemeManager.primary0
+            TextField
+            {
+                id: searchBox
+                placeholderText: "Find Version"
+            }
+
+            StyledCheckBox
+            {
+                id: snapshotToggle
+                backgroundColor: ThemeManager.primary0
+                iconColor: ThemeManager.contrast
+                implicitWidth: 50
+            }
+        }
+
+        ListView
+        {
+            id: list
+            Component.onCompleted: VersionManifestManager.selectVersionList(FlavorInfo.VANILLA)
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            model: filteredModel
+            clip: true
+
+            displaced: Transition
+            {
+                NumberAnimation { properties: "x,y"; duration: 300; easing.type: Easing.OutQuad }
+            }
+
+            add: Transition
+            {
+                SequentialAnimation
+                {
+                    PropertyAction
+                    {
+                        property: "opacity"
+                        value: 0.0
+                    }
+
+                    PauseAnimation
+                    {
+                        duration: 300
+                    }
+
+                    NumberAnimation
+                    {
+                        property: "opacity"
+                        from: 0.0
+                        to: 1.0
+                        duration: 100
+                    }
+                }
+            }
+
+            delegate: Text
+            {
+                required property var versionInfo
+
+                width: list.width
+                text: versionInfo.version
+                color: ThemeManager.primary0
+            }
         }
     }
 }

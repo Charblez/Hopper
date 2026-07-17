@@ -28,6 +28,8 @@
 
 #include "src/vanilla/VanillaJarDownloader.h"
 
+#include "src/server/VersionListFilterProxyModel.h"
+
 #define TEST
 //---------------------------------------------------------------------------
 // Functions
@@ -45,6 +47,9 @@ void registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
+
+    //Proxy Models
+    qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
 }
 
 void init()
@@ -77,9 +82,6 @@ int main(int argc, char *argv[])
     init();
 
 #ifdef TEST
-
-    VanillaJarDownloader vjd;
-    vjd.download("1.21.6", "C:/Users/Charlie/Downloads/1.21.6.jar");
 
 #endif
 
