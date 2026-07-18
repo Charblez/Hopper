@@ -1,7 +1,7 @@
 # TODO
-- Create `ServerInstanceValidator` to probe server instance folders for validity and generate reports
-- Create `ServerInstanceProcessHandler` to handle server instance processes
-- Create `ServerInstanceDeletionHandler` to handle safely deleting servers
+- Create `ServerValidator` to probe server instance folders for validity and generate reports
+- Create `ServerProcessHandler` to handle server instance processes
+- Create `ServerDeletionHandler` to handle safely deleting servers
 - Create `ServerManager` to handle server operations
 
 # Non MVP Features
@@ -11,6 +11,7 @@
 - Create Jar Downloaders for all other flavors
 
 # Done
+- Fixed bug in `ServerCreationHandler` on cancel
 - Create `ServerCreationHandler` to handle server instance creation
 - Create `VersionListModel` and `VersionListFilterProxyModel`
 - Write method in `DatabaseManager` to fetch version list based on flavor

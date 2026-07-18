@@ -48,6 +48,8 @@ private:
     void mf_createServerFolder();
     void mf_downloadJar();
     void mf_generateFiles();
+    void mf_generateMetaDataJson();
+    void mf_finishCreation();
 
     void mf_handleCancellation();
     void mf_handleCreationError(const QString& arg_reason);
@@ -57,12 +59,13 @@ private:
     // Private Variables
     //-----------------------------------------------------------------------
     QString m_serverName;
+    QString m_cleanedServerName;
     FlavorInfo::eFlavors m_flavor;
     QString m_version;
     QString m_secondary;
     QDir m_serverPath;
     FlavorJarDownloader_Base* mp_downloader = nullptr;
-    QProcess* mp_process;
+    QProcess* mp_process = nullptr;
     bool m_creating = false;
     bool m_cancelled = false;
     bool m_goodExit = false;
@@ -84,7 +87,6 @@ signals:
     void creationProgress(const QString& arg_status, int arg_percentage);
     void pendingEulaSignage();
     void serverCreated();
-    void serverCreationCancelled();
     void serverCreationFailed(const QString& arg_reason);
 };
 

@@ -49,7 +49,12 @@ void VanillaJarDownloader::download(const QString &arg_version,
 
 void VanillaJarDownloader::cancel()
 {
-    if(mp_ticket) mp_ticket->cancel();
+    if(mp_ticket)
+    {
+        mp_ticket->disconnect();
+        mp_ticket->cancel();
+        mp_ticket->deleteLater();
+    }
     m_downloading = false;
     emit jarDownloadCancelled();
 }

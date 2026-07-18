@@ -1,4 +1,8 @@
 # Notes
+
+## General
+- **INITIALIZE YOUR FUCKING POINTERS**
+
 ## AbstractListModel
 
 Setup:
