@@ -29,6 +29,8 @@
 #include "src/vanilla/VanillaJarDownloader.h"
 #include "src/server/ServerCreationHandler.h"
 
+#include "src/server/ServerValidator.h"
+
 #include "src/server/VersionListFilterProxyModel.h"
 
 #define TEST
@@ -83,27 +85,8 @@ int main(int argc, char *argv[])
     initManagers();
 
 #ifdef TEST
-    ServerCreationHandler* sch = new ServerCreationHandler;
 
-    QObject::connect(sch, &ServerCreationHandler::serverCreationFailed, [](const QString& arg_reason){
-        qDebug() << arg_reason;
-    });
 
-    QObject::connect(sch, &ServerCreationHandler::pendingEulaSignage, [sch](){
-        qDebug() << "Pending eula sign but cancelling";
-        qDebug() << sch->isCreating();
-        sch->signEula();
-        qDebug() << sch->isCreating();
-    });
-
-    QObject::connect(sch, &ServerCreationHandler::serverCreated, [sch](){
-        qDebug() << "done";
-        sch->deleteLater();
-        qDebug() << sch->isCreating();
-
-    });
-
-    sch->create("Testing Creation", FlavorInfo::VANILLA, "26.2");
 #endif
 
     //Create QML Engine

@@ -70,6 +70,8 @@ qt_add_qml_module(appHopper
         qml/primitives/StyledCheckBox.qml
         SOURCES src/server/ServerCreationHandler.h src/server/ServerCreationHandler.cpp
         SOURCES
+        SOURCES src/server/ServerValidator.h src/server/ServerValidator.cpp
+        SOURCES src/server/ServerValidationReport.h
 
 )
 
