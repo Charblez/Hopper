@@ -17,7 +17,7 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
 {
     ServerValidationReport ret;
 
-    QDir serverDir = AppConfigManager::instance().serversPath() + '/' + arg_cleanedServerName;
+    QDir serverDir = QDir(AppConfigManager::instance().serversPath()).filePath(arg_cleanedServerName);
 
     if(!serverDir.exists())
     {

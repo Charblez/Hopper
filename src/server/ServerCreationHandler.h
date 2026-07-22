@@ -35,7 +35,12 @@ public:
     void create(const QString& arg_serverName,
                 FlavorInfo::eFlavors arg_flavor,
                 const QString& arg_version,
-                const QString& arg_secondary = "");
+                const QString& arg_secondary = "",
+                const QUrl arg_iconPath = QUrl(),
+                const int arg_javaXms = -1,
+                const int arg_javaXmx = -1,
+                const QStringList& arg_javaArgs = {},
+                const QString& arg_javaBinary = "");
     void signEula();
     void cancel();
     bool isCreating();
@@ -49,6 +54,7 @@ private:
     void mf_downloadJar();
     void mf_generateFiles();
     void mf_generateMetaDataJson();
+    void mf_copyAndStructureServerIcon();
     void mf_finishCreation();
 
     void mf_handleCancellation();
@@ -64,6 +70,12 @@ private:
     QString m_version;
     QString m_secondary;
     QDir m_serverPath;
+    QString m_javaBinary;
+    QStringList m_javaArgs;
+    int m_javaXms;
+    int m_javaXmx;
+    QUrl m_iconPath;
+
     FlavorJarDownloader_Base* mp_downloader = nullptr;
     QProcess* mp_process = nullptr;
     bool m_creating = false;

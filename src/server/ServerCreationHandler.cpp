@@ -9,7 +9,11 @@
 #include <QTextStream>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QDateTime>
+#include <QImage>
+
+#include <algorithm>
 
 #include "src/core/Logging.h"
 #include "src/core/AppConfigManager.h"
@@ -24,7 +28,15 @@ ServerCreationHandler::ServerCreationHandler(QObject *argp_parent)
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void ServerCreationHandler::create(const QString &arg_serverName, FlavorInfo::eFlavors arg_flavor, const QString &arg_version, const QString &arg_secondary)
+void ServerCreationHandler::create(const QString& arg_serverName,
+                                   FlavorInfo::eFlavors arg_flavor,
+                                   const QString& arg_version,
+                                   const QString& arg_secondary,
+                                   const QUrl arg_iconPath,
+                                   const int arg_javaXms,
+                                   const int arg_javaXmx,
+                                   const QStringList& arg_javaArgs,
+                                   const QString& arg_javaBinary)
 {
     if(m_creating) return;
 
@@ -42,6 +54,11 @@ void ServerCreationHandler::create(const QString &arg_serverName, FlavorInfo::eF
     m_version = arg_version;
     m_secondary = arg_secondary;
     m_serverPath = QDir(AppConfigManager::instance().serversPath()).filePath(m_cleanedServerName);
+    m_iconPath = arg_iconPath;
+    m_javaXmx = (arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx;
+    m_javaXms = (arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms;
+    m_javaArgs = (arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs;
+    m_javaBinary = (arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary;
 
     //Go to next step
     emit creationProgress("Creating server folder", 0);
@@ -216,6 +233,10 @@ void ServerCreationHandler::mf_generateMetaDataJson()
     metadataObj.insert("secondary", m_secondary);
     metadataObj.insert("flavor", m_flavor);
     metadataObj.insert("created_at", QDateTime::currentDateTime().toString(Qt::ISODate));
+    metadataObj.insert("java_binary", m_javaBinary);
+    metadataObj.insert("java_args", QJsonArray::fromStringList(m_javaArgs));
+    metadataObj.insert("java_xms", m_javaXms);
+    metadataObj.insert("java_xmx", m_javaXmx);
     metadataDoc.setObject(metadataObj);
 
     QFile metadataFile(m_serverPath.filePath("metadata.json"));
@@ -234,6 +255,54 @@ void ServerCreationHandler::mf_generateMetaDataJson()
     }
 
     metadataFile.close();
+
+    //Go to next step
+    emit creationProgress("Generating images", 90);
+    mf_copyAndStructureServerIcon();
+}
+
+void ServerCreationHandler::mf_copyAndStructureServerIcon()
+{
+    if(!m_iconPath.isEmpty())
+    {
+        //Check for cancel
+        mf_handleCancellation();
+
+        //Debug announcement
+        qCDebug(SERVER) << "Generating images for" << m_serverName;
+
+        //Convert QML file URLS to local OS path
+        QString sourcePath = m_iconPath.isLocalFile() ? m_iconPath.toLocalFile() : m_iconPath.toString();
+        QString highResIconPath = m_serverPath.filePath("icon.png");
+        QString serverIconPath = m_serverPath.filePath("server-icon.png");
+
+        QImage originalImage(sourcePath);
+        if(!originalImage.isNull())
+        {
+            int size = std::min(originalImage.width(), originalImage.height());
+            int x = (originalImage.width() - size) / 2;
+            int y = (originalImage.height() - size) / 2;
+
+            QImage squareImage = originalImage.copy(x, y, size, size);
+            QImage squareDownscale = squareImage.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+
+            bool savedSquare = squareImage.save(highResIconPath);
+            bool savedDownscale = squareDownscale.save(serverIconPath);
+
+            if(!(savedSquare && savedDownscale))
+            {
+                qCWarning(SERVER) << "Couldn't save icons for" << m_serverName << ": continuing";
+            }
+        }
+        else
+        {
+            qCWarning(SERVER) << "Icon path null for" << m_serverName << ": continuing";
+        }
+    }
+    else
+    {
+        qCDebug(SERVER) << "No icon path provided for" << m_serverName << ": continuing";
+    }
 
     //finish
     mf_finishCreation();

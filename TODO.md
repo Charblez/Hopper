@@ -1,6 +1,5 @@
 # TODO
-- Create `ServerValidator` to probe server instance folders for validity and generate reports
-- Create `ServerInfoFetcher` to prove server folders and generate a `ServerInfo` object
+- Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object
 - Create `ServerProcessHandler` to handle server instance processes
 - Create `ServerDeletionHandler` to handle safely deleting servers
 - Create `ServerManager` to handle server operations
@@ -12,8 +11,13 @@
 - Create Jar Downloaders for all other flavors
 - Detect installed java versions
 - Prompt for missing java installations
+- MOTD editor GUI
+- Server file system tree w/ editor
 
 # Done
+- Add icon to `ServerCreationHandler` `create` function
+- Add java, custom args, and ram reqs to metadata file in `ServerCreationHandler` `create` function
+- Create `ServerValidator` to probe server instance folders for validity and generate reports
 - Fix bug in `ServerCreationHandler` on cancel
 - Create `ServerCreationHandler` to handle server instance creation
 - Create `VersionListModel` and `VersionListFilterProxyModel`

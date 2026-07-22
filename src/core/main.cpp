@@ -85,7 +85,13 @@ int main(int argc, char *argv[])
     initManagers();
 
 #ifdef TEST
+    ServerCreationHandler* sch = new ServerCreationHandler();
 
+    QObject::connect(sch, &ServerCreationHandler::pendingEulaSignage, [sch](){
+        sch->signEula();
+    });
+
+    sch->create("Image Test", FlavorInfo::VANILLA, "26.2", "", QUrl("C:/Users/Charlie/Downloads/Goose.png"));
 
 #endif
 

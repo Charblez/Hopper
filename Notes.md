@@ -2,7 +2,8 @@
 
 ## General
 - **INITIALIZE YOUR FUCKING POINTERS**
-
+- Structs with `Q_GADGET` for lists of data that change wholistically
+- QObjects for data that has its own identity
 ## AbstractListModel
 
 Setup:
