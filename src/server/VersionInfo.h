@@ -39,6 +39,17 @@ public:
     Q_ENUM(eReleaseTypes)
 
     //-----------------------------------------------------------------------
+    // Operator Overloads
+    //-----------------------------------------------------------------------
+    bool operator!=(const VersionInfo& arg_check) const
+    {
+        return arg_check.version != version
+               || arg_check.build != build
+               || arg_check.releaseType != releaseType
+               || arg_check.releaseTime != releaseTime;
+    }
+
+    //-----------------------------------------------------------------------
     // Public Variables
     //-----------------------------------------------------------------------
     QString version;

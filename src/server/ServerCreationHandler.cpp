@@ -15,9 +15,9 @@
 
 #include <algorithm>
 
-#include "src/core/Logging.h"
-#include "src/core/AppConfigManager.h"
-#include "src/vanilla/VanillaJarDownloader.h"
+#include "../core/Logging.h"
+#include "../core/AppConfigManager.h"
+#include "../vanilla/VanillaJarDownloader.h"
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
@@ -28,17 +28,17 @@ ServerCreationHandler::ServerCreationHandler(QObject *argp_parent)
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void ServerCreationHandler::create(const QString& arg_serverName,
-                                   FlavorInfo::eFlavors arg_flavor,
-                                   const QString& arg_version,
-                                   const QString& arg_secondary,
-                                   const QUrl arg_iconPath,
-                                   const int arg_javaXms,
-                                   const int arg_javaXmx,
-                                   const QStringList& arg_javaArgs,
-                                   const QString& arg_javaBinary)
+Server* ServerCreationHandler::create(const QString& arg_serverName,
+                                      FlavorInfo::eFlavors arg_flavor,
+                                      const QString& arg_version,
+                                      const QString& arg_secondary,
+                                      const QUrl arg_iconPath,
+                                      const int arg_javaXms,
+                                      const int arg_javaXmx,
+                                      const QStringList& arg_javaArgs,
+                                      const QString& arg_javaBinary)
 {
-    if(m_creating) return;
+    if(m_creating) return nullptr;
 
     //Check for cancel
     mf_handleCancellation();
@@ -47,22 +47,31 @@ void ServerCreationHandler::create(const QString& arg_serverName,
     qCDebug(SERVER) << "Starting server creation for" << arg_serverName;
 
     //Set internal state
+    m_step = 0;
     m_creating = true;
     m_serverName = arg_serverName.trimmed();
-    m_cleanedServerName = arg_serverName.trimmed().replace(' ', '_');
-    m_flavor = arg_flavor;
-    m_version = arg_version;
-    m_secondary = arg_secondary;
+    m_cleanedServerName = m_serverName.replace(' ', '_');
     m_serverPath = QDir(AppConfigManager::instance().serversPath()).filePath(m_cleanedServerName);
+    m_version = arg_version;
+    m_flavor = arg_flavor;
     m_iconPath = arg_iconPath;
-    m_javaXmx = (arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx;
-    m_javaXms = (arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms;
-    m_javaArgs = (arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs;
-    m_javaBinary = (arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary;
+
+    //Create server pointer
+    mp_server = new Server;
+
+    mp_server->setName(arg_serverName.trimmed());
+    mp_server->setCreationDateTime(QDateTime::currentDateTime());
+    mp_server->setSecondary(arg_secondary);
+    mp_server->setServerDir(m_serverPath);
+    mp_server->setJavaXms((arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms);
+    mp_server->setJavaXmx((arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx);
+    mp_server->setJavaArgs((arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs);
+    mp_server->setJavaBinary((arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary);
 
     //Go to next step
-    emit creationProgress("Creating server folder", 0);
-    mf_createServerFolder();
+    mf_nextStep();
+
+    return mp_server;
 }
 
 void ServerCreationHandler::signEula()
@@ -87,9 +96,13 @@ void ServerCreationHandler::signEula()
         return;
     }
 
+    eulaFile.close();
+
+    //Turn server state back to generating
+    mp_server->setStatus(Server::GENERATING);
+
     //Go to next step
-    emit creationProgress("Generating files: " + m_serverName, 60);
-    mf_generateFiles();
+    mf_nextStep();
 }
 
 void ServerCreationHandler::cancel()
@@ -134,6 +147,7 @@ void ServerCreationHandler::mf_createServerFolder()
     if(servers.contains(m_cleanedServerName, Qt::CaseInsensitive))
     {
         emit serverCreationFailed("Server already exists: " + m_serverName);
+        mp_server->setStatus(Server::BROKEN);
         return;
     }
 
@@ -141,12 +155,59 @@ void ServerCreationHandler::mf_createServerFolder()
     if(!QDir(m_serverPath).mkpath("."))
     {
         emit serverCreationFailed("Couldn't create server folder: " + m_serverName);
+        mp_server->setStatus(Server::BROKEN);
         return;
     }
 
     //Go to next step
-    emit creationProgress("Downloading server jar", 10);
-    mf_downloadJar();
+    mf_nextStep();
+}
+
+void ServerCreationHandler::mf_copyAndStructureServerIcon()
+{
+    if(!m_iconPath.isEmpty())
+    {
+        //Check for cancel
+        mf_handleCancellation();
+
+        //Debug announcement
+        qCDebug(SERVER) << "Generating images for" << m_serverName;
+
+        //Convert QML file URLS to local OS path
+        QString sourcePath = m_iconPath.isLocalFile() ? m_iconPath.toLocalFile() : m_iconPath.toString();
+        QString highResIconPath = m_serverPath.filePath("icon.png");
+        QString serverIconPath = m_serverPath.filePath("server-icon.png");
+
+        QImage originalImage(sourcePath);
+        if(!originalImage.isNull())
+        {
+            int size = std::min(originalImage.width(), originalImage.height());
+            int x = (originalImage.width() - size) / 2;
+            int y = (originalImage.height() - size) / 2;
+
+            QImage squareImage = originalImage.copy(x, y, size, size);
+            QImage squareDownscale = squareImage.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+
+            bool savedSquare = squareImage.save(highResIconPath);
+            bool savedDownscale = squareDownscale.save(serverIconPath);
+
+            if(!(savedSquare && savedDownscale))
+            {
+                qCWarning(SERVER) << "Couldn't save icons for" << m_serverName << ": continuing";
+            }
+        }
+        else
+        {
+            qCWarning(SERVER) << "Icon path null for" << m_serverName << ": continuing";
+        }
+    }
+    else
+    {
+        qCDebug(SERVER) << "No icon path provided for" << m_serverName << ": continuing";
+    }
+
+    //Go to next step
+    mf_nextStep();
 }
 
 void ServerCreationHandler::mf_downloadJar()
@@ -183,7 +244,7 @@ void ServerCreationHandler::mf_downloadJar()
                      Qt::SingleShotConnection);
 
     //Start the download
-    mp_downloader->download(m_version, m_serverPath.filePath("server.jar"), m_secondary);
+    mp_downloader->download(m_version, m_serverPath.filePath("server.jar"), mp_server->secondary());
 }
 
 void ServerCreationHandler::mf_generateFiles()
@@ -230,13 +291,13 @@ void ServerCreationHandler::mf_generateMetaDataJson()
 
     metadataObj.insert("server_name", m_serverName);
     metadataObj.insert("version", m_version);
-    metadataObj.insert("secondary", m_secondary);
+    metadataObj.insert("secondary", mp_server->secondary());
     metadataObj.insert("flavor", m_flavor);
-    metadataObj.insert("created_at", QDateTime::currentDateTime().toString(Qt::ISODate));
-    metadataObj.insert("java_binary", m_javaBinary);
-    metadataObj.insert("java_args", QJsonArray::fromStringList(m_javaArgs));
-    metadataObj.insert("java_xms", m_javaXms);
-    metadataObj.insert("java_xmx", m_javaXmx);
+    metadataObj.insert("created_at", mp_server->creationDateTime().toString(Qt::ISODate));
+    metadataObj.insert("java_binary", mp_server->javaBinary());
+    metadataObj.insert("java_args", QJsonArray::fromStringList(mp_server->javaArgs()));
+    metadataObj.insert("java_xms", mp_server->javaXms());
+    metadataObj.insert("java_xmx", mp_server->javaXmx());
     metadataDoc.setObject(metadataObj);
 
     QFile metadataFile(m_serverPath.filePath("metadata.json"));
@@ -257,61 +318,16 @@ void ServerCreationHandler::mf_generateMetaDataJson()
     metadataFile.close();
 
     //Go to next step
-    emit creationProgress("Generating images", 90);
-    mf_copyAndStructureServerIcon();
-}
-
-void ServerCreationHandler::mf_copyAndStructureServerIcon()
-{
-    if(!m_iconPath.isEmpty())
-    {
-        //Check for cancel
-        mf_handleCancellation();
-
-        //Debug announcement
-        qCDebug(SERVER) << "Generating images for" << m_serverName;
-
-        //Convert QML file URLS to local OS path
-        QString sourcePath = m_iconPath.isLocalFile() ? m_iconPath.toLocalFile() : m_iconPath.toString();
-        QString highResIconPath = m_serverPath.filePath("icon.png");
-        QString serverIconPath = m_serverPath.filePath("server-icon.png");
-
-        QImage originalImage(sourcePath);
-        if(!originalImage.isNull())
-        {
-            int size = std::min(originalImage.width(), originalImage.height());
-            int x = (originalImage.width() - size) / 2;
-            int y = (originalImage.height() - size) / 2;
-
-            QImage squareImage = originalImage.copy(x, y, size, size);
-            QImage squareDownscale = squareImage.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-
-            bool savedSquare = squareImage.save(highResIconPath);
-            bool savedDownscale = squareDownscale.save(serverIconPath);
-
-            if(!(savedSquare && savedDownscale))
-            {
-                qCWarning(SERVER) << "Couldn't save icons for" << m_serverName << ": continuing";
-            }
-        }
-        else
-        {
-            qCWarning(SERVER) << "Icon path null for" << m_serverName << ": continuing";
-        }
-    }
-    else
-    {
-        qCDebug(SERVER) << "No icon path provided for" << m_serverName << ": continuing";
-    }
-
-    //finish
-    mf_finishCreation();
+    mf_nextStep();
 }
 
 void ServerCreationHandler::mf_finishCreation()
 {
     //Debug announcement
     qCDebug(SERVER) << "Created server" << m_serverName;
+
+    //Set status to down
+    mp_server->setStatus(Server::DOWN);
 
     //Clear flags
     m_cancelled = false;
@@ -321,6 +337,47 @@ void ServerCreationHandler::mf_finishCreation()
     //Success
     emit creationProgress("Done", 100);
     emit serverCreated();
+}
+
+void ServerCreationHandler::mf_nextStep()
+{
+    QMetaObject::invokeMethod(this, [this]() {
+        switch(m_step++)
+        {
+            case 0:
+                mp_server->setStatus(Server::GENERATING);
+                emit creationProgress("Creating server folder", 0);
+                mf_createServerFolder();
+                break;
+            case 1:
+                emit creationProgress("Generating server icons", 10);
+                mf_copyAndStructureServerIcon();
+                break;
+            case 2:
+                emit creationProgress("Downloading server jar", 20);
+                mf_downloadJar();
+                break;
+            case 3:
+                emit creationProgress("Pending EULA signage", 50);
+                emit pendingEulaSignage();
+                break;
+            case 4:
+                emit creationProgress("Generating server files", 40);
+                mf_generateFiles();
+                break;
+            case 5:
+                emit creationProgress("Generating metadata", 90);
+                mf_generateMetaDataJson();
+                break;
+            case 6:
+                emit creationProgress("Server created", 100);
+                mf_finishCreation();
+                break;
+            default:
+                m_step = 0;
+                break;
+        }
+    }, Qt::QueuedConnection);
 }
 
 void ServerCreationHandler::mf_handleCancellation()
@@ -344,6 +401,9 @@ void ServerCreationHandler::mf_cleanup()
 {
     //Debug announcement
     qCDebug(SERVER) << "Cleaning up server files for" << m_serverName;
+
+    //Set status to broken
+    mp_server->setStatus(Server::BROKEN);
 
     //Stop downloader
     if(mp_downloader)
@@ -388,8 +448,8 @@ void ServerCreationHandler::ms_onJarDownloaded()
 {
     mp_downloader->deleteLater();
     mp_downloader = nullptr;
-    emit creationProgress("Pending EULA signage", 50);
-    emit pendingEulaSignage();
+    mp_server->setStatus(Server::PENDING_ACTION);
+    mf_nextStep();
 }
 
 void ServerCreationHandler::ms_onJarDownloadFailed()
@@ -420,8 +480,7 @@ void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::E
         }
 
         //Go to next step
-        emit creationProgress("Adding metadata file", 90);
-        mf_generateMetaDataJson();
+        mf_nextStep();
     }
 }
 

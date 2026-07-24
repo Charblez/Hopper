@@ -45,6 +45,15 @@ public:
     Q_ENUM(eLoaderTypes)
 
     //-----------------------------------------------------------------------
+    // Operator Overloads
+    //-----------------------------------------------------------------------
+    bool operator!=(const FlavorInfo& arg_check) const
+    {
+        return arg_check.flavor != flavor
+               || arg_check.loaderType != loaderType;
+    }
+
+    //-----------------------------------------------------------------------
     // Public Variables
     //-----------------------------------------------------------------------
     eFlavors flavor;

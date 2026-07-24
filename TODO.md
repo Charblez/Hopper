@@ -1,4 +1,6 @@
 # TODO
+- Fix `ServerCreationHandler` to retrieve and store version and flavor information
+- Refactor `ServerInfo` to `Server` and make it a qobject -> becoming central control from qml
 - Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object
 - Create `ServerProcessHandler` to handle server instance processes
 - Create `ServerDeletionHandler` to handle safely deleting servers
@@ -15,6 +17,7 @@
 - Server file system tree w/ editor
 
 # Done
+- Update `ServerCreationHandler` to return a `Server` object on start of creation
 - Add icon to `ServerCreationHandler` `create` function
 - Add java, custom args, and ram reqs to metadata file in `ServerCreationHandler` `create` function
 - Create `ServerValidator` to probe server instance folders for validity and generate reports

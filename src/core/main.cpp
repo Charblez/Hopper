@@ -21,7 +21,7 @@
 #include "src/server/VersionManifestManager.h"
 
 #include "src/flavor/FlavorInfo.h"
-#include "src/server/ServerInfo.h"
+#include "src/server/Server.h"
 #include "src/server/VersionInfo.h"
 
 #include "src/database/DatabaseManager.h"
@@ -41,7 +41,7 @@ void registerQmlTypes()
 {
     //Structs
     qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
-    qmlRegisterUncreatableType<ServerInfo>("Hopper", 1, 0, "ServerInfo", "");
+    qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "ServerInfo", "");
     qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
 
     //Singletons
@@ -91,7 +91,12 @@ int main(int argc, char *argv[])
         sch->signEula();
     });
 
-    sch->create("Image Test", FlavorInfo::VANILLA, "26.2", "", QUrl("C:/Users/Charlie/Downloads/Goose.png"));
+    Server* p_server = sch->create("Image Test", FlavorInfo::VANILLA, "26.2", "", QUrl("C:/Users/Charlie/Downloads/Goose.png"));
+
+    QObject::connect(p_server, &Server::statusChanged, [p_server](){
+        qDebug() << p_server->status();
+    });
+
 
 #endif
 

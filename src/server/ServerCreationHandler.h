@@ -10,8 +10,9 @@
 #include <QProcess>
 #include <QDir>
 
-#include "src/flavor/FlavorInfo.h"
-#include "src/flavor/FlavorJarDownloader_Base.h"
+#include "../flavor/FlavorInfo.h"
+#include "../flavor/FlavorJarDownloader_Base.h"
+#include "../server/Server.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -32,15 +33,15 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    void create(const QString& arg_serverName,
-                FlavorInfo::eFlavors arg_flavor,
-                const QString& arg_version,
-                const QString& arg_secondary = "",
-                const QUrl arg_iconPath = QUrl(),
-                const int arg_javaXms = -1,
-                const int arg_javaXmx = -1,
-                const QStringList& arg_javaArgs = {},
-                const QString& arg_javaBinary = "");
+    Server* create(const QString& arg_serverName,
+                   FlavorInfo::eFlavors arg_flavor,
+                   const QString& arg_version,
+                   const QString& arg_secondary = "",
+                   const QUrl arg_iconPath = QUrl(),
+                   const int arg_javaXms = -1,
+                   const int arg_javaXmx = -1,
+                   const QStringList& arg_javaArgs = {},
+                   const QString& arg_javaBinary = "");
     void signEula();
     void cancel();
     bool isCreating();
@@ -51,12 +52,13 @@ private:
     //---------------------------------------------------------------------------
     void mf_ensureServersDir();
     void mf_createServerFolder();
+    void mf_copyAndStructureServerIcon();
     void mf_downloadJar();
     void mf_generateFiles();
     void mf_generateMetaDataJson();
-    void mf_copyAndStructureServerIcon();
     void mf_finishCreation();
 
+    void mf_nextStep();
     void mf_handleCancellation();
     void mf_handleCreationError(const QString& arg_reason);
     void mf_cleanup();
@@ -68,19 +70,17 @@ private:
     QString m_cleanedServerName;
     FlavorInfo::eFlavors m_flavor;
     QString m_version;
-    QString m_secondary;
     QDir m_serverPath;
-    QString m_javaBinary;
-    QStringList m_javaArgs;
-    int m_javaXms;
-    int m_javaXmx;
     QUrl m_iconPath;
+
+    Server* mp_server;
 
     FlavorJarDownloader_Base* mp_downloader = nullptr;
     QProcess* mp_process = nullptr;
     bool m_creating = false;
     bool m_cancelled = false;
     bool m_goodExit = false;
+    int m_step = 0;
 
 private slots:
     //-----------------------------------------------------------------------

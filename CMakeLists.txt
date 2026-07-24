@@ -29,7 +29,7 @@ qt_add_executable(appHopper
     src/theme/ThemeManager.h
     src/theme/ThemeManager.cpp
 
-    src/server/ServerInfo.h
+    src/server/Server.h
     src/server/VersionInfo.h
     src/server/VersionManifestManager.h
     src/server/VersionManifestManager.cpp
@@ -72,6 +72,8 @@ qt_add_qml_module(appHopper
         SOURCES
         SOURCES src/server/ServerValidator.h src/server/ServerValidator.cpp
         SOURCES src/server/ServerValidationReport.h
+        SOURCES src/server/ServerInfoFetcher.h src/server/ServerInfoFetcher.cpp
+        SOURCES src/server/Server.cpp
 
 )
 
