@@ -29,7 +29,7 @@ VanillaJarDownloader::VanillaJarDownloader(QObject *argp_parent)
 //---------------------------------------------------------------------------
 void VanillaJarDownloader::download(const QString &arg_version,
                                     const QString &arg_destination,
-                                    const QString &arg_secondary)
+                                    const FlavorInfo &arg_flavorInfo)
 {
     if(m_downloading)
     {

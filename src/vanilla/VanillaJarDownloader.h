@@ -30,7 +30,7 @@ public:
     //-----------------------------------------------------------------------
     void download(const QString& arg_version,
                   const QString& arg_destination,
-                  const QString& arg_secondary = "") override;
+                  const FlavorInfo& arg_flavorInfo = {}) override;
     void cancel() override;
     bool isDownloading() override;
 

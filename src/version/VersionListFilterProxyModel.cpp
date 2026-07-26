@@ -5,7 +5,7 @@
 #include "VersionListFilterProxyModel.h"
 //---------------------------------------------------------------------------
 
-#include "src/server/VersionListModel.h"
+#include "../version/VersionListModel.h"
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor

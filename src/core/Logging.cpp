@@ -24,6 +24,7 @@ Q_LOGGING_CATEGORY(FS, "FILESYSTEM");
 Q_LOGGING_CATEGORY(SERVER, "SERVER");
 Q_LOGGING_CATEGORY(THEME, "THEME");
 Q_LOGGING_CATEGORY(DB, "DATABASE");
+Q_LOGGING_CATEGORY(TEST, "TEST");
 
 //---------------------------------------------------------------------------
 // Functions

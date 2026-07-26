@@ -8,6 +8,8 @@
 
 #include <QObject>
 
+#include "../flavor/FlavorInfo.h"
+
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
@@ -31,7 +33,7 @@ public:
     //-----------------------------------------------------------------------
     virtual void download(const QString& arg_version,
                           const QString& arg_destination,
-                          const QString& arg_secondary = "") = 0;
+                          const FlavorInfo& arg_flavorInfo) = 0;
     virtual void cancel() = 0;
     virtual bool isDownloading() = 0;
 

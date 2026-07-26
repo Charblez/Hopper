@@ -17,7 +17,7 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
 {
     ServerValidationReport ret;
 
-    QDir serverDir = QDir(AppConfigManager::instance().serversPath()).filePath(arg_cleanedServerName);
+    QDir serverDir = QDir(AppConfigManager::instance().serversDir()).filePath(arg_cleanedServerName);
 
     if(!serverDir.exists())
     {
@@ -30,6 +30,7 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
     ret.metadataPresent = files.contains("metadata.json");
     ret.propertiesPresent = files.contains("server.properties");
     ret.serverJarPresent = files.contains("server.jar");
+    ret.hasIcon = files.contains("server-icon.png") && files.contains("icon.png");
 
     //Check for eula signage
     if(ret.eulaPresent)
@@ -75,8 +76,10 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
 
     //Set valid and allMissing
     ret.valid = ret.eulaPresent && ret.eulaSigned && ret.metadataPresent
-                && ret.propertiesPresent && ret.serverJarPresent && ret.worldPresent;
+                && ret.propertiesPresent && ret.serverJarPresent && ret.worldPresent
+                && ret.hasIcon;
     ret.allMissing = !(ret.eulaPresent || ret.eulaSigned || ret.metadataPresent
-                       || ret.propertiesPresent || ret.serverJarPresent || ret.worldPresent);
+                       || ret.propertiesPresent || ret.serverJarPresent || ret.worldPresent
+                       || ret.hasIcon);
     return ret;
 }

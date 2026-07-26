@@ -24,7 +24,7 @@ class AppConfigManager : public QObject
     Q_PROPERTY(int defaultJavaXmx READ defaultJavaXmx WRITE setDefaultJavaXmx NOTIFY appConfigChanged)
     Q_PROPERTY(QString defaultJavaBinary READ defaultJavaBinary WRITE setDefaultJavaBinary NOTIFY appConfigChanged)
     Q_PROPERTY(QStringList defaultJavaArgs READ defaultJavaArgs WRITE setDefaultJavaArgs NOTIFY appConfigChanged)
-    Q_PROPERTY(QString serversPath READ serversPath WRITE setServersPath NOTIFY appConfigChanged)
+    Q_PROPERTY(QDir serversDir READ serversDir WRITE setServersDir NOTIFY appConfigChanged)
     Q_PROPERTY(bool unsavedChanged READ unsavedChanges NOTIFY unsavedChangesChanged)
 
 public:
@@ -56,7 +56,7 @@ public:
     int defaultJavaXmx() const;
     QString defaultJavaBinary() const;
     QStringList defaultJavaArgs() const;
-    QString serversPath() const;
+    QDir serversDir() const;
     bool unsavedChanges() const;
 
     void setActiveTheme(const QString& arg_theme);
@@ -64,7 +64,7 @@ public:
     void setDefaultJavaXmx(const int arg_xmx);
     void setDefaultJavaBinary(const QString& arg_binary);
     void setDefaultJavaArgs(const QStringList& arg_args);
-    void setServersPath(const QString& arg_path);
+    void setServersDir(const QDir& arg_dir);
 
 private:
     //---------------------------------------------------------------------------

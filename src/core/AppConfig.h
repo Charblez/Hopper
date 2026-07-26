@@ -20,5 +20,5 @@ struct AppConfig
     int defaultJavaXmx;
     QString defaultJavaBinary;
     QStringList defaultJavaArgs;
-    QString serversPath;
+    QDir serversDir;
 };

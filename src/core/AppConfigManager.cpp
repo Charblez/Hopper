@@ -81,7 +81,7 @@ void AppConfigManager::init()
             .defaultJavaXmx = 2048,
             .defaultJavaBinary = "",
             .defaultJavaArgs = {},
-            .serversPath = QCoreApplication::applicationDirPath() + "/servers"
+            .serversDir = QCoreApplication::applicationDirPath() + "/servers"
         };
 
         if(!JsonAppConfigHandler::saveAppConfig(defaultConfig, &errorMsg))
@@ -106,7 +106,7 @@ int AppConfigManager::defaultJavaXms() const { return m_scratchPadConfig.default
 int AppConfigManager::defaultJavaXmx() const { return m_scratchPadConfig.defaultJavaXmx; }
 QString AppConfigManager::defaultJavaBinary() const { return m_scratchPadConfig.defaultJavaBinary; }
 QStringList AppConfigManager::defaultJavaArgs() const { return m_scratchPadConfig.defaultJavaArgs; }
-QString AppConfigManager::serversPath() const { return m_scratchPadConfig.serversPath; }
+QDir AppConfigManager::serversDir() const { return m_scratchPadConfig.serversDir; }
 bool AppConfigManager::unsavedChanges() const { return m_unsavedChanges; };
 
 void AppConfigManager::setActiveTheme(const QString& arg_theme)
@@ -179,14 +179,14 @@ void AppConfigManager::setDefaultJavaArgs(const QStringList& arg_args)
     }
 }
 
-void AppConfigManager::setServersPath(const QString &arg_path)
+void AppConfigManager::setServersDir(const QDir &arg_dir)
 {
-    if(arg_path != m_scratchPadConfig.serversPath)
+    if(arg_dir != m_scratchPadConfig.serversDir)
     {
-        m_scratchPadConfig.serversPath = arg_path;
+        m_scratchPadConfig.serversDir = arg_dir;
     }
 
-    if(m_scratchPadConfig.serversPath != m_activeConfig.serversPath && !m_unsavedChanges)
+    if(m_scratchPadConfig.serversDir != m_activeConfig.serversDir && !m_unsavedChanges)
     {
         m_unsavedChanges = true;
         emit unsavedChangesChanged();

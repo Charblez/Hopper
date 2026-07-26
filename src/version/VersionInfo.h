@@ -20,7 +20,6 @@ struct VersionInfo
     //-----------------------------------------------------------------------
     Q_GADGET
     Q_PROPERTY(QString version MEMBER version CONSTANT)
-    Q_PROPERTY(int build MEMBER build CONSTANT)
     Q_PROPERTY(eReleaseTypes releaseType MEMBER releaseType CONSTANT)
     Q_PROPERTY(QDateTime releaseTime MEMBER releaseTime CONSTANT)
 
@@ -41,10 +40,16 @@ public:
     //-----------------------------------------------------------------------
     // Operator Overloads
     //-----------------------------------------------------------------------
+    bool operator==(const VersionInfo& arg_check) const
+    {
+        return arg_check.version == version
+               && arg_check.releaseType == releaseType
+               && arg_check.releaseTime == releaseTime;
+    }
+
     bool operator!=(const VersionInfo& arg_check) const
     {
         return arg_check.version != version
-               || arg_check.build != build
                || arg_check.releaseType != releaseType
                || arg_check.releaseTime != releaseTime;
     }
@@ -53,7 +58,6 @@ public:
     // Public Variables
     //-----------------------------------------------------------------------
     QString version;
-    int build;
     eReleaseTypes releaseType;
     QDateTime releaseTime;
 };

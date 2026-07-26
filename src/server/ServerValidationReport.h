@@ -17,6 +17,7 @@ struct ServerValidationReport
     bool eulaSigned = false;
     bool propertiesPresent = false;
     bool worldPresent = false;
+    bool hasIcon = false;
     bool valid = false;
     bool allMissing = true;
 };

@@ -1,24 +1,25 @@
 //---------------------------------------------------------------------------
-// Filename: .h
+// Filename: JsonServerMetadataHandler.h
 // Author: Charles Bassani
-// Description:
+// Description: Handles storing server metadata and turning it into a Server*
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QList>
+#include <QString>
 
 #include "../server/Server.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerInfoFetcher
+class JsonServerMetadataHandler
 {
 public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    static QList<Server>* fetchServers();
+    static bool saveMetadata(const Server& arg_server);
+    static Server* loadMetadata(const QString& arg_cleanedServerName);
 };
 

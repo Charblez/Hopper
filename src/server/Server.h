@@ -13,7 +13,7 @@
 #include <QDateTime>
 
 #include "../flavor/FlavorInfo.h"
-#include "../server/VersionInfo.h"
+#include "../version/VersionInfo.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -25,10 +25,9 @@ class Server : public QObject
     //-----------------------------------------------------------------------
     Q_OBJECT
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
-    Q_PROPERTY(QDateTime creationDateTime READ creationDateTime NOTIFY creationDateTimeChanged)
+    Q_PROPERTY(QDateTime createdAt READ createdAt NOTIFY createdAtChanged)
     Q_PROPERTY(VersionInfo versionInfo READ versionInfo NOTIFY versionInfoChanged)
     Q_PROPERTY(FlavorInfo flavorInfo READ flavorInfo NOTIFY flavorInfoChanged)
-    Q_PROPERTY(QString secondary READ secondary NOTIFY secondaryChanged)
     Q_PROPERTY(int javaXms READ javaXms WRITE setJavaXms NOTIFY javaXmsChanged)
     Q_PROPERTY(int javaXmx READ javaXmx WRITE setJavaXmx NOTIFY javaXmxChanged)
     Q_PROPERTY(QString javaBinary READ javaBinary WRITE setJavaBinary NOTIFY javaBinaryChanged)
@@ -73,10 +72,9 @@ public:
     // Getters/Setters
     //-----------------------------------------------------------------------
     QString name() const;
-    QDateTime creationDateTime() const;
+    QDateTime createdAt() const;
     VersionInfo versionInfo() const;
     FlavorInfo flavorInfo() const;
-    QString secondary() const;
     int javaXms() const;
     int javaXmx() const;
     QString javaBinary() const;
@@ -86,10 +84,9 @@ public:
     bool hasIcon() const;
 
     void setName(const QString& arg_name);
-    void setCreationDateTime(const QDateTime& arg_date);
+    void setCreatedAt(const QDateTime& arg_at);
     void setVersionInfo(const VersionInfo& arg_info);
     void setFlavorInfo(const FlavorInfo& arg_info);
-    void setSecondary(const QString& arg_secondary);
     void setJavaXms(const int arg_xms);
     void setJavaXmx(const int arg_xmx);
     void setJavaBinary(const QString& arg_javaBinary);
@@ -103,10 +100,9 @@ private:
     // Private Variables
     //-----------------------------------------------------------------------
     QString m_name;
-    QDateTime m_creationDateTime;
+    QDateTime m_createdAt;
     VersionInfo m_versionInfo;
     FlavorInfo m_flavorInfo;
-    QString m_secondary;
     int m_javaXms;
     int m_javaXmx;
     QString m_javaBinary;
@@ -120,10 +116,9 @@ signals:
     // Signals
     //-----------------------------------------------------------------------
     void nameChanged();
-    void creationDateTimeChanged();
+    void createdAtChanged();
     void versionInfoChanged();
     void flavorInfoChanged();
-    void secondaryChanged();
     void javaXmsChanged();
     void javaXmxChanged();
     void javaBinaryChanged();

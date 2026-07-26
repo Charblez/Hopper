@@ -8,8 +8,8 @@
 
 #include <QAbstractListModel>
 
-#include "src/server/VersionInfo.h"
-#include "src/flavor/FlavorInfo.h"
+#include "../version/VersionInfo.h"
+#include "../flavor/FlavorInfo.h"
 
 class VersionListModel : public QAbstractListModel
 {

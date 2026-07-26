@@ -30,13 +30,24 @@ qt_add_executable(appHopper
     src/theme/ThemeManager.cpp
 
     src/server/Server.h
-    src/server/VersionInfo.h
-    src/server/VersionManifestManager.h
-    src/server/VersionManifestManager.cpp
-    src/server/VersionListModel.h
-    src/server/VersionListModel.cpp
-    src/server/VersionListFilterProxyModel.h
-    src/server/VersionListFilterProxyModel.cpp
+    src/server/ServerCreationHandler.h
+    src/server/ServerCreationHandler.cpp
+    src/server/ServerValidator.h
+    src/server/ServerValidator.cpp
+    src/server/ServerValidationReport.h
+    src/server/ServerFetcher.h
+    src/server/ServerFetcher.cpp
+    src/server/Server.cpp
+    src/server/JsonServerMetadataHandler.h
+    src/server/JsonServerMetadataHandler.cpp
+
+    src/version/VersionInfo.h
+    src/version/VersionManifestManager.h
+    src/version/VersionManifestManager.cpp
+    src/version/VersionListModel.h
+    src/version/VersionListModel.cpp
+    src/version/VersionListFilterProxyModel.h
+    src/version/VersionListFilterProxyModel.cpp
 
     src/network/NetworkConnectionManager.h
     src/network/NetworkConnectionManager.cpp
@@ -58,6 +69,8 @@ qt_add_executable(appHopper
     src/vanilla/VanillaJarDownloader.cpp
     src/vanilla/VanillaManifestHandler.h
     src/vanilla/VanillaManifestHandler.cpp
+
+    tests/Tests.h
 )
 
 qt_add_qml_module(appHopper
@@ -68,13 +81,7 @@ qt_add_qml_module(appHopper
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES src/server/ServerCreationHandler.h src/server/ServerCreationHandler.cpp
         SOURCES
-        SOURCES src/server/ServerValidator.h src/server/ServerValidator.cpp
-        SOURCES src/server/ServerValidationReport.h
-        SOURCES src/server/ServerInfoFetcher.h src/server/ServerInfoFetcher.cpp
-        SOURCES src/server/Server.cpp
-
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

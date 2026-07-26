@@ -11,29 +11,28 @@
 #include <QtQml>
 #include <QQmlEngine>
 
-
 #include "Logging.h"
 #include "src/theme/ThemeManager.h"
 #include "src/core/FileSystemStager.h"
 #include "src/core/AppConfigManager.h"
 #include "src/network/NetworkConnectionManager.h"
 #include "src/network/NetworkAccessManager.h"
-#include "src/server/VersionManifestManager.h"
+#include "src/version/VersionManifestManager.h"
+#include "src/database/DatabaseManager.h"
 
 #include "src/flavor/FlavorInfo.h"
 #include "src/server/Server.h"
-#include "src/server/VersionInfo.h"
+#include "src/version/VersionInfo.h"
 
-#include "src/database/DatabaseManager.h"
+#include "src/version/VersionListFilterProxyModel.h"
 
-#include "src/vanilla/VanillaJarDownloader.h"
-#include "src/server/ServerCreationHandler.h"
+#include "tests/Tests.h"
 
-#include "src/server/ServerValidator.h"
+//---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define TESTS
 
-#include "src/server/VersionListFilterProxyModel.h"
-
-#define TEST
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
@@ -84,20 +83,9 @@ int main(int argc, char *argv[])
     //init
     initManagers();
 
-#ifdef TEST
-    ServerCreationHandler* sch = new ServerCreationHandler();
-
-    QObject::connect(sch, &ServerCreationHandler::pendingEulaSignage, [sch](){
-        sch->signEula();
-    });
-
-    Server* p_server = sch->create("Image Test", FlavorInfo::VANILLA, "26.2", "", QUrl("C:/Users/Charlie/Downloads/Goose.png"));
-
-    QObject::connect(p_server, &Server::statusChanged, [p_server](){
-        qDebug() << p_server->status();
-    });
-
-
+#ifdef TESTS
+    // test_serverCreation();
+    // test_fetchServers();
 #endif
 
     //Create QML Engine

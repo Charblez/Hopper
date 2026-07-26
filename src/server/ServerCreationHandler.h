@@ -12,6 +12,7 @@
 
 #include "../flavor/FlavorInfo.h"
 #include "../flavor/FlavorJarDownloader_Base.h"
+#include "../version/VersionInfo.h"
 #include "../server/Server.h"
 
 //---------------------------------------------------------------------------
@@ -34,9 +35,8 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     Server* create(const QString& arg_serverName,
-                   FlavorInfo::eFlavors arg_flavor,
-                   const QString& arg_version,
-                   const QString& arg_secondary = "",
+                   const VersionInfo& arg_version,
+                   const FlavorInfo& arg_flavor,
                    const QUrl arg_iconPath = QUrl(),
                    const int arg_javaXms = -1,
                    const int arg_javaXmx = -1,
@@ -68,13 +68,16 @@ private:
     //-----------------------------------------------------------------------
     QString m_serverName;
     QString m_cleanedServerName;
-    FlavorInfo::eFlavors m_flavor;
-    QString m_version;
-    QDir m_serverPath;
+    QDir m_serverDir;
+    VersionInfo m_versionInfo;
+    FlavorInfo m_flavorInfo;
     QUrl m_iconPath;
+    int m_javaXms;
+    int m_javaXmx;
+    QStringList m_javaArgs;
+    QString m_javaBinary;
 
     Server* mp_server;
-
     FlavorJarDownloader_Base* mp_downloader = nullptr;
     QProcess* mp_process = nullptr;
     bool m_creating = false;

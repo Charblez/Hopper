@@ -9,8 +9,8 @@
 #include <QObject>
 #include <QSqlDatabase>
 
-#include "src/flavor/FlavorInfo.h"
-#include "src/server/VersionInfo.h"
+#include "../flavor/FlavorInfo.h"
+#include "../version/VersionInfo.h"
 
 //---------------------------------------------------------------------------
 // Class Definition

@@ -127,7 +127,6 @@ void VanillaManifestHandler::ms_onManifestFetched(const QByteArray &arg_data)
         else info.releaseType = VersionInfo::CUSTOM;
 
         info.version = versionObj.value("id").toString();
-        info.build = 0;
         info.releaseTime = QDateTime::fromString(versionObj.value("releaseTime").toString(), Qt::ISODate);
 
         versionList.append(info);

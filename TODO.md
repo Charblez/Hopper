@@ -1,7 +1,4 @@
 # TODO
-- Fix `ServerCreationHandler` to retrieve and store version and flavor information
-- Refactor `ServerInfo` to `Server` and make it a qobject -> becoming central control from qml
-- Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object
 - Create `ServerProcessHandler` to handle server instance processes
 - Create `ServerDeletionHandler` to handle safely deleting servers
 - Create `ServerManager` to handle server operations
@@ -15,8 +12,15 @@
 - Prompt for missing java installations
 - MOTD editor GUI
 - Server file system tree w/ editor
+- `ServerInfoFetcher` attempts to regenerate metadata on `metadata.json` missing
 
 # Done
+- Create `tests` folder in FS and start making tests
+- Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object
+- Create `JsonServerMetadataHandler` to store and load server metadata to and from server objects
+- Refactor `ServerInfo` to `Server` and make it a qobject -> becoming central control from qml
+- Refactor FS to have `version` folder
+- Fix `ServerCreationHandler` to retrieve and store version and flavor information
 - Update `ServerCreationHandler` to return a `Server` object on start of creation
 - Add icon to `ServerCreationHandler` `create` function
 - Add java, custom args, and ram reqs to metadata file in `ServerCreationHandler` `create` function

@@ -1,8 +1,19 @@
+//---------------------------------------------------------------------------
+// Filename: Server.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
 #include "Server.h"
+//---------------------------------------------------------------------------
 
+//---------------------------------------------------------------------------
+// Public Constructors/Destructor
+//---------------------------------------------------------------------------
 Server::Server(QObject *argp_parent)
     : QObject(argp_parent) {}
 
+//---------------------------------------------------------------------------
+// Invokable Functions
+//---------------------------------------------------------------------------
 void Server::start()
 {
     //implement later
@@ -23,11 +34,13 @@ void Server::remove()
     //implement later
 }
 
+//---------------------------------------------------------------------------
+// Getters/Setters
+//---------------------------------------------------------------------------
 QString Server::name() const { return m_name; }
-QDateTime Server::creationDateTime() const { return m_creationDateTime; }
+QDateTime Server::createdAt() const { return m_createdAt; }
 VersionInfo Server::versionInfo() const { return m_versionInfo; }
 FlavorInfo Server::flavorInfo() const { return m_flavorInfo; }
-QString Server::secondary() const { return m_secondary; }
 int Server::javaXms() const { return m_javaXms; }
 int Server::javaXmx() const { return m_javaXmx; }
 QString Server::javaBinary() const { return m_javaBinary; }
@@ -45,12 +58,12 @@ void Server::setName(const QString &arg_name)
     }
 }
 
-void Server::setCreationDateTime(const QDateTime& arg_date)
+void Server::setCreatedAt(const QDateTime& arg_at)
 {
-    if(arg_date != m_creationDateTime)
+    if(arg_at != m_createdAt)
     {
-        m_creationDateTime = arg_date;
-        emit creationDateTimeChanged();
+        m_createdAt = arg_at;
+        emit createdAtChanged();
     }
 }
 
@@ -69,15 +82,6 @@ void Server::setFlavorInfo(const FlavorInfo &arg_info)
     {
         m_flavorInfo = arg_info;
         emit flavorInfoChanged();
-    }
-}
-
-void Server::setSecondary(const QString &arg_secondary)
-{
-    if(arg_secondary != m_secondary)
-    {
-        m_secondary = arg_secondary;
-        emit secondaryChanged();
     }
 }
 

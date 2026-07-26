@@ -5,8 +5,8 @@
 #include "VersionListModel.h"
 //---------------------------------------------------------------------------
 
-#include "src/core/Logging.h"
-#include "src/database/DatabaseManager.h"
+#include "../core/Logging.h"
+#include "../database/DatabaseManager.h"
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor

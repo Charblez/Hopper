@@ -18,6 +18,7 @@
 #include "../core/Logging.h"
 #include "../core/AppConfigManager.h"
 #include "../vanilla/VanillaJarDownloader.h"
+#include "../server/JsonServerMetadataHandler.h"
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
@@ -29,9 +30,8 @@ ServerCreationHandler::ServerCreationHandler(QObject *argp_parent)
 // Public Functions
 //---------------------------------------------------------------------------
 Server* ServerCreationHandler::create(const QString& arg_serverName,
-                                      FlavorInfo::eFlavors arg_flavor,
-                                      const QString& arg_version,
-                                      const QString& arg_secondary,
+                                      const VersionInfo& arg_version,
+                                      const FlavorInfo& arg_flavor,
                                       const QUrl arg_iconPath,
                                       const int arg_javaXms,
                                       const int arg_javaXmx,
@@ -49,24 +49,31 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
     //Set internal state
     m_step = 0;
     m_creating = true;
-    m_serverName = arg_serverName.trimmed();
-    m_cleanedServerName = m_serverName.replace(' ', '_');
-    m_serverPath = QDir(AppConfigManager::instance().serversPath()).filePath(m_cleanedServerName);
-    m_version = arg_version;
-    m_flavor = arg_flavor;
-    m_iconPath = arg_iconPath;
 
-    //Create server pointer
+    //Set working variables
+    m_serverName = arg_serverName.trimmed();
+    m_cleanedServerName = m_serverName.replace(' ', "_");
+    m_serverDir = AppConfigManager::instance().serversDir().filePath(m_cleanedServerName);
+    m_versionInfo = arg_version;
+    m_flavorInfo = arg_flavor;
+    m_iconPath = arg_iconPath;
+    m_javaXms = (arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms;
+    m_javaXmx = (arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx;
+    m_javaArgs = (arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs;
+    m_javaBinary = (arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary;
+
+    //Create and setup new server pointer
     mp_server = new Server;
 
     mp_server->setName(arg_serverName.trimmed());
-    mp_server->setCreationDateTime(QDateTime::currentDateTime());
-    mp_server->setSecondary(arg_secondary);
-    mp_server->setServerDir(m_serverPath);
-    mp_server->setJavaXms((arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms);
-    mp_server->setJavaXmx((arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx);
-    mp_server->setJavaArgs((arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs);
-    mp_server->setJavaBinary((arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary);
+    mp_server->setCreatedAt(QDateTime::currentDateTime());
+    mp_server->setVersionInfo(m_versionInfo);
+    mp_server->setFlavorInfo(m_flavorInfo);
+    mp_server->setJavaXms(m_javaXms);
+    mp_server->setJavaXmx(m_javaXmx);
+    mp_server->setJavaArgs(m_javaArgs);
+    mp_server->setJavaBinary(m_javaBinary);
+    mp_server->setServerDir(m_serverDir);
 
     //Go to next step
     mf_nextStep();
@@ -83,7 +90,7 @@ void ServerCreationHandler::signEula()
     qCDebug(SERVER) << "Signing EULA for" << m_serverName;
 
     //Create and sign the eula file
-    QFile eulaFile(m_serverPath.filePath("eula.txt"));
+    QFile eulaFile(m_serverDir.filePath("eula.txt"));
     if(!eulaFile.open(QIODevice::WriteOnly))
     {
         mf_handleCreationError("Couldn't open EULA file for writing");
@@ -121,7 +128,7 @@ bool ServerCreationHandler::isCreating()
 //---------------------------------------------------------------------------
 void ServerCreationHandler::mf_ensureServersDir()
 {
-    QDir baseDir(AppConfigManager::instance().serversPath());
+    QDir baseDir = AppConfigManager::instance().serversDir();
 
     if(!baseDir.exists())
     {
@@ -142,8 +149,7 @@ void ServerCreationHandler::mf_createServerFolder()
     mf_ensureServersDir();
 
     //Check servers dir to see if server exists
-    QDir serversDir = AppConfigManager::instance().serversPath();
-    QStringList servers = serversDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
+    QStringList servers = AppConfigManager::instance().serversDir().entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
     if(servers.contains(m_cleanedServerName, Qt::CaseInsensitive))
     {
         emit serverCreationFailed("Server already exists: " + m_serverName);
@@ -152,7 +158,7 @@ void ServerCreationHandler::mf_createServerFolder()
     }
 
     //Create server dir
-    if(!QDir(m_serverPath).mkpath("."))
+    if(!m_serverDir.mkpath("."))
     {
         emit serverCreationFailed("Couldn't create server folder: " + m_serverName);
         mp_server->setStatus(Server::BROKEN);
@@ -175,8 +181,8 @@ void ServerCreationHandler::mf_copyAndStructureServerIcon()
 
         //Convert QML file URLS to local OS path
         QString sourcePath = m_iconPath.isLocalFile() ? m_iconPath.toLocalFile() : m_iconPath.toString();
-        QString highResIconPath = m_serverPath.filePath("icon.png");
-        QString serverIconPath = m_serverPath.filePath("server-icon.png");
+        QString highResIconPath = m_serverDir.filePath("icon.png");
+        QString serverIconPath = m_serverDir.filePath("server-icon.png");
 
         QImage originalImage(sourcePath);
         if(!originalImage.isNull())
@@ -219,7 +225,7 @@ void ServerCreationHandler::mf_downloadJar()
     qCDebug(SERVER) << "Downloading server jar for" << m_serverName;
 
     //Get the correct downloader for the flavor
-    switch(m_flavor)
+    switch(m_flavorInfo.flavor)
     {
         case FlavorInfo::VANILLA:
             mp_downloader = new VanillaJarDownloader;
@@ -244,7 +250,7 @@ void ServerCreationHandler::mf_downloadJar()
                      Qt::SingleShotConnection);
 
     //Start the download
-    mp_downloader->download(m_version, m_serverPath.filePath("server.jar"), mp_server->secondary());
+    mp_downloader->download(m_versionInfo.version, m_serverDir.filePath("server.jar"), m_flavorInfo);
 }
 
 void ServerCreationHandler::mf_generateFiles()
@@ -257,7 +263,7 @@ void ServerCreationHandler::mf_generateFiles()
 
     //Create and setup the qprocess
     mp_process = new QProcess(this);
-    mp_process->setWorkingDirectory(m_serverPath.absolutePath());
+    mp_process->setWorkingDirectory(m_serverDir.absolutePath());
     mp_process->setProgram("java");
     mp_process->setArguments({"-jar", "server.jar", "nogui"});
 
@@ -286,36 +292,11 @@ void ServerCreationHandler::mf_generateMetaDataJson()
     qCDebug(SERVER) << "Generating metadata file for" << m_serverName;
 
     //Store information to the metadata doc
-    QJsonObject metadataObj;
-    QJsonDocument metadataDoc;
-
-    metadataObj.insert("server_name", m_serverName);
-    metadataObj.insert("version", m_version);
-    metadataObj.insert("secondary", mp_server->secondary());
-    metadataObj.insert("flavor", m_flavor);
-    metadataObj.insert("created_at", mp_server->creationDateTime().toString(Qt::ISODate));
-    metadataObj.insert("java_binary", mp_server->javaBinary());
-    metadataObj.insert("java_args", QJsonArray::fromStringList(mp_server->javaArgs()));
-    metadataObj.insert("java_xms", mp_server->javaXms());
-    metadataObj.insert("java_xmx", mp_server->javaXmx());
-    metadataDoc.setObject(metadataObj);
-
-    QFile metadataFile(m_serverPath.filePath("metadata.json"));
-
-    if(!metadataFile.open(QIODevice::WriteOnly))
+    if(!JsonServerMetadataHandler::saveMetadata(*mp_server))
     {
-        mf_handleCreationError("Couldn't open metadata file for writing");
+        mf_handleCreationError("Failed to save metadata");
         return;
     }
-
-    if(metadataFile.write(metadataDoc.toJson()) == -1)
-    {
-        metadataFile.close();
-        mf_handleCreationError("Couldn't write metadata file");
-        return;
-    }
-
-    metadataFile.close();
 
     //Go to next step
     mf_nextStep();
@@ -341,7 +322,7 @@ void ServerCreationHandler::mf_finishCreation()
 
 void ServerCreationHandler::mf_nextStep()
 {
-    QMetaObject::invokeMethod(this, [this]() {
+    QMetaObject::invokeMethod(this, [this](){
         switch(m_step++)
         {
             case 0:
@@ -428,9 +409,9 @@ void ServerCreationHandler::mf_cleanup()
     }
 
     //Clear folder
-    if(m_serverPath.exists())
+    if(m_serverDir.exists())
     {
-        if(!m_serverPath.removeRecursively())
+        if(!m_serverDir.removeRecursively())
         {
             qCWarning(SERVER) << "Failed to cleanup server folder for" << m_serverName;
         }
@@ -470,7 +451,7 @@ void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::E
     else if(m_goodExit)
     {
         //Clear the world folder if user wants to change seed
-        QDir worldPath = m_serverPath.filePath("world");
+        QDir worldPath = m_serverDir.filePath("world");
         if(worldPath.exists())
         {
             if(!worldPath.removeRecursively())
