@@ -52,7 +52,7 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     //Check to make sure all values are present
     QStringList requiredKeys = {
         "active_theme", "default_java_xms", "default_java_xmx", "default_java_binary",
-        "default_java_args", "servers_path"
+        "default_java_args", "servers_dir"
     };
 
     for(const QString &key : requiredKeys)

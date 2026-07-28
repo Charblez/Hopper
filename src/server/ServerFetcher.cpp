@@ -44,7 +44,13 @@ QList<Server*> *ServerFetcher::fetchServers()
             p_server->setHasIcon(report.hasIcon);
             p_server->setStatus(report.valid ? Server::DOWN : Server::BROKEN);
             mp_servers->append(p_server);
-            qCDebug(SERVER) << "Fetched server:" << p_server->name();
+            qCDebug(SERVER) << "Fetched server:" << p_server->name() << '\n'
+                            << "Server Jar" << report.serverJarPresent <<'\n'
+                            << "EULA" << report.eulaPresent <<'\n'
+                            << "EULA signed" << report.eulaSigned <<'\n'
+                            << "Properties" << report.propertiesPresent <<'\n'
+                            << "World" << report.worldPresent <<'\n'
+                            << "Has Icon" << report.hasIcon;
         }
     }
 

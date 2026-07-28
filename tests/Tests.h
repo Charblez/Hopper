@@ -6,11 +6,13 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QCoreApplication>
 #include "../src/server/ServerCreationHandler.h"
 #include "../src/server/ServerFetcher.h"
 #include "../src/version/VersionInfo.h"
 #include "../src/flavor/FlavorInfo.h"
 #include "../src/core/Logging.h"
+#include "../src/server/ServerProcessHandler.h"
 
 //---------------------------------------------------------------------------
 // Tests
@@ -43,8 +45,7 @@ void test_serverCreation()
     //Create server
     Server* p_server = sch->create("Creation Test",
                                    vInfo,
-                                   fInfo,
-                                   QUrl("C:/Users/Charlie/Downloads/Goose.png"));
+                                   fInfo);
 }
 
 void test_fetchServers()
@@ -60,5 +61,45 @@ void test_fetchServers()
                 qCDebug(TEST) << p_server->name();
             }
         }
+    }
+}
+
+void test_runServer()
+{
+    QList<Server*>* p_servers = ServerFetcher::fetchServers();
+
+    if(p_servers->length() > 0)
+    {
+        //Create handler around first server
+        Server* p_server = (*p_servers)[0];
+        qDebug() << p_server->status();
+        if(p_server->status() != Server::DOWN) return;
+
+        ServerProcessHandler* p_handler = new ServerProcessHandler(*p_server);
+
+        QObject::connect(p_handler, &ServerProcessHandler::stdOutReady, [](const QByteArray& arg_data){
+            qDebug() << arg_data;
+        });
+
+        QObject::connect(p_handler, &ServerProcessHandler::stdErrReady, [](const QByteArray& arg_data){
+            qDebug() << arg_data;
+        });
+
+        QObject::connect(p_handler, &ServerProcessHandler::serverStarted, [p_handler](){
+            qDebug() << "Server started -> stopping";
+            p_handler->stop();
+        });
+
+        QObject::connect(p_handler, &ServerProcessHandler::serverStopped, [p_handler](){
+            qDebug() << "Server stopped";
+            p_handler->deleteLater();
+        });
+
+        QObject::connect(p_handler, &ServerProcessHandler::serverCrashed, [p_handler](){
+            qCritical() << "server crashed";
+            p_handler->deleteLater();
+        });
+
+        p_handler->start();
     }
 }

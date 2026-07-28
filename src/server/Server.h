@@ -46,7 +46,6 @@ public:
         STARTING,
         RUNNING,
         STOPPING,
-        PAUSED,
         CRASHED,
         BROKEN,
         GENERATING,

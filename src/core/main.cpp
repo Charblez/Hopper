@@ -86,6 +86,7 @@ int main(int argc, char *argv[])
 #ifdef TESTS
     // test_serverCreation();
     // test_fetchServers();
+    test_runServer();
 #endif
 
     //Create QML Engine

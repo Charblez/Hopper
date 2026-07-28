@@ -61,9 +61,15 @@ void customMessagePattern(QtMsgType arg_type,
 
     //Build and send message
     QTextStream stream(stderr);
-    stream << resetColor
-           << plainLine.left(plainLine.size() - 1)
+    stream << levelColor
+           << '[' << time << "] "
+           << "[TID " << QString::number(tid) << "] "
+           << catText << ' '
+           << arg_msg
+           << resetColor
            << '\n';
+
+    stream.flush();
 
     stream.flush();
 

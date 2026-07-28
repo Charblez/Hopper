@@ -76,10 +76,8 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
 
     //Set valid and allMissing
     ret.valid = ret.eulaPresent && ret.eulaSigned && ret.metadataPresent
-                && ret.propertiesPresent && ret.serverJarPresent && ret.worldPresent
-                && ret.hasIcon;
+                && ret.propertiesPresent && ret.serverJarPresent && ret.worldPresent;
     ret.allMissing = !(ret.eulaPresent || ret.eulaSigned || ret.metadataPresent
-                       || ret.propertiesPresent || ret.serverJarPresent || ret.worldPresent
-                       || ret.hasIcon);
+                       || ret.propertiesPresent || ret.serverJarPresent || ret.worldPresent);
     return ret;
 }
