@@ -12,29 +12,6 @@ Server::Server(QObject *argp_parent)
     : QObject(argp_parent) {}
 
 //---------------------------------------------------------------------------
-// Invokable Functions
-//---------------------------------------------------------------------------
-void Server::start()
-{
-    //implement later
-}
-
-void Server::stop()
-{
-    //implement later
-}
-
-void Server::signEula()
-{
-    //implement later
-}
-
-void Server::remove()
-{
-    //implement later
-}
-
-//---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
 QString Server::name() const { return m_name; }

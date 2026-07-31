@@ -60,14 +60,6 @@ public:
     explicit Server(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
-    // Invokable Functions
-    //-----------------------------------------------------------------------
-    Q_INVOKABLE void start();
-    Q_INVOKABLE void stop();
-    Q_INVOKABLE void signEula();
-    Q_INVOKABLE void remove();
-
-    //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
     QString name() const;
@@ -125,5 +117,4 @@ signals:
     void serverDirChanged();
     void statusChanged();
     void hasIconChanged();
-    void iconChanged();
 };
