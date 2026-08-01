@@ -42,11 +42,11 @@ public:
                                   const int arg_javaXmx = -1,
                                   const QStringList& arg_javaArgs = {},
                                   const QString& arg_javaBinary = "");
-    Q_INVOKABLE void cancelServerCreation(Server& arg_server);
-    Q_INVOKABLE void startServer(Server& arg_server);
-    Q_INVOKABLE void stopServer(Server& arg_server);
-    Q_INVOKABLE void deleteServer(Server& arg_server);
-    Q_INVOKABLE void signServerEULA(Server& arg_server);
+    Q_INVOKABLE void cancelServerCreation(const int arg_id);
+    Q_INVOKABLE void startServer(const int arg_id);
+    Q_INVOKABLE void stopServer(const int arg_id);
+    Q_INVOKABLE void deleteServer(const int arg_id);
+    Q_INVOKABLE void signServerEULA(const int arg_id);
     Q_INVOKABLE void refreshServerList();
 
     //-----------------------------------------------------------------------

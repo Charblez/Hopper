@@ -1,5 +1,5 @@
 # TODO
-- Create `ServerProcessHandler` to handle server instance processes
+- Create `ServerListModel` to store the server list
 - Create `ServerDeletionHandler` to handle safely deleting servers
 - Create `ServerManager` to handle server operations
 
@@ -15,6 +15,7 @@
 - `ServerInfoFetcher` attempts to regenerate metadata on `metadata.json` missing
 
 # Done
+- Create `ServerProcessHandler` to handle server instance processes
 - Create `tests` folder in FS and start making tests
 - Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object
 - Create `JsonServerMetadataHandler` to store and load server metadata to and from server objects
