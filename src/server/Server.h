@@ -11,6 +11,7 @@
 #include <QString>
 #include <QStringList>
 #include <QDateTime>
+#include <QUuid>
 
 #include "../flavor/FlavorInfo.h"
 #include "../version/VersionInfo.h"
@@ -24,6 +25,7 @@ class Server : public QObject
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
+    Q_PROPERTY(QString id READ id CONSTANT)
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
     Q_PROPERTY(QDateTime createdAt READ createdAt NOTIFY createdAtChanged)
     Q_PROPERTY(VersionInfo versionInfo READ versionInfo NOTIFY versionInfoChanged)
@@ -62,6 +64,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
+    QString id() const;
     QString name() const;
     QDateTime createdAt() const;
     VersionInfo versionInfo() const;
@@ -90,6 +93,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
+    QUuid m_id;
     QString m_name;
     QDateTime m_createdAt;
     VersionInfo m_versionInfo;

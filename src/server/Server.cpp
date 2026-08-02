@@ -9,11 +9,16 @@
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
 Server::Server(QObject *argp_parent)
-    : QObject(argp_parent) {}
+    : QObject(argp_parent)
+{
+    //Ensure each server has a uuid
+    m_id = QUuid::createUuid();
+}
 
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
+QString Server::id() const { return m_id.toString(); }
 QString Server::name() const { return m_name; }
 QDateTime Server::createdAt() const { return m_createdAt; }
 VersionInfo Server::versionInfo() const { return m_versionInfo; }

@@ -26,6 +26,8 @@
 
 #include "src/version/VersionListFilterProxyModel.h"
 
+#include "../server/ServerManager.h"
+
 #include "tests/Tests.h"
 
 //---------------------------------------------------------------------------
@@ -49,6 +51,7 @@ void registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkConnectionManager", &NetworkConnectionManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "ServerManager", &ServerManager::instance());
 
     //Proxy Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
@@ -63,6 +66,7 @@ void initManagers()
     NetworkAccessManager::instance().init();
     DatabaseManager::instance().init();
     VersionManifestManager::instance().init();
+    ServerManager::instance().init();
 }
 
 //---------------------------------------------------------------------------

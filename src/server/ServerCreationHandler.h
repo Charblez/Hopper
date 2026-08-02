@@ -42,7 +42,8 @@ public:
                    const int arg_javaXmx = -1,
                    const QStringList& arg_javaArgs = {},
                    const QString& arg_javaBinary = "");
-    void signEula();
+    void signEULA();
+    bool pendingEULA();
     void cancel();
     bool isCreating();
 
@@ -81,6 +82,7 @@ private:
     FlavorJarDownloader_Base* mp_downloader = nullptr;
     QProcess* mp_process = nullptr;
     bool m_creating = false;
+    bool m_pendingEULA = false;
     bool m_cancelled = false;
     bool m_goodExit = false;
     int m_step = 0;

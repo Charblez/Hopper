@@ -32,7 +32,7 @@ void test_serverCreation()
     });
 
     QObject::connect(sch, &ServerCreationHandler::pendingEulaSignage, [sch](){
-        sch->signEula();
+        sch->signEULA();
     });
 
     //Create fake version and flavor infos
@@ -43,9 +43,9 @@ void test_serverCreation()
     fInfo.flavor = FlavorInfo::VANILLA;
 
     //Create server
-    Server* p_server = sch->create("Creation Test",
-                                   vInfo,
-                                   fInfo);
+    sch->create("Creation Test",
+                vInfo,
+                fInfo);
 }
 
 void test_fetchServers()

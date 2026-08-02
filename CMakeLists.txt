@@ -84,6 +84,7 @@ qt_add_qml_module(appHopper
         SOURCES
         SOURCES src/server/ServerProcessHandler.h src/server/ServerProcessHandler.cpp
         SOURCES src/server/ServerManager.h src/server/ServerManager.cpp
+        SOURCES src/server/ServerListModel.h src/server/ServerListModel.cpp
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

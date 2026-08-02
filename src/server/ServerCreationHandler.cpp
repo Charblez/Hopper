@@ -81,7 +81,7 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
     return mp_server;
 }
 
-void ServerCreationHandler::signEula()
+void ServerCreationHandler::signEULA()
 {
     //Check for cancel
     mf_handleCancellation();
@@ -96,6 +96,7 @@ void ServerCreationHandler::signEula()
         mf_handleCreationError("Couldn't open EULA file for writing");
         return;
     }
+
     if(eulaFile.write("eula=true") == -1)
     {
         eulaFile.close();
@@ -104,12 +105,18 @@ void ServerCreationHandler::signEula()
     }
 
     eulaFile.close();
+    m_pendingEULA = false;
 
     //Turn server state back to generating
     mp_server->setStatus(Server::GENERATING);
 
     //Go to next step
     mf_nextStep();
+}
+
+bool ServerCreationHandler::pendingEULA()
+{
+    return m_pendingEULA;
 }
 
 void ServerCreationHandler::cancel()
@@ -340,6 +347,7 @@ void ServerCreationHandler::mf_nextStep()
                 break;
             case 3:
                 emit creationProgress("Pending EULA signage", 50);
+                m_pendingEULA = true;
                 emit pendingEulaSignage();
                 break;
             case 4:

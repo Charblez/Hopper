@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: .h
+// Filename: ServerManager.h
 // Author: Charles Bassani
 // Description: Handles dispatching server logic
 //---------------------------------------------------------------------------
@@ -10,6 +10,9 @@
 #include <QHash>
 
 #include "../server/Server.h"
+#include "../server/ServerListModel.h"
+#include "../server/ServerCreationHandler.h"
+#include "../server/ServerProcessHandler.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -20,6 +23,9 @@ class ServerManager : public QObject
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
+    Q_PROPERTY(ServerListModel* serverListModel READ serverListModel CONSTANT)
+    Q_PROPERTY(int totalServers READ totalServers NOTIFY totalServersChanged)
+    Q_PROPERTY(int activeServers READ activeServers NOTIFY activeServersChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -34,6 +40,8 @@ public:
     //-----------------------------------------------------------------------
     // Invokable Functions
     //-----------------------------------------------------------------------
+
+    //Filesystem actions
     Q_INVOKABLE void createServer(const QString& arg_serverName,
                                   const VersionInfo& arg_version,
                                   const FlavorInfo& arg_flavor,
@@ -42,17 +50,26 @@ public:
                                   const int arg_javaXmx = -1,
                                   const QStringList& arg_javaArgs = {},
                                   const QString& arg_javaBinary = "");
-    Q_INVOKABLE void cancelServerCreation(const int arg_id);
-    Q_INVOKABLE void startServer(const int arg_id);
-    Q_INVOKABLE void stopServer(const int arg_id);
-    Q_INVOKABLE void deleteServer(const int arg_id);
-    Q_INVOKABLE void signServerEULA(const int arg_id);
-    Q_INVOKABLE void refreshServerList();
+    Q_INVOKABLE void cancelServerCreation(const QString& arg_id);
+    Q_INVOKABLE void signServerEULA(const QString& arg_id);
+    Q_INVOKABLE void deleteServer(const QString& arg_id);
+
+    //Process actions
+    Q_INVOKABLE void startServer(const QString& arg_id);
+    Q_INVOKABLE void stopServer(const QString& arg_id);
+    Q_INVOKABLE void writeToProcess(const QString& arg_id, const QString& arg_line);
 
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
     void init();
+
+    //-----------------------------------------------------------------------
+    // Getters/Setters
+    //-----------------------------------------------------------------------
+    ServerListModel* serverListModel();
+    int totalServers() const;
+    int activeServers() const;
 
 private:
     //-----------------------------------------------------------------------
@@ -60,6 +77,31 @@ private:
     //-----------------------------------------------------------------------
     explicit ServerManager(QObject* argp_parent = nullptr);
 
+    //-----------------------------------------------------------------------
+    // Private Variables
+    //-----------------------------------------------------------------------
+    ServerListModel m_serverListModel;
+    QHash<QString, Server*> m_serverLUT;
+    QHash<QString, ServerCreationHandler*> m_creationHandlerLUT;
+    QHash<QString, ServerProcessHandler*> m_processHandlerLUT;
+
+    int m_totalServers = 0;
+    int m_activeServers = 0;
+
 signals:
-    void serverCreated(Server& arg_server);
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void totalServersChanged();
+    void activeServersChanged();
+
+    //Creation handler propogated signals
+    void creationProgress(const QString& arg_id, const QString& arg_static, int percentage);
+    void pendingEULASignage(const QString& arg_id);
+    void serverCreated(const QString& arg_id);
+    void serverCreationFailed(const QString& arg_id, const QString& arg_reason);
+
+    //Process handler propogated signals
+    void stdOutReady(const QString& arg_id, const QByteArray& arg_data);
+    void stdErrReady(const QString& arg_id, const QByteArray& arg_data);
 };

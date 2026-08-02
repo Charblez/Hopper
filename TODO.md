@@ -1,4 +1,5 @@
 # TODO
+- Fix `ServerManager` dangling pointer issues
 - Create `ServerListModel` to store the server list
 - Create `ServerDeletionHandler` to handle safely deleting servers
 - Create `ServerManager` to handle server operations

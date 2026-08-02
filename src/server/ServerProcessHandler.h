@@ -60,7 +60,6 @@ signals:
     void serverStopping();
     void serverStopped();
     void serverCrashed();
-    void serverPaused();
     void stdOutReady(const QByteArray& arg_data);
     void stdErrReady(const QByteArray& arg_data);
 };
