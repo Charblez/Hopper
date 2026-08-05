@@ -41,9 +41,8 @@
 void registerQmlTypes()
 {
     //Structs
-    qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
-    qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "ServerInfo", "");
-    qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
+    qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "ServerInfo", "Handled by server manager");
+    qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "Handled by version manifest manager");
 
     //Singletons
     qmlRegisterSingletonInstance("Hopper", 1, 0, "AppConfigManager", &AppConfigManager::instance());
@@ -55,6 +54,7 @@ void registerQmlTypes()
 
     //Proxy Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
+    qmlRegisterType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo");
 }
 
 void initManagers()

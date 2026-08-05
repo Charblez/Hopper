@@ -7,7 +7,6 @@
 //---------------------------------------------------------------------------
 
 #include <QColor>
-#include <QFont>
 #include <QString>
 
 //---------------------------------------------------------------------------
@@ -34,7 +33,7 @@ struct Theme
     QColor badFill;
     QColor danger;
     QColor dangerFill;
-    QFont font;
+    QString font;
     int outerRadiusPx;
     int innerRadiusPx;
     int borderWidthPx;

@@ -41,7 +41,7 @@ class ThemeManager : public QObject
     Q_PROPERTY(QColor badFill READ badFill NOTIFY themeLoaded)
     Q_PROPERTY(QColor danger READ danger NOTIFY themeLoaded)
     Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeLoaded)
-    Q_PROPERTY(QFont font READ font NOTIFY themeLoaded)
+    Q_PROPERTY(QString font READ font NOTIFY themeLoaded)
     Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeLoaded)
     Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeLoaded)
     Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeLoaded)
@@ -91,7 +91,7 @@ public:
     QColor badFill() const;
     QColor danger() const;
     QColor dangerFill() const;
-    QFont font() const;
+    QString font() const;
     int outerRadiusPx() const;
     int innerRadiusPx() const;
     int borderWidthPx() const;

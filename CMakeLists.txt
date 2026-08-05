@@ -40,6 +40,12 @@ qt_add_executable(appHopper
     src/server/Server.cpp
     src/server/JsonServerMetadataHandler.h
     src/server/JsonServerMetadataHandler.cpp
+    src/server/ServerProcessHandler.h
+    src/server/ServerProcessHandler.cpp
+    src/server/ServerManager.h
+    src/server/ServerManager.cpp
+    src/server/ServerListModel.h
+    src/server/ServerListModel.cpp
 
     src/version/VersionInfo.h
     src/version/VersionManifestManager.h
@@ -81,10 +87,9 @@ qt_add_qml_module(appHopper
 
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
-        SOURCES
-        SOURCES src/server/ServerProcessHandler.h src/server/ServerProcessHandler.cpp
-        SOURCES src/server/ServerManager.h src/server/ServerManager.cpp
-        SOURCES src/server/ServerListModel.h src/server/ServerListModel.cpp
+
+        qml/pages/HomePage.qml
+        QML_FILES qml/primitives/HorizontalSpacer.qml
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

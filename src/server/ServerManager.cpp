@@ -151,7 +151,7 @@ void ServerManager::deleteServer(const QString &arg_id)
 
 void ServerManager::startServer(const QString &arg_id)
 {
-    if(m_serverLUT.contains(arg_id))
+    if(m_serverLUT.contains(arg_id) && !m_processHandlerLUT.contains(arg_id))
     {
         //Create handler and put into LUT
         Server* p_server = m_serverLUT[arg_id];

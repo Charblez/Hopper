@@ -109,7 +109,7 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName,
     arg_theme.badFill      = QColor(obj.value("bad_fill").toString());
     arg_theme.danger       = QColor(obj.value("danger").toString());
     arg_theme.dangerFill   = QColor(obj.value("danger_fill").toString());
-    arg_theme.font.fromString(obj.value("font").toString());
+    arg_theme.font         = obj.value("font").toString();
     arg_theme.outerRadiusPx = obj.value("outer_radius_px").toInt();
     arg_theme.innerRadiusPx = obj.value("inner_radius_px").toInt();
     arg_theme.borderWidthPx = obj.value("border_width_px").toInt();
@@ -167,7 +167,7 @@ bool JsonThemeHandler::saveTheme(Theme &arg_theme, QString* argp_msg)
     obj.insert("bad_fill", arg_theme.badFill.name(QColor::HexArgb));
     obj.insert("danger", arg_theme.danger.name(QColor::HexArgb));
     obj.insert("danger_fill", arg_theme.dangerFill.name(QColor::HexArgb));
-    obj.insert("font", arg_theme.font.toString());
+    obj.insert("font", arg_theme.font);
     obj.insert("outer_radius_px", arg_theme.outerRadiusPx);
     obj.insert("inner_radius_px", arg_theme.innerRadiusPx);
     obj.insert("border_width_px", arg_theme.borderWidthPx);

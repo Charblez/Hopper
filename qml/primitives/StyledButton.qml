@@ -71,6 +71,7 @@ Button
     // Aliases
     //-----------------------------------------------------------------------
     property alias borderWidth: buttonBackground.border.width
+    property alias radius: buttonBackground.radius
 
     //-----------------------------------------------------------------------
     // Properties

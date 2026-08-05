@@ -80,7 +80,7 @@ void ThemeManager::init()
                 .badFill       = QColor(0x24e63838),
                 .danger        = QColor(0xFFee6666),
                 .dangerFill    = QColor(0x24e63838),
-                .font          = QFont("Segoe UI Variable"),
+                .font          = QString("Inter"),
                 .outerRadiusPx = 16,
                 .innerRadiusPx = 8,
                 .borderWidthPx = 2,
@@ -127,7 +127,7 @@ QColor ThemeManager::bad() const { return m_activeTheme.bad; }
 QColor ThemeManager::badFill() const { return m_activeTheme.badFill; }
 QColor ThemeManager::danger() const { return m_activeTheme.danger; }
 QColor ThemeManager::dangerFill() const { return m_activeTheme.dangerFill; }
-QFont ThemeManager::font() const { return m_activeTheme.font; }
+QString ThemeManager::font() const { return m_activeTheme.font; }
 int ThemeManager::outerRadiusPx() const { return m_activeTheme.outerRadiusPx; }
 int ThemeManager::innerRadiusPx() const { return m_activeTheme.innerRadiusPx; }
 int ThemeManager::borderWidthPx() const { return m_activeTheme.borderWidthPx; }
