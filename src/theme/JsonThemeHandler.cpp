@@ -74,10 +74,10 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName,
     //Check to make sure all values are present
     QStringList requiredKeys = {
         "name", "contrast", "contrast_dull", "highlight", "primary0", "primary1",
-        "primary2", "primary_fill", "surface0", "surface1", "surface2", "good",
+        "primary2", "primary_fill", "surface0", "surface1", "surface2", "surface3", "good",
         "good_fill", "warning", "warning_fill", "bad", "bad_fill", "danger",
         "danger_fill", "font", "outer_radius_px", "inner_radius_px",
-        "border_width_px", "field_height_px"
+        "border_width_px", "field_height_px", "transition_time", "content_spacing_px"
     };
 
     for(const QString &key : requiredKeys)
@@ -101,6 +101,7 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName,
     arg_theme.surface0     = QColor(obj.value("surface0").toString());
     arg_theme.surface1     = QColor(obj.value("surface1").toString());
     arg_theme.surface2     = QColor(obj.value("surface2").toString());
+    arg_theme.surface3     = QColor(obj.value("surface3").toString());
     arg_theme.good         = QColor(obj.value("good").toString());
     arg_theme.goodFill     = QColor(obj.value("good_fill").toString());
     arg_theme.warning      = QColor(obj.value("warning").toString());
@@ -114,6 +115,8 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName,
     arg_theme.innerRadiusPx = obj.value("inner_radius_px").toInt();
     arg_theme.borderWidthPx = obj.value("border_width_px").toInt();
     arg_theme.fieldHeightPx = obj.value("field_height_px").toInt();
+    arg_theme.transitionTime = obj.value("transition_time").toInt();
+    arg_theme.contentSpacingPx = obj.value("content_spacing_px").toInt();
 
     qCDebug(FS).noquote() << "Loaded" << themeName;
     return true;
@@ -159,6 +162,7 @@ bool JsonThemeHandler::saveTheme(Theme &arg_theme, QString* argp_msg)
     obj.insert("surface0", arg_theme.surface0.name(QColor::HexArgb));
     obj.insert("surface1", arg_theme.surface1.name(QColor::HexArgb));
     obj.insert("surface2", arg_theme.surface2.name(QColor::HexArgb));
+    obj.insert("surface3", arg_theme.surface3.name(QColor::HexArgb));
     obj.insert("good", arg_theme.good.name(QColor::HexArgb));
     obj.insert("good_fill", arg_theme.goodFill.name(QColor::HexArgb));
     obj.insert("warning", arg_theme.warning.name(QColor::HexArgb));
@@ -172,6 +176,8 @@ bool JsonThemeHandler::saveTheme(Theme &arg_theme, QString* argp_msg)
     obj.insert("inner_radius_px", arg_theme.innerRadiusPx);
     obj.insert("border_width_px", arg_theme.borderWidthPx);
     obj.insert("field_height_px", arg_theme.fieldHeightPx);
+    obj.insert("transition_time", arg_theme.transitionTime);
+    obj.insert("content_spacing_px", arg_theme.contentSpacingPx);
 
     doc.setObject(obj);
 

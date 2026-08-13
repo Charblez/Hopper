@@ -57,6 +57,8 @@ void VersionManifestManager::updateManifests()
 //-----------------------------------------------------------------------
 void VersionManifestManager::init()
 {
+    selectVersionList(FlavorInfo::VANILLA);
+
     if(NetworkConnectionManager::instance().connectionState() != NetworkConnectionManager::eNetworkConnectionState::ONLINE)
     {
         QObject::connect(&NetworkConnectionManager::instance(), &NetworkConnectionManager::appOnline, this, [this](){

@@ -15,19 +15,27 @@ ServerManager &ServerManager::instance()
 //---------------------------------------------------------------------------
 // Invokable Functions
 //---------------------------------------------------------------------------
-void ServerManager::createServer(const QString &arg_serverName,
-                                 const VersionInfo &arg_version,
-                                 const FlavorInfo &arg_flavor,
+void ServerManager::createServer(const QString& arg_serverName,
+                                 const VersionInfo& arg_version,
+                                 const FlavorInfo::eFlavors arg_flavor,
+                                 const int arg_build,
+                                 const QString& arg_loader,
+                                 const QString& arg_installer,
                                  const QUrl arg_iconPath,
                                  const int arg_javaXms,
                                  const int arg_javaXmx,
-                                 const QStringList &arg_javaArgs,
-                                 const QString &arg_javaBinary)
+                                 const QStringList& arg_javaArgs,
+                                 const QString& arg_javaBinary)
 {
+    FlavorInfo info = { .flavor = arg_flavor,
+                        .build = arg_build,
+                        .loader = arg_loader,
+                        .installer = arg_installer };
+
     ServerCreationHandler* p_sch = new ServerCreationHandler(this);
     Server* p_server = p_sch->create(arg_serverName,
                                      arg_version,
-                                     arg_flavor,
+                                     info,
                                      arg_iconPath,
                                      arg_javaXms,
                                      arg_javaXmx,
@@ -69,6 +77,7 @@ void ServerManager::createServer(const QString &arg_serverName,
 
     //Create and put into LUT and model
     m_creationHandlerLUT.insert(p_server->id(), p_sch);
+    m_serverLUT.insert(p_server->id(), p_server);
     m_serverListModel.addServer(p_server);
 
     //Update total servers
@@ -87,7 +96,7 @@ void ServerManager::cancelServerCreation(const QString &arg_id)
 
         //Remove server from list
         Server* p_server = m_serverLUT.take(arg_id);
-        m_serverListModel.removeServer(p_server);
+        m_serverListModel.removeServer(arg_id);
         p_server->deleteLater();
 
         //Update total servers
@@ -100,7 +109,7 @@ void ServerManager::signServerEULA(const QString &arg_id)
 {
     if(m_creationHandlerLUT.contains(arg_id))
     {
-        ServerCreationHandler* p_sch = m_creationHandlerLUT[arg_id];;
+        ServerCreationHandler* p_sch = m_creationHandlerLUT[arg_id];
         if(p_sch->pendingEULA()) p_sch->signEULA();
     }
     else if(m_serverLUT.contains(arg_id))
@@ -130,17 +139,17 @@ void ServerManager::signServerEULA(const QString &arg_id)
 
 void ServerManager::deleteServer(const QString &arg_id)
 {
+    cancelServerCreation(arg_id);
+    stopServer(arg_id);
+
     if(m_serverLUT.contains(arg_id))
     {
-        cancelServerCreation(arg_id);
-        stopServer(arg_id);
-
         //Remove folder recursively
         Server* p_server = m_serverLUT.take(arg_id);
         p_server->serverDir().removeRecursively();
 
         //Remove server
-        m_serverListModel.removeServer(p_server);
+        m_serverListModel.removeServer(arg_id);
         p_server->deleteLater();
 
         //Update total servers
@@ -161,32 +170,38 @@ void ServerManager::startServer(const QString &arg_id)
         //Connect signals
         QString id = p_server->id();
 
-        const auto cleanup = [this, id](){
-            if(m_processHandlerLUT.contains(id))
+        auto handleProcessFinished = [this, id]()
+        {
+            if (m_processHandlerLUT.contains(id))
             {
                 ServerProcessHandler* p_sph = m_processHandlerLUT.take(id);
                 p_sph->deleteLater();
 
-                //Decrement active servers
-                m_activeServers--;
-                emit activeServersChanged();
+                if (m_activeServers > 0)
+                {
+                    m_activeServers--;
+                    emit activeServersChanged();
+                }
             }
         };
 
         QObject::connect(p_sph, &ServerProcessHandler::stdOutReady,
-                         this, [this, id](const QByteArray& arg_data){
+                         this, [this, id](const QByteArray& arg_data)
+        {
             emit stdOutReady(id, arg_data);
         });
 
         QObject::connect(p_sph, &ServerProcessHandler::stdErrReady,
-                         this, [this, id](const QByteArray& arg_data){
+                         this, [this, id](const QByteArray& arg_data)
+        {
             emit stdErrReady(id, arg_data);
         });
 
         QObject::connect(p_sph, &ServerProcessHandler::serverCrashed,
-                         this, [this, &cleanup](){
-            cleanup();
-        });
+                         this, handleProcessFinished);
+
+        QObject::connect(p_sph, &ServerProcessHandler::serverStopped,
+                         this, handleProcessFinished);
 
         //Start the server
         p_sph->start();
@@ -223,6 +238,9 @@ void ServerManager::init()
     QList<Server*>* p_servers = ServerFetcher::fetchServers();
     for(Server* p_server : *p_servers) m_serverLUT.insert(p_server->id(), p_server);
     m_serverListModel.setServers(p_servers);
+
+    m_totalServers = m_serverListModel.rowCount();
+    emit totalServersChanged();
 }
 
 //---------------------------------------------------------------------------

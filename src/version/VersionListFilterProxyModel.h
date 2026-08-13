@@ -46,6 +46,8 @@ private:
     //-----------------------------------------------------------------------
     QString m_filterText = "";
     bool m_showSnapshots = false;
+    bool m_showOldBetas = false;
+    bool m_showOldAlphas = false;
 
 signals:
     //-----------------------------------------------------------------------

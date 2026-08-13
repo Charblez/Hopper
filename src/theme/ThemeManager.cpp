@@ -63,7 +63,7 @@ void ThemeManager::init()
             Theme defaultTheme = {
                 .name          = "default",
                 .contrast      = QColor(0xFFf4f7f8),
-                .contrastDull  = QColor(0xFF8b969b),
+                .contrastDull  = QColor(0xFF8b9692),
                 .highlight     = QColor(0xFFff7a3d),
                 .primary0      = QColor(0xFFff7a3d),
                 .primary1      = QColor(0xFFff9a5f),
@@ -72,6 +72,7 @@ void ThemeManager::init()
                 .surface0      = QColor(0xFF111315),
                 .surface1      = QColor(0xFF181c20),
                 .surface2      = QColor(0xFF22282d),
+                .surface3      = QColor(0xFF2e363d),
                 .good          = QColor(0xFF58c78a),
                 .goodFill      = QColor(0x2938a663),
                 .warning       = QColor(0xFFe0b84d),
@@ -81,10 +82,12 @@ void ThemeManager::init()
                 .danger        = QColor(0xFFee6666),
                 .dangerFill    = QColor(0x24e63838),
                 .font          = QString("Inter"),
-                .outerRadiusPx = 16,
-                .innerRadiusPx = 8,
+                .outerRadiusPx = 24,
+                .innerRadiusPx = 16,
                 .borderWidthPx = 2,
-                .fieldHeightPx = 40
+                .fieldHeightPx = 36,
+                .transitionTime = 150,
+                .contentSpacingPx = 8
             };
 
             if(!JsonThemeHandler::saveTheme(defaultTheme, &errorMsg))
@@ -119,6 +122,7 @@ QColor ThemeManager::primaryFill() const { return m_activeTheme.primaryFill; }
 QColor ThemeManager::surface0() const { return m_activeTheme.surface0; }
 QColor ThemeManager::surface1() const { return m_activeTheme.surface1; }
 QColor ThemeManager::surface2() const { return m_activeTheme.surface2; }
+QColor ThemeManager::surface3() const { return m_activeTheme.surface3; }
 QColor ThemeManager::good() const { return m_activeTheme.good; }
 QColor ThemeManager::goodFill() const { return m_activeTheme.goodFill; }
 QColor ThemeManager::warning() const { return m_activeTheme.warning; }
@@ -132,6 +136,8 @@ int ThemeManager::outerRadiusPx() const { return m_activeTheme.outerRadiusPx; }
 int ThemeManager::innerRadiusPx() const { return m_activeTheme.innerRadiusPx; }
 int ThemeManager::borderWidthPx() const { return m_activeTheme.borderWidthPx; }
 int ThemeManager::fieldHeightPx() const { return m_activeTheme.fieldHeightPx; }
+int ThemeManager::transitionTime() const { return m_activeTheme.transitionTime; }
+int ThemeManager::contentSpacingPx() const { return m_activeTheme.contentSpacingPx; }
 
 //---------------------------------------------------------------------------
 // Private Constructors/Destructor

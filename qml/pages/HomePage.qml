@@ -21,6 +21,30 @@ Item
     //-----------------------------------------------------------------------
     id: root
 
+    Connections
+    {
+        target: ServerManager
+
+        function onPendingEULASignage(id)
+        {
+            signEulaPopup.setId(id)
+        }
+    }
+
+    NewServerPopup
+    {
+        id: newServerPopup
+        anchors.centerIn: parent
+        blurSource: root
+    }
+
+    SignEulaPopup
+    {
+        id: signEulaPopup
+        anchors.centerIn: parent
+        blurSource: root
+    }
+
     Rectangle
     {
         anchors.fill: parent
@@ -55,18 +79,12 @@ Item
                 enabled: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
 
                 text: "New Server"
-                backgroundColor: ThemeManager.primary0
-                backgroundColorHovered: ThemeManager.primary1
-                backgroundColorDisabled: ThemeManager.surface2
                 Layout.alignment: Qt.AlignRight | Qt.AlignTop
 
-                Layout.preferredHeight: ThemeManager.outerRadiusPx * 2
                 Layout.preferredWidth: 120
                 radius: ThemeManager.outerRadiusPx
 
-                font.family: ThemeManager.font
-                font.pixelSize: 12
-                font.weight: Font.Medium
+                onClicked: newServerPopup.open()
             }
         }
 
@@ -85,6 +103,22 @@ Item
             Layout.fillWidth: true
             color: ThemeManager.surface1
             radius: ThemeManager.outerRadiusPx
+
+            RowLayout
+            {
+                Layout.fillWidth: true
+
+                Repeater
+                {
+                    model: ServerManager.serverListModel
+
+                    delegate: ServerCard
+                    {
+                        required property Server modelData
+                        server: modelData
+                    }
+                }
+            }
         }
     }
 }

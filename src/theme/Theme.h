@@ -25,6 +25,7 @@ struct Theme
     QColor surface0;
     QColor surface1;
     QColor surface2;
+    QColor surface3;
     QColor good;
     QColor goodFill;
     QColor warning;
@@ -38,4 +39,6 @@ struct Theme
     int innerRadiusPx;
     int borderWidthPx;
     int fieldHeightPx;
+    int transitionTime;
+    int contentSpacingPx;
 };

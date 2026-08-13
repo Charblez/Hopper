@@ -19,7 +19,7 @@ struct FlavorInfo
     //-----------------------------------------------------------------------
     Q_GADGET
     Q_PROPERTY(eFlavors flavor MEMBER flavor CONSTANT)
-    Q_PROPERTY(eLoaderTypes loaderType MEMBER loaderType CONSTANT)
+    Q_PROPERTY(eLoaderTypes loaderType READ loaderType CONSTANT)
     Q_PROPERTY(int build MEMBER build CONSTANT)
     Q_PROPERTY(QString loader MEMBER loader CONSTANT)
     Q_PROPERTY(QString installer MEMBER installer CONSTANT)
@@ -38,6 +38,7 @@ public:
         FORGE,
         NEOFORGE
     };
+    Q_ENUM(eFlavors)
 
     enum class eLoaderTypes
     {
@@ -53,7 +54,6 @@ public:
     bool operator==(const FlavorInfo& arg_check) const
     {
         return arg_check.flavor == flavor
-               && arg_check.loaderType == loaderType
                && arg_check.build == build
                && arg_check.loader == loader
                && arg_check.installer == installer;
@@ -62,17 +62,38 @@ public:
     bool operator!=(const FlavorInfo& arg_check) const
     {
         return arg_check.flavor != flavor
-               || arg_check.loaderType != loaderType
                || arg_check.build != build
                || arg_check.loader != loader
                || arg_check.installer != installer;
     }
 
     //-----------------------------------------------------------------------
+    // Getters/Setters
+    //-----------------------------------------------------------------------
+    eLoaderTypes loaderType() const
+    {
+        switch(flavor)
+        {
+            case PAPER:
+            case SPIGOT:
+            case PURPUR:
+                return eLoaderTypes::PLUGINS;
+            case FABRIC:
+            case FORGE:
+            case NEOFORGE:
+                return eLoaderTypes::MODS;
+            case VANILLA:
+            default:
+                return eLoaderTypes::NONE;
+
+        }
+    }
+
+
+    //-----------------------------------------------------------------------
     // Public Variables
     //-----------------------------------------------------------------------
     eFlavors flavor;
-    eLoaderTypes loaderType;
     int build = -1;
     QString loader = "";
     QString installer = "";

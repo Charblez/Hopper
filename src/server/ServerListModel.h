@@ -26,24 +26,19 @@ public:
     //-----------------------------------------------------------------------
     enum Roles
     {
-        NAME_ROLE = Qt::UserRole + 1,
-        CREATED_AT_ROLE,
-        VERSION_INFO_ROLE,
-        FLAVOR_INFO_ROLE,
-        JAVA_XMS_ROLE,
-        JAVA_XMX_ROLE,
-        JAVA_BINARY_ROLE,
-        JAVA_ARGS_ROLE,
-        SERVER_DIR_ROLE,
-        STATUS_ROLE,
-        HAS_ICON_ROLE,
-        ID_ROLE
+        MODEL_DATA_ROLE = Qt::UserRole + 1
     };
 
     //-----------------------------------------------------------------------
     // Public Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ServerListModel(QObject* argp_parent = nullptr);
+
+    //-----------------------------------------------------------------------
+    // Invokable Functions
+    //-----------------------------------------------------------------------
+    Q_INVOKABLE Server* getServer(const QString& arg_id);
+    Q_INVOKABLE bool containsName(const QString& arg_serverName);
 
     //-----------------------------------------------------------------------
     // Public Functions
@@ -54,15 +49,14 @@ public:
 
     void setServers(QList<Server*>* argp_servers);
     void addServer(Server* arg_server);
-    void removeServer(const int arg_index);
-    void removeServer(Server* arg_server);
-    Server* at(const int arg_index);
+    void removeServer(const QString& arg_id);
 
 private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QList<Server*>* mp_servers;
-    QHash<Server*, int> m_serverIndexLUT;
+    QSet<QString> m_serverNames;
+    QHash<QString, Server*> m_serverLUT;
 };
 

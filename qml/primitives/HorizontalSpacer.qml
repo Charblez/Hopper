@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: HorizontalSpacer.qml
 // Author: Charles Bassani
-// Description: Stretches to space out items horiztonalls
+// Description: Stretches to space out items horiztonally
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------

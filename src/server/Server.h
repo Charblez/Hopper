@@ -26,7 +26,7 @@ class Server : public QObject
     //-----------------------------------------------------------------------
     Q_OBJECT
     Q_PROPERTY(QString id READ id CONSTANT)
-    Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged)
+    Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(QDateTime createdAt READ createdAt NOTIFY createdAtChanged)
     Q_PROPERTY(VersionInfo versionInfo READ versionInfo NOTIFY versionInfoChanged)
     Q_PROPERTY(FlavorInfo flavorInfo READ flavorInfo NOTIFY flavorInfoChanged)

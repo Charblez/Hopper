@@ -23,10 +23,20 @@ Button
     hoverEnabled: true
     font: ThemeManager.font
 
+    icon.color: !root.enabled ? root.contentColorDisabled :
+                root.down ? root.contentColorClicked :
+                root.hovered ? root.contentColorHovered :
+                root.contentColor
+    implicitHeight: ThemeManager.fieldHeightPx
+
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
     background: Rectangle
     {
         id: buttonBackground
         radius: ThemeManager.innerRadiusPx
+
         color: !root.enabled ? root.backgroundColorDisabled :
                root.down ? root.backgroundColorClicked :
                root.hovered ? root.backgroundColorHovered :
@@ -46,11 +56,16 @@ Button
     contentItem : Text
     {
         id: buttonText
+        visible: root.text.length !== 0
+
+        text: root.text
+
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        text: root.text
-        visible: root.text.length !== 0
-        font: root.font
+
+        font.family: ThemeManager.font
+        font.weight: Font.DemiBold
+        font.pixelSize: 13
 
         color: !root.enabled ? root.contentColorDisabled :
                root.down ? root.contentColorClicked :
@@ -60,11 +75,9 @@ Button
         Behavior on color { ColorAnimation { duration: root.transitionTime } }
     }
 
-    icon.color: !root.enabled ? root.contentColorDisabled :
-                root.down ? root.contentColorClicked :
-                root.hovered ? root.contentColorHovered :
-                root.contentColor
-
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
     Behavior on icon.color { ColorAnimation { duration: root.transitionTime } }
 
     //-----------------------------------------------------------------------
@@ -76,12 +89,12 @@ Button
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property int transitionTime: 100
+    property int transitionTime: ThemeManager.transitionTime
 
     property color backgroundColor: ThemeManager.primary0
-    property color backgroundColorHovered: backgroundColor
+    property color backgroundColorHovered: ThemeManager.primary1
     property color backgroundColorClicked: backgroundColor
-    property color backgroundColorDisabled: backgroundColor
+    property color backgroundColorDisabled: ThemeManager.surface2
 
     property color contentColor: ThemeManager.contrast
     property color contentColorHovered: contentColor

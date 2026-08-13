@@ -26,6 +26,7 @@ bool VersionListFilterProxyModel::filterAcceptsRow(int arg_sourceRow,
 
     VersionInfo info = dataVar.value<VersionInfo>();
 
+    if(info.releaseType == VersionInfo::OLD_BETA || info.releaseType == VersionInfo::OLD_ALPHA) return false;
     if(!m_showSnapshots && info.releaseType == VersionInfo::SNAPSHOT) return false;
     if(!m_filterText.isEmpty() && !info.version.contains(m_filterText, Qt::CaseInsensitive)) return false;
 

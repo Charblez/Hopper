@@ -39,3 +39,4 @@ Notes:
 - `PropertyAction` acts as a part of an animation setting a property
 - `PauseAnimation` waits for a specific amount
 - `NumberAnimation` changes a value or values from one to another
+

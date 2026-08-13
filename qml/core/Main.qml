@@ -19,10 +19,14 @@ ApplicationWindow
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
-    width: 640
-    height: 480
+    width: 960
+    height: 720
+
+    minimumWidth: 960
+    minimumHeight: 720
+
     visible: true
-    title: qsTr("Hoper Server Manager")
+    title: qsTr("Hopper Server Manager")
 
     StackView
     {

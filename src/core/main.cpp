@@ -41,7 +41,7 @@
 void registerQmlTypes()
 {
     //Structs
-    qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "ServerInfo", "Handled by server manager");
+    qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "Server", "Handled by server manager");
     qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "Handled by version manifest manager");
 
     //Singletons

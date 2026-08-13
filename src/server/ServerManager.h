@@ -44,7 +44,10 @@ public:
     //Filesystem actions
     Q_INVOKABLE void createServer(const QString& arg_serverName,
                                   const VersionInfo& arg_version,
-                                  const FlavorInfo& arg_flavor,
+                                  const FlavorInfo::eFlavors arg_flavor,
+                                  const int arg_build = -1,
+                                  const QString& arg_loader = "",
+                                  const QString& arg_installer = "",
                                   const QUrl arg_iconPath = QUrl(),
                                   const int arg_javaXms = -1,
                                   const int arg_javaXmx = -1,

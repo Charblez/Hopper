@@ -1,0 +1,157 @@
+//---------------------------------------------------------------------------
+// Filename: StyledTextField.qml
+// Author: Charles Bassani
+// Description: Custom implementation of a text field
+//---------------------------------------------------------------------------
+import Hopper 1.0
+//---------------------------------------------------------------------------
+
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Effects
+import QtQuick.Layouts
+
+//---------------------------------------------------------------------------
+// QML Definition
+//---------------------------------------------------------------------------
+Rectangle
+{
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    border.color: !root.enabled ? root.borderColorDisabled
+                : tf.activeFocus ? root.borderColorEditing
+                : hoverHandler.hovered ? root.borderColorHovered
+                : root.borderColor
+    color: !root.enabled ? root.backgroundColorDisabled
+            : tf.activeFocus ? root.backgroundColorEditing
+            : hoverHandler.hovered ? root.backgroundColorHovered
+            : root.backgroundColor
+
+    border.width: ThemeManager.borderWidthPx
+    radius: ThemeManager.innerRadiusPx
+    Layout.preferredHeight: ThemeManager.fieldHeightPx
+
+
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    HoverHandler { id: hoverHandler }
+
+    RowLayout
+    {
+        anchors.fill: parent
+        spacing: 0
+
+        TextField
+        {
+            id: tf
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            font.family: ThemeManager.font
+            font.pixelSize: 12
+
+            color: !root.enabled ? root.textColorDisabled
+                    : tf.activeFocus ? root.textColorEditing
+                    : hoverHandler.hovered ? root.textColorHovered
+                    : root.textColor
+
+            selectionColor: root.highlightedTextColor
+            selectedTextColor: root.selectedTextColor
+            placeholderTextColor: root.placeholderTextColor
+
+            leftPadding: 12
+            background: null
+
+            Keys.onPressed: (event) => root.keyPressed(event)
+            onAccepted: root.accepted()
+            onEditingFinished: root.editingFinished()
+
+            Behavior on color { ColorAnimation { duration: root.transitionTime } }
+        }
+
+        Button
+        {
+            id: clearButton
+
+            Layout.preferredWidth: root.height
+            Layout.fillHeight: true
+            padding: 0
+            background: null
+
+            onClicked:
+            {
+                if(tf.text.length > 0)
+                {
+                    tf.clear()
+                    root.editingFinished()
+                    tf.forceActiveFocus()
+                }
+            }
+
+            contentItem: SvgIcon
+            {
+                id: icon
+                anchors.centerIn: parent
+                source: tf.text !== "" ? root.iconSourceFilled : root.iconSourceEmpty
+                color: !root.enabled ? root.iconColorDisabled
+                       : clearButton.hovered ? root.iconColorHovered
+                       : tf.text.length ? root.iconColorFilled
+                       : root.iconColor
+            }
+        }
+    }
+
+    Behavior on color { ColorAnimation { duration: root.transitionTime } }
+    Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    signal accepted()
+    signal editingFinished()
+    signal keyPressed(var event)
+
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias text: tf.text
+    property alias placeholderText: tf.placeholderText
+    property alias font: tf.font
+    property alias iconSize: icon.size
+    property alias validator: tf.validator
+
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property url iconSourceFilled: "../../rsc/icons/cross.svg"
+    property url iconSourceEmpty: "../../rsc/icons/cross.svg"
+    property int transitionTime: ThemeManager.transitionTime
+
+    property color backgroundColor: ThemeManager.surface2
+    property color backgroundColorHovered: backgroundColor
+    property color backgroundColorEditing: backgroundColor
+    property color backgroundColorDisabled: backgroundColor
+
+    property color borderColor: ThemeManager.surface3
+    property color borderColorHovered: ThemeManager.primary0
+    property color borderColorEditing: ThemeManager.primary0
+    property color borderColorDisabled: ThemeManager.surface3
+
+    property color textColor: ThemeManager.contrast
+    property color textColorHovered: textColor
+    property color textColorEditing: textColor
+    property color textColorDisabled: textColor
+
+    property color iconColor: ThemeManager.contrastDull
+    property color iconColorHovered: ThemeManager.contrast
+    property color iconColorFilled: iconColor
+    property color iconColorDisabled: iconColor
+
+    property color highlightedTextColor: ThemeManager.primary0
+    property color placeholderTextColor: ThemeManager.contrastDull
+    property color selectedTextColor: ThemeManager.contrast
+}

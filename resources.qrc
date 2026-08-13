@@ -1,0 +1,17 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="cross.svg">rsc/icons/cross.svg</file>
+        <file alias="search.svg">rsc/icons/search.svg</file>
+    </qresource>
+    <qresource prefix="/">
+        <file>qml/primitives/VerticalSpacer.qml</file>
+        <file>qml/primitives/ActiveFocusCatcher.qml</file>
+        <file>qml/widgets/FlavorRadioButton.qml</file>
+        <file>qml/primitives/StyledCombo.qml</file>
+        <file>qml/widgets/VersionComboItem.qml</file>
+        <file>qml/primitives/SvgIcon.qml</file>
+        <file>qml/widgets/ServerCard.qml</file>
+        <file>qml/primitives/ExpandableSection.qml</file>
+        <file>qml/popups/SignEulaPopup.qml</file>
+    </qresource>
+</RCC>

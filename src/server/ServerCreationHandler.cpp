@@ -178,7 +178,7 @@ void ServerCreationHandler::mf_createServerFolder()
 
 void ServerCreationHandler::mf_copyAndStructureServerIcon()
 {
-    if(!m_iconPath.isEmpty())
+    if(!m_iconPath.isEmpty() && m_iconPath != QUrl(""))
     {
         //Check for cancel
         mf_handleCancellation();

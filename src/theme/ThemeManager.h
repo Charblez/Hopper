@@ -33,6 +33,7 @@ class ThemeManager : public QObject
     Q_PROPERTY(QColor surface0 READ surface0 NOTIFY themeLoaded)
     Q_PROPERTY(QColor surface1 READ surface1 NOTIFY themeLoaded)
     Q_PROPERTY(QColor surface2 READ surface2 NOTIFY themeLoaded)
+    Q_PROPERTY(QColor surface3 READ surface3 NOTIFY themeLoaded)
     Q_PROPERTY(QColor good READ good NOTIFY themeLoaded)
     Q_PROPERTY(QColor goodFill READ goodFill NOTIFY themeLoaded)
     Q_PROPERTY(QColor warning READ warning NOTIFY themeLoaded)
@@ -46,6 +47,8 @@ class ThemeManager : public QObject
     Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeLoaded)
     Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeLoaded)
     Q_PROPERTY(int fieldHeightPx READ fieldHeightPx NOTIFY themeLoaded)
+    Q_PROPERTY(int transitionTime READ transitionTime NOTIFY themeLoaded)
+    Q_PROPERTY(int contentSpacingPx READ contentSpacingPx NOTIFY themeLoaded)
 
 public:
     //-----------------------------------------------------------------------
@@ -83,6 +86,7 @@ public:
     QColor surface0() const;
     QColor surface1() const;
     QColor surface2() const;
+    QColor surface3() const;
     QColor good() const;
     QColor goodFill() const;
     QColor warning() const;
@@ -96,6 +100,8 @@ public:
     int innerRadiusPx() const;
     int borderWidthPx() const;
     int fieldHeightPx() const;
+    int transitionTime() const;
+    int contentSpacingPx() const;
 
 private:
     //-----------------------------------------------------------------------
