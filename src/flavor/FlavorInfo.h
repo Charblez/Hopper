@@ -19,6 +19,7 @@ struct FlavorInfo
     //-----------------------------------------------------------------------
     Q_GADGET
     Q_PROPERTY(eFlavors flavor MEMBER flavor CONSTANT)
+    Q_PROPERTY(QString flavorString READ flavorString CONSTANT)
     Q_PROPERTY(eLoaderTypes loaderType READ loaderType CONSTANT)
     Q_PROPERTY(int build MEMBER build CONSTANT)
     Q_PROPERTY(QString loader MEMBER loader CONSTANT)
@@ -89,6 +90,20 @@ public:
         }
     }
 
+    QString flavorString() const
+    {
+        switch(flavor)
+        {
+            case PAPER: return "Paper";
+            case SPIGOT: return "Spigot";
+            case PURPUR: return "Purpur";
+            case FABRIC: return "Fabric";
+            case FORGE: return "Forge";
+            case NEOFORGE: return "Neoforge";
+            case VANILLA: return "Vanilla";
+            default: return "";
+        }
+    };
 
     //-----------------------------------------------------------------------
     // Public Variables

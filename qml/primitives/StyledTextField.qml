@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledTextField.qml
 // Author: Charles Bassani
-// Description: Custom implementation of a text field
+// Description: Styled text field component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -31,8 +31,7 @@ Rectangle
 
     border.width: ThemeManager.borderWidthPx
     radius: ThemeManager.innerRadiusPx
-    Layout.preferredHeight: ThemeManager.fieldHeightPx
-
+    implicitHeight: ThemeManager.fieldHeightPx
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -105,6 +104,9 @@ Rectangle
         }
     }
 
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
     Behavior on color { ColorAnimation { duration: root.transitionTime } }
     Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
 

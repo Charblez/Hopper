@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledRadioButton.qml
 // Author: Charles Bassani
-// Description: Custom styling for a qml radio button
+// Description: Styled radio button component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -21,8 +21,11 @@ RadioButton
     //-----------------------------------------------------------------------
     id: root
     hoverEnabled: true
-    font: ThemeManager.font
+    indicator: null
 
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
     background: Rectangle
     {
         id: buttonBackground
@@ -43,33 +46,51 @@ RadioButton
         Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
     }
 
-    contentItem : Text
+    contentItem : Item
     {
-        id: buttonText
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: root.text
-        visible: root.text.length !== 0
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
-        font.pixelSize: 13
+        implicitWidth: buttonContent.implicitWidth
+        implicitHeight: buttonContent.implicitHeight
 
-        color: !root.enabled ? root.contentColorDisabled :
-               root.checked ? root.contentColorSelected :
-               root.hovered ? root.contentColorHovered :
-               root.contentColor
+        RowLayout
+        {
+            id: buttonContent
+            anchors.centerIn: parent
+            spacing: ThemeManager.contentSpacingPx
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            Text
+            {
+                id: buttonText
+
+                visible: root.text.length !== 0
+
+                text: root.text
+
+                font.family: ThemeManager.font
+                font.weight: Font.DemiBold
+                font.pixelSize: 13
+
+                color: !root.enabled ? root.contentColorDisabled :
+                       root.checked ? root.contentColorSelected :
+                       root.hovered ? root.contentColorHovered :
+                       root.contentColor
+
+                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            }
+
+            SvgIcon
+            {
+                id: icon
+                visible: root.iconSource !== ""
+                source: root.iconSource
+                color: !root.enabled ? root.contentColorDisabled :
+                       root.checked ? root.contentColorSelected :
+                       root.hovered ? root.contentColorHovered :
+                       root.contentColor
+
+                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            }
+        }
     }
-
-    indicator: null
-
-    icon.color: !root.enabled ? root.contentColorDisabled :
-                root.checked ? root.contentColorSelected :
-                root.hovered ? root.contentColorHovered :
-                root.contentColor
-
-    Behavior on icon.color { ColorAnimation { duration: root.transitionTime } }
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -96,4 +117,6 @@ RadioButton
     property color borderColorHovered: borderColor
     property color borderColorSelected: borderColor
     property color borderColorDisabled: borderColor
+
+    property string iconSource: ""
 }

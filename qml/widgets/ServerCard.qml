@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: .qml
+// Filename: ServerCard.qml
 // Author: Charles Bassani
-// Description:
+// Description: Widget for displaying server information on home page
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -14,44 +14,185 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 // QML Definition
 //---------------------------------------------------------------------------
-Rectangle
+Item
 {
-    required property Server server
+    //-----------------------------------------------------------------------
+    // Enumerations
+    //-----------------------------------------------------------------------
+    enum CardSizes
+    {
+        SMALL,
+        MEDIUM,
+        LARGE
+    }
 
-    implicitWidth: 100
-    implicitHeight: 200
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    implicitWidth:
+    {
+        switch(root.size)
+        {
+            case ServerCard.CardSizes.SMALL: return 175
+            case ServerCard.CardSizes.MEDIUM: return 250
+            case ServerCard.CardSizes.LARGE: return 325
+            default: return 250
+        }
+    }
+    implicitHeight: implicitWidth + 100
 
-    color: ThemeManager.surface2
+    Layout.preferredWidth: implicitWidth
+    Layout.preferredHeight: implicitHeight
 
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    HoverHandler
+    {
+        id: hoverHandler
+    }
+
+    MouseArea
+    {
+        id: mouseArea
+        anchors.fill: parent
+        onClicked: root.clicked(server.id)
+        cursorShape: Qt.PointingHandCursor
+    }
 
     ColumnLayout
     {
         anchors.fill: parent
+        spacing: 0
 
-        Text
+        ServerIcon
         {
-            text: server.name
-            color: ThemeManager.contrast
+            id: icon
+            width: root.width
+            height: root.width
+            url: server.iconPath
+            topLeftRadius: ThemeManager.innerRadiusPx
+            topRightRadius: ThemeManager.innerRadiusPx
+            radius: 0
+            serverName: server.name
+            font.pixelSize: 60
+
+            blur: (hoverHandler.hovered && _startable) || _stoppable
+            zoom: (hoverHandler.hovered && _startable) || _stoppable
+
+            StyledButton
+            {
+                anchors.centerIn: parent
+                backgroundColor: _startable ? ThemeManager.good : ThemeManager.bad
+                backgroundColorHovered: backgroundColor
+                backgroundColorClicked: backgroundColor
+
+                iconSource: _startable ? "../../rsc/icons/play.svg" : "../../rsc/icons/stop.svg"
+
+                width: ThemeManager.fieldHeightPx * 1.5
+                height: width
+
+                enabled: opacity > 0
+                opacity: (hoverHandler.hovered && _startable) || _stoppable ? 1.0 : 0.0
+
+                onClicked:
+                {
+                    if(_startable) ServerManager.startServer(server.id)
+                    if(_stoppable) ServerManager.stopServer(server.id)
+                }
+
+                Behavior on opacity
+                {
+                    NumberAnimation
+                    {
+                        duration: ThemeManager.transitionTime
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
         }
 
-        Text
+        Rectangle
         {
-            text:
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            bottomLeftRadius: ThemeManager.innerRadiusPx
+            bottomRightRadius: ThemeManager.innerRadiusPx
+            color: ThemeManager.surface2
+            border.color: ThemeManager.surface3
+            border.width: ThemeManager.borderWidthPx
+
+            ColumnLayout
             {
-                switch(server.status)
+                spacing: ThemeManager.contentSpacingPx
+                anchors.fill: parent
+                anchors.margins: ThemeManager.contentSpacingPx * 2
+
+                StyledText
                 {
-                    case Server.GENERATING: return "Generating"
-                    case Server.DOWN: return "Down"
-                    case Server.STARTING: return "Starting"
-                    case Server.RUNNING: return "Running"
-                    case Server.STOPPING: return "Stopping"
-                    case Server.CRASHED: return "Crashed"
-                    case Server.BROKEN: return "Broken"
-                    case Server.GENERATING: return "Generating"
-                    case Server.PENDING_ACTION: return "Pending Action"
-                    case Server.NONE: return "None"
+                    font.pixelSize: 18
+                    text: server.name
+                    color: ThemeManager.contrast
+
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                RowLayout
+                {
+                    Layout.fillWidth: true
+                    spacing: ThemeManager.contentSpacingPx
+
+                    StyledText
+                    {
+                        text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
+                        color: ThemeManager.contrastDull
+                        Layout.alignment: Qt.AlignBottom
+
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    HorizontalSpacer {}
+
+                    ServerStatusPill
+                    {
+                        Layout.alignment: Qt.AlignRight
+                        status: server.status
+                    }
                 }
             }
         }
     }
+
+    Rectangle
+    {
+        anchors.fill: parent
+        border.width:ThemeManager.borderWidthPx
+        radius: ThemeManager.innerRadiusPx
+        border.color: hoverHandler.hovered ? ThemeManager.primary0 : "transparent"
+        color: "transparent"
+
+        Behavior on border.color { ColorAnimation { duration: ThemeManager.transitionTime } }
+    }
+
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    signal clicked(string id)
+
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    required property Server server
+    required property int size
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property bool _stoppable: server.status === Server.RUNNING
+                                       || server.status === Server.STARTING
+                                       || server.status === Server.STOPPING
+    readonly property bool _startable: server.status === Server.DOWN
 }

@@ -13,5 +13,8 @@
         <file>qml/widgets/ServerCard.qml</file>
         <file>qml/primitives/ExpandableSection.qml</file>
         <file>qml/popups/SignEulaPopup.qml</file>
+        <file>qml/widgets/ServerIcon.qml</file>
+        <file>qml/widgets/ServerStatusPill.qml</file>
+        <file>qml/primitives/StyledText.qml</file>
     </qresource>
 </RCC>

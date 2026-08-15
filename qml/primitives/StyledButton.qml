@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledButton.qml
 // Author: Charles Bassani
-// Description: Custom styling for a qml button
+// Description: Styled button component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -21,12 +21,6 @@ Button
     //-----------------------------------------------------------------------
     id: root
     hoverEnabled: true
-    font: ThemeManager.font
-
-    icon.color: !root.enabled ? root.contentColorDisabled :
-                root.down ? root.contentColorClicked :
-                root.hovered ? root.contentColorHovered :
-                root.contentColor
     implicitHeight: ThemeManager.fieldHeightPx
 
     //-----------------------------------------------------------------------
@@ -53,32 +47,51 @@ Button
         Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
     }
 
-    contentItem : Text
+    contentItem: Item
     {
-        id: buttonText
-        visible: root.text.length !== 0
+        implicitWidth: buttonContent.implicitWidth
+        implicitHeight: buttonContent.implicitHeight
 
-        text: root.text
+        RowLayout
+        {
+            id: buttonContent
+            anchors.centerIn: parent
+            spacing: ThemeManager.contentSpacingPx
 
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+            Text
+            {
+                id: buttonText
 
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
-        font.pixelSize: 13
+                visible: root.text.length !== 0
 
-        color: !root.enabled ? root.contentColorDisabled :
-               root.down ? root.contentColorClicked :
-               root.hovered ? root.contentColorHovered :
-               root.contentColor
+                text: root.text
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
+                font.family: ThemeManager.font
+                font.weight: Font.DemiBold
+                font.pixelSize: 13
+
+                color: !root.enabled ? root.contentColorDisabled :
+                       root.down ? root.contentColorClicked :
+                       root.hovered ? root.contentColorHovered :
+                       root.contentColor
+
+                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            }
+
+            SvgIcon
+            {
+                id: icon
+                visible: root.iconSource !== ""
+                source: root.iconSource
+                color: !root.enabled ? root.contentColorDisabled :
+                       root.down ? root.contentColorClicked :
+                       root.hovered ? root.contentColorHovered :
+                       root.contentColor
+
+                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            }
+        }
     }
-
-    //-----------------------------------------------------------------------
-    // Behaviors
-    //-----------------------------------------------------------------------
-    Behavior on icon.color { ColorAnimation { duration: root.transitionTime } }
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -105,4 +118,6 @@ Button
     property color borderColorHovered: borderColor
     property color borderColorClicked: borderColor
     property color borderColorDisabled: borderColor
+
+    property string iconSource: ""
 }

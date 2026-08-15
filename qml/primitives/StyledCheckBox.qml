@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledCheckBox.qml
 // Author: Charles Bassani
-// Description: Custom styling for a normal QML checkbox
+// Description: Styled checkbox component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------

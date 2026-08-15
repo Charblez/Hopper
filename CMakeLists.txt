@@ -102,6 +102,7 @@ set(qml_sources
         qml/primitives/StyledCombo.qml
         qml/primitives/SvgIcon.qml
         qml/primitives/ExpandableSection.qml
+        qml/primitives/StyledText.qml
     #popups
         qml/popups/NewServerPopup.qml
         qml/popups/SignEulaPopup.qml
@@ -109,6 +110,8 @@ set(qml_sources
         qml/widgets/FlavorRadioButton.qml
         qml/widgets/VersionComboItem.qml
         qml/widgets/ServerCard.qml
+        qml/widgets/ServerIcon.qml
+        qml/widgets/ServerStatusPill.qml
 )
 
 set(resources
@@ -117,6 +120,8 @@ set(resources
         rsc/icons/search.svg
         rsc/icons/check.svg
         rsc/icons/downArrow.svg
+        rsc/icons/play.svg
+        rsc/icons/stop.svg
 )
 
 qt_add_executable(appHopper

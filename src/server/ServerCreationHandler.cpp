@@ -208,6 +208,8 @@ void ServerCreationHandler::mf_copyAndStructureServerIcon()
             {
                 qCWarning(SERVER) << "Couldn't save icons for" << m_serverName << ": continuing";
             }
+
+            mp_server->setHasIcon(true);
         }
         else
         {
@@ -458,16 +460,6 @@ void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::E
     }
     else if(m_goodExit)
     {
-        //Clear the world folder if user wants to change seed
-        QDir worldPath = m_serverDir.filePath("world");
-        if(worldPath.exists())
-        {
-            if(!worldPath.removeRecursively())
-            {
-                qCWarning(SERVER) << "Failed to cleanup world folder for" << m_serverName;
-            }
-        }
-
         //Go to next step
         mf_nextStep();
     }

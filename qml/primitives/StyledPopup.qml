@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledPopup.qml
 // Author: Charles Bassani
-// Description: Custom popup for blurs and modal input
+// Description: Styled popup component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ Popup
 
             NumberAnimation
             {
-                property: "currentBlur"
+                property: "_currentBlur"
                 from: 0.0
                 to: root.blurAmount
                 duration: root.transitionTime
@@ -79,7 +79,7 @@ Popup
 
             NumberAnimation
             {
-                property: "currentBlur"
+                property: "_currentBlur"
                 from: root.blurAmount
                 to: 0.0
                 duration: root.transitionTime
@@ -111,7 +111,7 @@ Popup
             source: blurTexture
             blurEnabled: true
             blurMax: 32
-            blur: root.currentBlur
+            blur: root._currentBlur
             autoPaddingEnabled: false
         }
 
@@ -134,6 +134,10 @@ Popup
     //-----------------------------------------------------------------------
     property Item blurSource: null
     property real blurAmount: 0.5
-    property real currentBlur: 0.0
     property int transitionTime: 200
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    property real _currentBlur: 0.0
 }

@@ -30,6 +30,7 @@ QStringList Server::javaArgs() const { return m_javaArgs; }
 QDir Server::serverDir() const { return m_serverDir; }
 Server::eServerStatus Server::status() const { return m_status; }
 bool Server::hasIcon() const { return m_hasIcon; }
+QUrl Server::iconPath() const { return m_hasIcon ? QUrl::fromLocalFile(m_serverDir.filePath("icon.png")) : QUrl(); }
 
 void Server::setName(const QString &arg_name)
 {

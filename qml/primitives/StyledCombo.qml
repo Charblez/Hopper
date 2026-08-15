@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: StyledCombo.qml
 // Author: Charles Bassani
-// Description: Custom styling for combo box
+// Description: Styled combo box component
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -23,7 +23,7 @@ ComboBox
     hoverEnabled: true
     leftPadding: ThemeManager.contentSpacingPx
     rightPadding: root.iconSize + ThemeManager.contentSpacingPx * 2 //leaves room for scrollbar
-    onActivated: activeValue = currentValue //stores item between model changes
+    onActivated: _activeValue = currentValue //stores item between model changes
     implicitHeight: ThemeManager.fieldHeightPx
 
     //-----------------------------------------------------------------------
@@ -233,10 +233,10 @@ ComboBox
             return
         }
 
-        const index = indexOfValue(activeValue)
+        const index = indexOfValue(_activeValue)
 
         currentIndex = index >= 0 ? index : 0
-        activeValue = currentValue
+        _activeValue = currentValue
     }
 
     //-----------------------------------------------------------------------
@@ -256,7 +256,6 @@ ComboBox
     property int scrollBarMinimumHeight: 32
     property int contentSpacing: 0
     property Component selectedDelegate
-    property var activeValue
 
     property color backgroundColor: ThemeManager.surface2
     property color backgroundColorHovered: backgroundColor
@@ -276,4 +275,10 @@ ComboBox
     property color scrollBarColor: ThemeManager.contrastDull
     property color scrollBarColorActive: scrollBarColor
     property color scrollBarColorHovered: scrollBarColor
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    property var _activeValue
+
 }

@@ -37,6 +37,7 @@ class Server : public QObject
     Q_PROPERTY(QDir serverDir READ serverDir NOTIFY serverDirChanged)
     Q_PROPERTY(eServerStatus status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool hasIcon READ hasIcon NOTIFY hasIconChanged)
+    Q_PROPERTY(QUrl iconPath READ iconPath NOTIFY hasIconChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -76,6 +77,7 @@ public:
     QDir serverDir() const;
     eServerStatus status() const;
     bool hasIcon() const;
+    QUrl iconPath() const;
 
     void setName(const QString& arg_name);
     void setCreatedAt(const QDateTime& arg_at);
@@ -121,4 +123,5 @@ signals:
     void serverDirChanged();
     void statusChanged();
     void hasIconChanged();
+    void iconChanged();
 };

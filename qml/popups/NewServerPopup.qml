@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -28,6 +29,15 @@ StyledPopup
     // Component Setup
     //-----------------------------------------------------------------------
     Component.onCompleted: vanillaRadioButton.click()
+
+    FileDialog
+    {
+        id: serverIconDialog
+
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Image files (*.png *.jpg *jpeg *.bmp)"]
+        onAccepted: _iconUrl = selectedFile
+    }
 
     ColumnLayout
     {
@@ -49,12 +59,50 @@ StyledPopup
         {
             spacing: ThemeManager.contentSpacingPx
 
-            Rectangle
+            ServerIcon
             {
-                radius: ThemeManager.innerRadiusPx
-                color: ThemeManager.surface2
                 Layout.preferredHeight: serverNameColumn.implicitHeight
-                Layout.preferredWidth: Layout.preferredHeight
+                Layout.preferredWidth: serverNameColumn.implicitHeight
+                font.pixelSize: 24
+
+                borderWidth: 2
+                blur: iconHoverHandler.hovered
+
+                HoverHandler
+                {
+                    id: iconHoverHandler
+                }
+
+                StyledButton
+                {
+                    implicitHeight: ThemeManager.fieldHeightPx
+                    implicitWidth: height
+
+                    backgroundColor: ThemeManager.bad
+                    backgroundColorHovered: ThemeManager.bad
+                    contentColor: ThemeManager.contrast
+                    contentColorHovered: ThemeManager.contrast
+ iconSource: "../../rsc/icons/cross.svg"
+
+                    anchors.centerIn: parent
+                    onClicked: root._iconUrl = ""
+
+                    enabled: opacity > 0
+                    opacity: (root._iconUrl !== "" && iconHoverHandler.hovered) ? 1.0 : 0.0
+
+
+                    Behavior on opacity
+                    {
+                        NumberAnimation
+                        {
+                            duration: ThemeManager.transitionTime
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+                }
+
+                serverName: serverNameTF.text
+                url: _iconUrl
             }
 
             ColumnLayout
@@ -90,6 +138,7 @@ StyledPopup
                     {
                         text: "Change Icon"
                         Layout.preferredWidth: 120
+                        onClicked: serverIconDialog.open()
                     }
 
                     HorizontalSpacer {}
@@ -380,6 +429,7 @@ StyledPopup
         javaXmsTF.text = AppConfigManager.defaultJavaXms
         javaXmxTF.text = AppConfigManager.defaultJavaXmx
         javaArgsTF.text = ""
+        _iconUrl = ""
     }
 
     function setFlavor(flavor)
@@ -399,7 +449,7 @@ StyledPopup
                                    _build,
                                    _loader,
                                    _installer,
-                                   _imageUrl,
+                                   _iconUrl,
                                    javaXmsTF.text,
                                    javaXmxTF.text,
                                    javaArgsTF.text.split(" "),
@@ -424,7 +474,7 @@ StyledPopup
                                              || javaRamContainer.xmxLess)
 
     readonly property bool _resettable: serverNameTF.text.length > 0
-                                       || _imageUrl !== ""
+                                       || _iconUrl !== ""
                                        || +javaXmsTF.text !== AppConfigManager.defaultJavaXms
                                        || +javaXmxTF.text !== AppConfigManager.defaultJavaXmx
                                        || javaArgsTF.text.length > 0
@@ -436,7 +486,7 @@ StyledPopup
     property bool _advancedSectionOpen: false
 
     //creation properties
-    property string _imageUrl: ""
+    property string _iconUrl: ""
     property int _flavor: FlavorInfo.VANILLA
     property int _build: -1
     property string _loader: ""
