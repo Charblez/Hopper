@@ -45,14 +45,14 @@ public:
     //-----------------------------------------------------------------------
     enum eServerStatus
     {
-        DOWN = 0,
+        STOPPED = 0,
         STARTING,
         RUNNING,
         STOPPING,
         CRASHED,
         BROKEN,
         GENERATING,
-        PENDING_ACTION,
+        PENDING_EULA,
         NONE
     };
     Q_ENUM(eServerStatus)
@@ -124,4 +124,5 @@ signals:
     void statusChanged();
     void hasIconChanged();
     void iconChanged();
+    void m_pendingActionChanged();
 };

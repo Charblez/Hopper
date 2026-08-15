@@ -49,6 +49,8 @@ set(sources
         src/server/ServerManager.cpp
         src/server/ServerListModel.h
         src/server/ServerListModel.cpp
+        src/server/ServerListFilterProxyModel.h
+        src/server/ServerListFilterProxyModel.cpp
     #version
         src/version/VersionInfo.h
         src/version/VersionManifestManager.h
@@ -106,12 +108,15 @@ set(qml_sources
     #popups
         qml/popups/NewServerPopup.qml
         qml/popups/SignEulaPopup.qml
+        qml/popups/HomePageSortPopup.qml
     #widgets
         qml/widgets/FlavorRadioButton.qml
         qml/widgets/VersionComboItem.qml
         qml/widgets/ServerCard.qml
         qml/widgets/ServerIcon.qml
         qml/widgets/ServerStatusPill.qml
+        qml/widgets/SortOptionsRadioButton.qml
+        qml/widgets/SideBar.qml
 )
 
 set(resources
@@ -122,6 +127,7 @@ set(resources
         rsc/icons/downArrow.svg
         rsc/icons/play.svg
         rsc/icons/stop.svg
+        rsc/icons/tune.svg
 )
 
 qt_add_executable(appHopper

@@ -36,7 +36,7 @@ ServerProcessHandler::~ServerProcessHandler()
 //---------------------------------------------------------------------------
 void ServerProcessHandler::start()
 {
-    if(m_server.status() == Server::DOWN)
+    if(m_server.status() == Server::STOPPED)
     {
         //Announcement + handling
         qCDebug(SERVER) << "Server starting:" << m_server.name();
@@ -112,7 +112,7 @@ void ServerProcessHandler::ms_onProcessFinished(int arg_returnCode, QProcess::Ex
     {
         //Announcement + handling
         qCDebug(SERVER) << "Server stopped:" << m_server.name();
-        m_server.setStatus(Server::DOWN);
+        m_server.setStatus(Server::STOPPED);
         emit serverStopped();
     }
 }

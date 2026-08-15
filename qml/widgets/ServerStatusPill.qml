@@ -64,14 +64,14 @@ Rectangle
     {
         switch(currentStatus)
         {
-            case Server.DOWN:           return { text: "Down",           color: ThemeManager.bad,     fill: ThemeManager.badFill };
+            case Server.STOPPED:        return { text: "Stopped",        color: ThemeManager.bad,     fill: ThemeManager.badFill };
             case Server.STARTING:       return { text: "Starting",       color: ThemeManager.warning, fill: ThemeManager.warningFill };
             case Server.RUNNING:        return { text: "Running",        color: ThemeManager.good,    fill: ThemeManager.goodFill };
             case Server.STOPPING:       return { text: "Stopping",       color: ThemeManager.warning, fill: ThemeManager.warningFill };
             case Server.CRASHED:        return { text: "Crashed",        color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
             case Server.BROKEN:         return { text: "Broken",         color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
             case Server.GENERATING:     return { text: "Generating",     color: ThemeManager.good,    fill: ThemeManager.goodFill };
-            case Server.PENDING_ACTION: return { text: "Pending Action", color: ThemeManager.warning, fill: ThemeManager.warningFill };
+            case Server.PENDING_EULA:   return { text: "Pending EULA", color: ThemeManager.warning, fill: ThemeManager.warningFill };
             default:                    return { text: "None",           color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
         }
     }

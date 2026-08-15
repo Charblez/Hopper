@@ -317,7 +317,7 @@ void ServerCreationHandler::mf_finishCreation()
     qCDebug(SERVER) << "Created server" << m_serverName;
 
     //Set status to down
-    mp_server->setStatus(Server::DOWN);
+    mp_server->setStatus(Server::STOPPED);
 
     //Clear flags
     m_cancelled = false;
@@ -439,7 +439,7 @@ void ServerCreationHandler::ms_onJarDownloaded()
 {
     mp_downloader->deleteLater();
     mp_downloader = nullptr;
-    mp_server->setStatus(Server::PENDING_ACTION);
+    mp_server->setStatus(Server::PENDING_EULA);
     mf_nextStep();
 }
 

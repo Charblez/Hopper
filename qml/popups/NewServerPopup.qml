@@ -30,6 +30,9 @@ StyledPopup
     //-----------------------------------------------------------------------
     Component.onCompleted: vanillaRadioButton.click()
 
+    //-------------------------------------------------------------------
+    // Server Icon Dialog
+    //-------------------------------------------------------------------
     FileDialog
     {
         id: serverIconDialog
@@ -39,13 +42,16 @@ StyledPopup
         onAccepted: _iconUrl = selectedFile
     }
 
+    //-------------------------------------------------------------------
+    // Main Content
+    //-------------------------------------------------------------------
     ColumnLayout
     {
         spacing: ThemeManager.contentSpacingPx
         anchors.fill: parent
 
         //-------------------------------------------------------------------
-        // Visual Information
+        // Popup Header
         //-------------------------------------------------------------------
         SectionHeader
         {
@@ -55,10 +61,16 @@ StyledPopup
             rightBarOn: false
         }
 
+        //-------------------------------------------------------------------
+        // Visual Information Container
+        //-------------------------------------------------------------------
         RowLayout
         {
             spacing: ThemeManager.contentSpacingPx
 
+            //-------------------------------------------------------------------
+            // Server Icon
+            //-------------------------------------------------------------------
             ServerIcon
             {
                 Layout.preferredHeight: serverNameColumn.implicitHeight
@@ -68,11 +80,17 @@ StyledPopup
                 borderWidth: 2
                 blur: iconHoverHandler.hovered
 
+                serverName: serverNameTF.text
+                url: _iconUrl
+
                 HoverHandler
                 {
                     id: iconHoverHandler
                 }
 
+                //-------------------------------------------------------------------
+                // Remove Icon Button
+                //-------------------------------------------------------------------
                 StyledButton
                 {
                     implicitHeight: ThemeManager.fieldHeightPx
@@ -82,14 +100,14 @@ StyledPopup
                     backgroundColorHovered: ThemeManager.bad
                     contentColor: ThemeManager.contrast
                     contentColorHovered: ThemeManager.contrast
- iconSource: "../../rsc/icons/cross.svg"
+                    iconSource: "../../rsc/icons/cross.svg"
 
                     anchors.centerIn: parent
-                    onClicked: root._iconUrl = ""
 
                     enabled: opacity > 0
                     opacity: (root._iconUrl !== "" && iconHoverHandler.hovered) ? 1.0 : 0.0
 
+                    onClicked: root._iconUrl = ""
 
                     Behavior on opacity
                     {
@@ -100,16 +118,19 @@ StyledPopup
                         }
                     }
                 }
-
-                serverName: serverNameTF.text
-                url: _iconUrl
             }
 
+            //-------------------------------------------------------------------
+            // Server Name Text + Server Name + Change Icon Button + Reset Button
+            //-------------------------------------------------------------------
             ColumnLayout
             {
                 id: serverNameColumn
                 spacing: ThemeManager.contentSpacingPx
 
+                //-------------------------------------------------------------------
+                // Server Name Text
+                //-------------------------------------------------------------------
                 Text
                 {
                     text: _nameValid ? "Server Name"
@@ -120,6 +141,9 @@ StyledPopup
                     font.weight: Font.DemiBold
                 }
 
+                //-------------------------------------------------------------------
+                // Server Name Text Field
+                //-------------------------------------------------------------------
                 StyledTextField
                 {
                     id: serverNameTF
@@ -132,6 +156,9 @@ StyledPopup
                     }
                 }
 
+                //-------------------------------------------------------------------
+                // Change Icon Button + Reset Button
+                //-------------------------------------------------------------------
                 RowLayout
                 {
                     StyledButton
@@ -155,10 +182,13 @@ StyledPopup
         }
 
         //-------------------------------------------------------------------
-        // Flavor Information
+        // Flavor Information Header
         //-------------------------------------------------------------------
         SectionHeader { text: "Flavor" }
 
+        //-------------------------------------------------------------------
+        // Flavor Radio Buttons
+        //-------------------------------------------------------------------
         RowLayout
         {
             Layout.fillWidth: true
@@ -180,15 +210,21 @@ StyledPopup
         }
 
         //-------------------------------------------------------------------
-        // Version Information
+        // Version Information Header
         //-------------------------------------------------------------------
         SectionHeader { text: "Version" }
 
+        //-------------------------------------------------------------------
+        // Snapshots CheckBox + Version Combo
+        //-------------------------------------------------------------------
         RowLayout
         {
             Layout.fillWidth: true
             spacing: ThemeManager.contentSpacingPx
 
+            //-------------------------------------------------------------------
+            // Snapshots CheckBox
+            //-------------------------------------------------------------------
             StyledCheckBox
             {
                 onClicked: versionListFilterProxyModel.showSnapshots = checked
@@ -202,12 +238,18 @@ StyledPopup
                 color: ThemeManager.contrast
             }
 
+            //-------------------------------------------------------------------
+            // Version List Filter Model
+            //-------------------------------------------------------------------
             VersionListFilterProxyModel
             {
                 id: versionListFilterProxyModel
                 sourceModel: VersionManifestManager.versionListModel
             }
 
+            //-------------------------------------------------------------------
+            // Version Combo
+            //-------------------------------------------------------------------
             StyledCombo
             {
                 id: versionCombo
@@ -262,7 +304,7 @@ StyledPopup
         {
             id: advancedSection
             Layout.fillWidth: true
-            open: false
+            open: _advancedSectionOpen
 
             contentItem: ColumnLayout
             {
@@ -271,6 +313,9 @@ StyledPopup
 
                 SectionHeader { text: "Java" }
 
+                //-------------------------------------------------------------------
+                // JVM Args
+                //-------------------------------------------------------------------
                 Text
                 {
                     text: "Custom JVM Args"
@@ -291,6 +336,9 @@ StyledPopup
                     }
                 }
 
+                //-------------------------------------------------------------------
+                // Min & Max RAM
+                //-------------------------------------------------------------------
                 RowLayout
                 {
                     id: javaRamContainer
@@ -367,10 +415,13 @@ StyledPopup
         }
 
         //-------------------------------------------------------------------
-        // Create Cancel Import
+        // Create Button + Cancel Button + Advanced Toggle
         //-------------------------------------------------------------------
         RowLayout
         {
+            //-------------------------------------------------------------------
+            // Cancel Button
+            //-------------------------------------------------------------------
             StyledButton
             {
                 text: "Cancel"
@@ -384,16 +435,19 @@ StyledPopup
 
                 onClicked:
                 {
-                    root.reset()
                     root.close()
                 }
             }
 
             HorizontalSpacer {}
 
+            //-------------------------------------------------------------------
+            // Advanced CheckBox
+            //-------------------------------------------------------------------
             StyledCheckBox
             {
-                onClicked: advancedSection.open = checked
+                onClicked: _advancedSectionOpen = checked
+                checked: _advancedSectionOpen
             }
 
             Text
@@ -404,6 +458,9 @@ StyledPopup
                 color: ThemeManager.contrast
             }
 
+            //-------------------------------------------------------------------
+            // Create Button
+            //-------------------------------------------------------------------
             StyledButton
             {
                 text: "Create"
@@ -425,6 +482,7 @@ StyledPopup
     function reset()
     {
         setFlavor(FlavorInfo.VANILLA)
+        _advancedSectionOpen = false
         serverNameTF.text = ""
         javaXmsTF.text = AppConfigManager.defaultJavaXms
         javaXmxTF.text = AppConfigManager.defaultJavaXmx
@@ -457,12 +515,7 @@ StyledPopup
     }
 
     //-----------------------------------------------------------------------
-    // Aliases
-    //-----------------------------------------------------------------------
-
-
-    //-----------------------------------------------------------------------
-    // Properties
+    // Internal Properties
     //-----------------------------------------------------------------------
 
     //Validations
@@ -490,5 +543,5 @@ StyledPopup
     property int _flavor: FlavorInfo.VANILLA
     property int _build: -1
     property string _loader: ""
-    property string _installer: ""
+    property string _installer: "" 
 }

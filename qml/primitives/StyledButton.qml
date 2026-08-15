@@ -87,6 +87,7 @@ Button
                        root.down ? root.contentColorClicked :
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
+                size: root.iconSize
 
                 Behavior on color { ColorAnimation { duration: root.transitionTime } }
             }
@@ -120,4 +121,5 @@ Button
     property color borderColorDisabled: borderColor
 
     property string iconSource: ""
+    property int iconSize: 12
 }

@@ -52,7 +52,8 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     //Check to make sure all values are present
     QStringList requiredKeys = {
         "active_theme", "default_java_xms", "default_java_xmx", "default_java_binary",
-        "default_java_args", "servers_dir"
+        "default_java_args", "servers_dir", "home_page_card_size", "home_page_sort_dir",
+        "home_page_sort_mode"
     };
 
     for(const QString &key : requiredKeys)
@@ -83,6 +84,9 @@ bool JsonAppConfigHandler::loadAppConfig(AppConfig &arg_config, QString* argp_ms
     arg_config.defaultJavaXmx = obj.value("default_java_xmx").toInt();
     arg_config.defaultJavaBinary = obj.value("default_java_binary").toString();
     arg_config.serversDir = obj.value("servers_dir").toString();
+    arg_config.homePageCardSize = obj.value("home_page_card_size").toInt();
+    arg_config.homePageSortDir = obj.value("home_page_sort_dir").toInt();
+    arg_config.homePageSortMode = obj.value("home_page_sort_mode").toInt();
 
     qCDebug(FS) << "Loaded app_config.json";
     return true;
@@ -111,6 +115,9 @@ bool JsonAppConfigHandler::saveAppConfig(const AppConfig &arg_config, QString* a
     obj.insert("default_java_binary", arg_config.defaultJavaBinary);
     obj.insert("default_java_args", QJsonArray::fromStringList(arg_config.defaultJavaArgs));
     obj.insert("servers_dir", arg_config.serversDir.absolutePath());
+    obj.insert("home_page_card_size", arg_config.homePageCardSize);
+    obj.insert("home_page_sort_dir", arg_config.homePageSortDir);
+    obj.insert("home_page_sort_mode", arg_config.homePageSortMode);
 
     doc.setObject(obj);
 

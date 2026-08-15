@@ -16,5 +16,8 @@
         <file>qml/widgets/ServerIcon.qml</file>
         <file>qml/widgets/ServerStatusPill.qml</file>
         <file>qml/primitives/StyledText.qml</file>
+        <file>qml/popups/HomePageSortPopup.qml</file>
+        <file>qml/widgets/SortOptionsRadioButton.qml</file>
+        <file>qml/widgets/SideBar.qml</file>
     </qresource>
 </RCC>

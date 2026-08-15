@@ -24,31 +24,24 @@ AppConfigManager &AppConfigManager::instance()
 //---------------------------------------------------------------------------
 bool AppConfigManager::saveChanges()
 {
-    if(!m_unsavedChanges)
+    QString errorMsg;
+    if(!JsonAppConfigHandler::saveAppConfig(m_scratchPadConfig, &errorMsg))
     {
-        return true;
+        emit appConfigSaveFailed(errorMsg);
+        qCWarning(CORE) << "Couldn't save changes to app_config.json. Error:" << errorMsg;
+        return false;
     }
     else
     {
-        QString errorMsg;
-        if(!JsonAppConfigHandler::saveAppConfig(m_scratchPadConfig, &errorMsg))
-        {
-            emit appConfigSaveFailed(errorMsg);
-            qCWarning(CORE) << "Couldn't save changes to app_config.json. Error:" << errorMsg;
-            return false;
-        }
-        else
-        {
-            m_activeConfig = m_scratchPadConfig;
-            m_unsavedChanges = false;
+        m_activeConfig = m_scratchPadConfig;
+        m_unsavedChanges = false;
 
-            emit appConfigChanged();
-            emit appConfigSaved();
-            emit unsavedChangesChanged();
+        emit appConfigChanged();
+        emit appConfigSaved();
+        emit unsavedChangesChanged();
 
-            qCDebug(CORE) << "Saved changes to app_config.json";
-            return true;
-        }
+        qCDebug(CORE) << "Saved changes to app_config.json";
+        return true;
     }
 }
 
@@ -81,7 +74,10 @@ void AppConfigManager::init()
             .defaultJavaXmx = 2048,
             .defaultJavaBinary = "",
             .defaultJavaArgs = {},
-            .serversDir = QCoreApplication::applicationDirPath() + "/servers"
+            .serversDir = QCoreApplication::applicationDirPath() + "/servers",
+            .homePageCardSize = 1,
+            .homePageSortDir = 0,
+            .homePageSortMode = 0
         };
 
         if(!JsonAppConfigHandler::saveAppConfig(defaultConfig, &errorMsg))
@@ -107,6 +103,9 @@ int AppConfigManager::defaultJavaXmx() const { return m_scratchPadConfig.default
 QString AppConfigManager::defaultJavaBinary() const { return m_scratchPadConfig.defaultJavaBinary; }
 QStringList AppConfigManager::defaultJavaArgs() const { return m_scratchPadConfig.defaultJavaArgs; }
 QDir AppConfigManager::serversDir() const { return m_scratchPadConfig.serversDir; }
+int AppConfigManager::homePageCardSize() const { return m_scratchPadConfig.homePageCardSize; }
+int AppConfigManager::homePageSortDir() const { return m_scratchPadConfig.homePageSortDir; }
+int AppConfigManager::homePageSortMode() const { return m_scratchPadConfig.homePageSortMode; }
 bool AppConfigManager::unsavedChanges() const { return m_unsavedChanges; };
 
 void AppConfigManager::setActiveTheme(const QString& arg_theme)
@@ -190,6 +189,33 @@ void AppConfigManager::setServersDir(const QDir &arg_dir)
     {
         m_unsavedChanges = true;
         emit unsavedChangesChanged();
+    }
+}
+
+void AppConfigManager::setHomePageCardSize(const int arg_size)
+{
+    if(m_scratchPadConfig.homePageCardSize != arg_size)
+    {
+        m_scratchPadConfig.homePageCardSize = arg_size;
+        emit homePageCardSizeChanged();
+    }
+}
+
+void AppConfigManager::setHomePageSortDir(const int arg_dir)
+{
+    if(m_scratchPadConfig.homePageSortDir != arg_dir)
+    {
+        m_scratchPadConfig.homePageSortDir = arg_dir;
+        emit homePageSortDirChanged();
+    }
+}
+
+void AppConfigManager::setHomePageSortMode(const int arg_mode)
+{
+    if(m_scratchPadConfig.homePageSortMode != arg_mode)
+    {
+        m_scratchPadConfig.homePageSortMode = arg_mode;
+        emit homePageSortModeChanged();
     }
 }
 

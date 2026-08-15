@@ -21,4 +21,7 @@ struct AppConfig
     QString defaultJavaBinary;
     QStringList defaultJavaArgs;
     QDir serversDir;
+    int homePageCardSize;
+    int homePageSortDir;
+    int homePageSortMode;
 };

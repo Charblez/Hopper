@@ -42,7 +42,7 @@ QList<Server*> *ServerFetcher::fetchServers()
         if(p_server)
         {
             p_server->setHasIcon(report.hasIcon);
-            p_server->setStatus(report.valid ? Server::DOWN : Server::BROKEN);
+            p_server->setStatus(report.valid ? Server::STOPPED : Server::BROKEN);
             mp_servers->append(p_server);
             qCDebug(SERVER) << "Fetched server:" << p_server->name() << '\n'
                             << "Server Jar" << report.serverJarPresent <<'\n'

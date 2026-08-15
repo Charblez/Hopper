@@ -21,7 +21,7 @@ Item
     //-----------------------------------------------------------------------
     enum CardSizes
     {
-        SMALL,
+        SMALL = 0,
         MEDIUM,
         LARGE
     }
@@ -61,16 +61,22 @@ Item
         cursorShape: Qt.PointingHandCursor
     }
 
+    //-------------------------------------------------------------------
+    // Content
+    //-------------------------------------------------------------------
     ColumnLayout
     {
         anchors.fill: parent
         spacing: 0
 
+        //-------------------------------------------------------------------
+        // Icon
+        //-------------------------------------------------------------------
         ServerIcon
         {
             id: icon
-            width: root.width
-            height: root.width
+            implicitWidth: root.implicitWidth
+            implicitHeight: root.implicitWidth
             url: server.iconPath
             topLeftRadius: ThemeManager.innerRadiusPx
             topRightRadius: ThemeManager.innerRadiusPx
@@ -81,6 +87,9 @@ Item
             blur: (hoverHandler.hovered && _startable) || _stoppable
             zoom: (hoverHandler.hovered && _startable) || _stoppable
 
+            //-------------------------------------------------------------------
+            // Start/Stop Button
+            //-------------------------------------------------------------------
             StyledButton
             {
                 anchors.centerIn: parent
@@ -89,6 +98,7 @@ Item
                 backgroundColorClicked: backgroundColor
 
                 iconSource: _startable ? "../../rsc/icons/play.svg" : "../../rsc/icons/stop.svg"
+                iconSize: 24
 
                 width: ThemeManager.fieldHeightPx * 1.5
                 height: width
@@ -113,6 +123,9 @@ Item
             }
         }
 
+        //-------------------------------------------------------------------
+        // Server Info Content Background
+        //-------------------------------------------------------------------
         Rectangle
         {
             Layout.fillHeight: true
@@ -123,12 +136,18 @@ Item
             border.color: ThemeManager.surface3
             border.width: ThemeManager.borderWidthPx
 
+            //-------------------------------------------------------------------
+            // Server Info Content
+            //-------------------------------------------------------------------
             ColumnLayout
             {
                 spacing: ThemeManager.contentSpacingPx
                 anchors.fill: parent
                 anchors.margins: ThemeManager.contentSpacingPx * 2
 
+                //-------------------------------------------------------------------
+                // Server Name
+                //-------------------------------------------------------------------
                 StyledText
                 {
                     font.pixelSize: 18
@@ -139,11 +158,17 @@ Item
                     elide: Text.ElideRight
                 }
 
+                //-------------------------------------------------------------------
+                // Server Version/Flavor + Status
+                //-------------------------------------------------------------------
                 RowLayout
                 {
                     Layout.fillWidth: true
                     spacing: ThemeManager.contentSpacingPx
 
+                    //-------------------------------------------------------------------
+                    // Version/Flavor Text
+                    //-------------------------------------------------------------------
                     StyledText
                     {
                         text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
@@ -156,6 +181,9 @@ Item
 
                     HorizontalSpacer {}
 
+                    //-------------------------------------------------------------------
+                    // Status
+                    //-------------------------------------------------------------------
                     ServerStatusPill
                     {
                         Layout.alignment: Qt.AlignRight
@@ -166,6 +194,9 @@ Item
         }
     }
 
+    //-------------------------------------------------------------------
+    // Outline Overlay
+    //-------------------------------------------------------------------
     Rectangle
     {
         anchors.fill: parent
@@ -194,5 +225,5 @@ Item
     readonly property bool _stoppable: server.status === Server.RUNNING
                                        || server.status === Server.STARTING
                                        || server.status === Server.STOPPING
-    readonly property bool _startable: server.status === Server.DOWN
+    readonly property bool _startable: server.status === Server.STOPPED
 }

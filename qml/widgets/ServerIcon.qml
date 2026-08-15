@@ -25,6 +25,10 @@ Item
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+
+    //-------------------------------------------------------------------
+    // Server Initials Background
+    //-------------------------------------------------------------------
     Rectangle
     {
         visible: root.url === "" || root.url === null
@@ -40,6 +44,9 @@ Item
         border.color: ThemeManager.surface3
         color: ThemeManager.surface2
 
+        //-------------------------------------------------------------------
+        // Server Initials
+        //-------------------------------------------------------------------
         Text
         {
             id: nameText
@@ -63,6 +70,9 @@ Item
         }
     }
 
+    //-------------------------------------------------------------------
+    // Server Icon Renderer
+    //-------------------------------------------------------------------
     Item
     {
         id: imageSource
@@ -71,6 +81,9 @@ Item
         layer.enabled: true
         visible: false
 
+        //-------------------------------------------------------------------
+        // Server Icon
+        //-------------------------------------------------------------------
         Image
         {
             id: image
@@ -90,6 +103,9 @@ Item
         }
     }
 
+    //-------------------------------------------------------------------
+    // Server Icon Effect Renderer
+    //-------------------------------------------------------------------
     MultiEffect
     {
         source: imageSource
@@ -107,6 +123,9 @@ Item
         autoPaddingEnabled: false
     }
 
+    //-------------------------------------------------------------------
+    // Server Icon Rendering Mask
+    //-------------------------------------------------------------------
     Rectangle
     {
         id: mask
@@ -160,6 +179,7 @@ Item
     property real zoomAmount: 1.2
     property bool blur: false
     property real blurAmount: 0.5
+    property bool dim: false
 
     property string url: ""
     property string serverName: ""

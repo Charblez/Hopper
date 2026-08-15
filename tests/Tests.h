@@ -73,7 +73,7 @@ void test_runServer()
         //Create handler around first server
         Server* p_server = (*p_servers)[0];
         qDebug() << p_server->status();
-        if(p_server->status() != Server::DOWN) return;
+        if(p_server->status() != Server::STOPPED) return;
 
         ServerProcessHandler* p_handler = new ServerProcessHandler(*p_server);
 

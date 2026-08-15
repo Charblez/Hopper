@@ -27,6 +27,7 @@
 #include "src/version/VersionListFilterProxyModel.h"
 
 #include "../server/ServerManager.h"
+#include "../server/ServerListFilterProxyModel.h"
 
 #include "tests/Tests.h"
 
@@ -54,6 +55,7 @@ void registerQmlTypes()
 
     //Proxy Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
+    qmlRegisterType<ServerListFilterProxyModel>("Hopper", 1, 0, "ServerListFilterProxyModel");
     qmlRegisterType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo");
 }
 

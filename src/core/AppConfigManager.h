@@ -25,7 +25,11 @@ class AppConfigManager : public QObject
     Q_PROPERTY(QString defaultJavaBinary READ defaultJavaBinary WRITE setDefaultJavaBinary NOTIFY appConfigChanged)
     Q_PROPERTY(QStringList defaultJavaArgs READ defaultJavaArgs WRITE setDefaultJavaArgs NOTIFY appConfigChanged)
     Q_PROPERTY(QDir serversDir READ serversDir WRITE setServersDir NOTIFY appConfigChanged)
+    Q_PROPERTY(int homePageCardSize READ homePageCardSize WRITE setHomePageCardSize NOTIFY homePageCardSizeChanged)
+    Q_PROPERTY(int homePageSortMode READ homePageSortMode WRITE setHomePageSortMode NOTIFY homePageSortModeChanged)
+    Q_PROPERTY(int homePageSortDir READ homePageSortDir WRITE setHomePageSortDir NOTIFY homePageSortDirChanged)
     Q_PROPERTY(bool unsavedChanged READ unsavedChanges NOTIFY unsavedChangesChanged)
+
 
 public:
     //-----------------------------------------------------------------------
@@ -57,6 +61,9 @@ public:
     QString defaultJavaBinary() const;
     QStringList defaultJavaArgs() const;
     QDir serversDir() const;
+    int homePageCardSize() const;
+    int homePageSortDir() const;
+    int homePageSortMode() const;
     bool unsavedChanges() const;
 
     void setActiveTheme(const QString& arg_theme);
@@ -65,6 +72,9 @@ public:
     void setDefaultJavaBinary(const QString& arg_binary);
     void setDefaultJavaArgs(const QStringList& arg_args);
     void setServersDir(const QDir& arg_dir);
+    void setHomePageCardSize(const int arg_size);
+    void setHomePageSortDir(const int arg_dir);
+    void setHomePageSortMode(const int arg_mode);
 
 private:
     //---------------------------------------------------------------------------
@@ -87,4 +97,7 @@ signals:
     void appConfigChanged();
     void appConfigSaved();
     void appConfigSaveFailed(const QString& arg_reason);
+    void homePageCardSizeChanged();
+    void homePageSortDirChanged();
+    void homePageSortModeChanged();
 };

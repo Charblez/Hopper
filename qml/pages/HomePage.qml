@@ -21,6 +21,9 @@ Item
     //-----------------------------------------------------------------------
     id: root
 
+    //-----------------------------------------------------------------------
+    // Connections
+    //-----------------------------------------------------------------------
     Connections
     {
         target: ServerManager
@@ -34,17 +37,25 @@ Item
     NewServerPopup
     {
         id: newServerPopup
-        anchors.centerIn: parent
-        blurSource: root
     }
 
     SignEulaPopup
     {
         id: signEulaPopup
-        anchors.centerIn: parent
-        blurSource: root
     }
 
+    HomePageSortPopup
+    {
+        id: homePageSortPopup
+    }
+
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+
+    //-------------------------------------------------------------------
+    // Background
+    //-------------------------------------------------------------------
     Rectangle
     {
         anchors.fill: parent
@@ -53,12 +64,18 @@ Item
 
     ActiveFocusCatcher {}
 
+    //-------------------------------------------------------------------
+    // Main Content
+    //-------------------------------------------------------------------
     ColumnLayout
     {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 8
 
+        //-------------------------------------------------------------------
+        // Home Text + New Server Button
+        //-------------------------------------------------------------------
         RowLayout
         {
             Layout.fillWidth: true
@@ -70,7 +87,6 @@ Item
                 font.family: ThemeManager.font
                 font.weight: Font.DemiBold
                 font.pixelSize: 26
-
                 Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             }
 
@@ -79,10 +95,8 @@ Item
             StyledButton
             {
                 enabled: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
-
                 text: "New Server"
                 Layout.alignment: Qt.AlignRight | Qt.AlignTop
-
                 Layout.preferredWidth: 120
                 radius: ThemeManager.outerRadiusPx
 
@@ -90,6 +104,9 @@ Item
             }
         }
 
+        //-------------------------------------------------------------------
+        // Tip Text
+        //-------------------------------------------------------------------
         Text
         {
             text: "Manage your local Minecraft servers"
@@ -99,30 +116,86 @@ Item
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
         }
 
+        //-------------------------------------------------------------------
+        // Server Display Background
+        //-------------------------------------------------------------------
         Rectangle
         {
+            id: serverDisplay
             Layout.fillHeight: true
             Layout.fillWidth: true
             color: ThemeManager.surface1
             radius: ThemeManager.outerRadiusPx
 
+            //-------------------------------------------------------------------
+            // No Servers Text
+            //-------------------------------------------------------------------
+            StyledText
+            {
+                text: "No Servers Found"
+                visible: ServerManager.totalServers === 0
+                anchors.centerIn: serverDisplay
+                color: ThemeManager.contrastDull
+                font.pixelSize: 20
+            }
+
+            //-------------------------------------------------------------------
+            // Server Content
+            //-------------------------------------------------------------------
             ColumnLayout
             {
                 anchors.fill: parent
-                anchors.margins: ThemeManager.contentSpacingPx * 2
+                anchors.margins: ThemeManager.contentSpacingPx
                 spacing: ThemeManager.contentSpacingPx
+
+                //-------------------------------------------------------------------
+                // Searchbar + Sort/Filter Button + Server Count
+                //-------------------------------------------------------------------
                 RowLayout
                 {
                     Layout.fillWidth: true
                     spacing: ThemeManager.contentSpacingPx
+
+                    //-------------------------------------------------------------------
+                    // Searchbar
+                    //-------------------------------------------------------------------
                     StyledTextField
                     {
+                        id: searchBarTF
                         iconSourceEmpty: "../../rsc/icons/search.svg"
                         Layout.fillWidth: true
 
                         placeholderText: "Search Servers"
                     }
 
+                    //-------------------------------------------------------------------
+                    // Sort/Filter Button
+                    //-------------------------------------------------------------------
+                    StyledButton
+                    {
+                        backgroundColor: ThemeManager.surface2
+                        backgroundColorHovered: backgroundColor
+                        backgroundColorClicked: backgroundColor
+
+                        borderWidth: ThemeManager.borderWidthPx
+                        borderColor: homePageSortPopup.visible ? ThemeManager.primary0 : ThemeManager.surface3
+                        borderColorHovered: ThemeManager.primary0
+                        borderColorClicked: borderColorHovered
+                        implicitWidth: height
+
+                        contentColor: homePageSortPopup.visible ? ThemeManager.contrast : ThemeManager.contrastDull
+                        contentColorHovered: ThemeManager.contrast
+                        contentColorClicked: contentColorHovered
+
+                        iconSource: "../../rsc/icons/tune.svg"
+                        iconSize: 20
+
+                        onClicked: homePageSortPopup.visible ? homePageSortPopup.close() : homePageSortPopup.open()
+                    }
+
+                    //-------------------------------------------------------------------
+                    // Server Count
+                    //-------------------------------------------------------------------
                     Text
                     {
                         text: ServerManager.totalServers + (ServerManager.totalServers === 1 ? " server" : " servers")
@@ -132,6 +205,9 @@ Item
                     }
                 }
 
+                //-------------------------------------------------------------------
+                // Separator
+                //-------------------------------------------------------------------
                 Rectangle
                 {
                     Layout.fillWidth: true
@@ -139,70 +215,114 @@ Item
                     color: ThemeManager.surface2
                 }
 
-                ScrollView
+                //-------------------------------------------------------------------
+                // Server Card View
+                //-------------------------------------------------------------------
+                GridView
                 {
-                    id: serverCardScrollView
+                    id: serverGridView
 
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    clip: true
-
-                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-
-                    TapHandler
+                    readonly property int columns: Math.floor((parent.width + ThemeManager.contentSpacingPx) / cellWidth)
+                    readonly property int cardWidth:
                     {
-                        onTapped: serverCardScrollView.forceActiveFocus()
+                        switch(AppConfigManager.homePageCardSize)
+                        {
+                            case ServerCard.CardSizes.SMALL: return 175
+                            case ServerCard.CardSizes.MEDIUM: return 250
+                            case ServerCard.CardSizes.LARGE: return 325
+                            default: return 250
+                        }
                     }
 
-                    GridLayout
+                    clip: true
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: columns * cellWidth
+                    Layout.fillHeight: true
+
+                    cellWidth: cardWidth + ThemeManager.contentSpacingPx
+                    cellHeight: cardWidth + ThemeManager.contentSpacingPx + 100
+
+                    model: serverFilterModel
+                    delegate: ServerCard
                     {
-                        id: serverCardLayout
+                        required property Server modelData
 
-                        readonly property int cardWidth:
+                        server: modelData
+                        size: AppConfigManager.homePageCardSize
+                        opacity: 0.0
+
+                        SequentialAnimation on opacity
                         {
-                            switch(serverCardRepeater.serverCardSize)
+                            running: true
+                            PauseAnimation { duration: ThemeManager.transitionTime }
+                            NumberAnimation
                             {
-                                case ServerCard.CardSizes.SMALL: return 175
-                                case ServerCard.CardSizes.MEDIUM: return 250
-                                case ServerCard.CardSizes.LARGE: return 325
-                                default: return 250
+                                to: 1.0
+                                duration: ThemeManager.transitionTime
+                                easing.type: Easing.OutCubic
                             }
                         }
 
-                        x: Math.max(0, (serverCardScrollView.availableWidth - width) / 2)
-                        rowSpacing: ThemeManager.contentSpacingPx
-                        columnSpacing: ThemeManager.contentSpacingPx
-
-                        columns: Math.max(1, Math.floor(
-                                              (serverCardScrollView.availableWidth + serverCardLayout.columnSpacing) /
-                                              (cardWidth + serverCardLayout.columnSpacing)))
-                        width: columns * cardWidth + (columns - 1) * columnSpacing
-
-                        Repeater
+                        onClicked: (id) =>
                         {
-                            id: serverCardRepeater
-                            property int serverCardSize: ServerCard.CardSizes.MEDIUM
-
-                            model: ServerManager.serverListModel
-
-                            delegate: ServerCard
+                            if(modelData.status === Server.PENDING_EULA)
                             {
-                                required property Server modelData
-                                server: modelData
-                                size: serverCardRepeater.serverCardSize
+                               signEulaPopup.setId(id)
                             }
                         }
+                    }
 
-                        Repeater
+                    Behavior on Layout.preferredWidth
+                    {
+                        NumberAnimation
                         {
-                            model: serverCardRepeater.count < serverCardLayout.columns ? serverCardLayout.columns - serverCardRepeater.count : 0
-
-                            delegate: Item
-                            {
-                                width: serverCardLayout.cardWidth
-                            }
+                            duration: ThemeManager.transitionTime
+                            easing.type: Easing.OutCubic
                         }
+                    }
+
+                    //-------------------------------------------------------------------
+                    // Card Transitions
+                    //-------------------------------------------------------------------
+                    remove: Transition
+                    {
+                        NumberAnimation
+                        {
+                            property: "opacity"
+                            to: 0.0
+                            duration: ThemeManager.transitionTime
+                            easing.type: Easing.InCubic
+                        }
+                    }
+
+                    displaced: Transition
+                    {
+                        NumberAnimation
+                        {
+                            properties: "x,y"
+                            duration: ThemeManager.transitionTime
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    //-------------------------------------------------------------------
+                    // Server Filter model
+                    //-------------------------------------------------------------------
+                    ServerListFilterProxyModel
+                    {
+                        id: serverFilterModel
+                        sourceModel: ServerManager.serverListModel
+                        filterText: searchBarTF.text
+                        sortMode: AppConfigManager.homePageSortMode
+                        sortDirection: AppConfigManager.homePageSortDir
+                    }
+
+                    //-------------------------------------------------------------------
+                    // Focus Grabber
+                    //-------------------------------------------------------------------
+                    TapHandler
+                    {
+                        onTapped: serverGridView.forceActiveFocus()
                     }
                 }
             }

@@ -20,12 +20,12 @@ Popup
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    anchors.centerIn: parent
+    anchors.centerIn: Overlay.overlay
     dim: true
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    // height: contentItem ? contentItem.implicitHeight + topPadding + bottomPadding : 0
+    parent: Overlay.overlay
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -93,12 +93,17 @@ Popup
         id: overlayItem
         anchors.fill: parent
 
+        property Item blurSource: ApplicationWindow.window ? ApplicationWindow.window.mainContent: null
+
         ShaderEffectSource
         {
             id: blurTexture
             anchors.fill: parent
-            sourceItem: root.blurSource
-            sourceRect: root.blurSource ? Qt.rect(0, 0, root.blurSource.width, root.blurSource.height)
+            sourceItem: overlayItem.blurSource
+            sourceRect: overlayItem.blurSource ? Qt.rect(0,
+                                                         0,
+                                                         overlayItem.blurSource.width,
+                                                         overlayItem.blurSource.height)
                                         : Qt.rect(0, 0, 0, 0)
             live: true
             visible: false
@@ -113,6 +118,7 @@ Popup
             blurMax: 32
             blur: root._currentBlur
             autoPaddingEnabled: false
+            brightness: -0.05
         }
 
         Behavior on opacity
@@ -132,8 +138,7 @@ Popup
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property Item blurSource: null
-    property real blurAmount: 0.5
+    property real blurAmount: 1.0
     property int transitionTime: 200
 
     //-----------------------------------------------------------------------

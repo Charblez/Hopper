@@ -28,9 +28,26 @@ ApplicationWindow
     visible: true
     title: qsTr("Hopper Server Manager")
 
-    StackView
+    property alias mainContent: mainContent
+
+    Item
     {
+        id: mainContent
         anchors.fill: parent
-        initialItem: "../pages/HomePage.qml"
+
+        RowLayout
+        {
+            anchors.fill: parent
+            spacing: 0
+
+            SideBar {}
+
+            StackView
+            {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                initialItem: "../pages/HomePage.qml"
+            }
+        }
     }
 }
