@@ -35,19 +35,28 @@ ApplicationWindow
         id: mainContent
         anchors.fill: parent
 
-        RowLayout
+        StackView
         {
-            anchors.fill: parent
-            spacing: 0
-
-            SideBar {}
-
-            StackView
-            {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                initialItem: "../pages/HomePage.qml"
-            }
+            id: stackView
+            anchors.top: parent.top
+            anchors.left: sideBar.right
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            initialItem: "../pages/HomePage.qml"
         }
+
+        SideBar
+        {
+            id: sideBar
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            stackView: stackView
+        }
+
+
+
     }
 }

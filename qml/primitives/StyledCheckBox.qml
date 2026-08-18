@@ -34,19 +34,19 @@ CheckBox
         radius: ThemeManager.innerRadiusPx
 
         color: !root.enabled ? root.backgroundColorDisabled :
-               root.checked ? root.backgroundColorChecked :
                root.hovered ? root.backgroundColorHovered :
+               root.checked ? root.backgroundColorChecked :
                root.backgroundColor
 
         border.color: !root.enabled ? root.borderColorDisabled :
-                      root.checked ? root.borderColorChecked :
                       root.hovered ? root.borderColorHovered :
+                      root.checked ? root.borderColorChecked :
                       root.borderColor
 
         border.width: ThemeManager.borderWidthPx
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
     }
 
     indicator: SvgIcon
@@ -54,10 +54,11 @@ CheckBox
         id: icon
         anchors.centerIn: parent
         color: !root.enabled ? root.iconColorDisabled
-               : root.checked ? root.iconColorChecked
                : root.hovered ? root.iconColorHovered
+               : root.checked ? root.iconColorChecked
                : root.iconColor
         source: "../../rsc/icons/check.svg"
+        rotation: 0
     }
 
     //-----------------------------------------------------------------------
@@ -67,6 +68,7 @@ CheckBox
     property alias radius: checkboxBackground.radius
     property alias iconSize: icon.size
     property alias iconSource: icon.source
+    property alias iconRotation: icon.rotation
 
     //-----------------------------------------------------------------------
     // Properties
@@ -75,7 +77,7 @@ CheckBox
 
     property color backgroundColor: ThemeManager.surface2
     property color backgroundColorHovered: backgroundColor
-    property color backgroundColorChecked: ThemeManager.primary0
+    property color backgroundColorChecked: ThemeManager.primaryFill
     property color backgroundColorDisabled: backgroundColor
 
     property color iconColor: ThemeManager.contrastDull
@@ -86,5 +88,5 @@ CheckBox
     property color borderColor: ThemeManager.surface3
     property color borderColorHovered: ThemeManager.primary0
     property color borderColorChecked: ThemeManager.primary0
-    property color borderColorDisabled: borderColor
+    property color borderColorDisabled: backgroundColor
 }

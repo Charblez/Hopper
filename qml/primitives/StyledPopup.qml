@@ -44,23 +44,8 @@ Popup
     {
         ParallelAnimation
         {
-            NumberAnimation
-            {
-                property: "opacity"
-                from: 0.0
-                to: 1.0
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation
-            {
-                property: "_currentBlur"
-                from: 0.0
-                to: root.blurAmount
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
+            StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 }
+            NumberAnimation { property: "_currentBlur"; from: 0.0; to: root.blurAmount }
         }
     }
 
@@ -68,23 +53,8 @@ Popup
     {
         ParallelAnimation
         {
-            NumberAnimation
-            {
-                property: "opacity"
-                from: 1.0
-                to: 0.0
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation
-            {
-                property: "_currentBlur"
-                from: root.blurAmount
-                to: 0.0
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
+            StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 }
+            NumberAnimation { property: "_currentBlur"; from: root.blurAmount; to: 0.0 }
         }
     }
 
@@ -121,19 +91,12 @@ Popup
             brightness: -0.05
         }
 
-        Behavior on opacity
-        {
-            NumberAnimation
-            {
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
-        }
+        Behavior on opacity { StyledNumberAnimation {} }
     }
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
-    Behavior on height { NumberAnimation { duration: ThemeManager.transitionTime } }
+    Behavior on height { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Properties

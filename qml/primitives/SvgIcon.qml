@@ -44,13 +44,15 @@ Item
         colorization: 1.0
         colorizationColor: root.color
 
-        Behavior on colorizationColor { ColorAnimation { duration: root.transitionTime } }
+        Behavior on colorizationColor { StyledColorAnimation {} }
     }
+
+    Behavior on rotation { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property int size: 16
+    property int size: 18
     property url source
     property color color: ThemeManager.contrast
     property int transitionTime: ThemeManager.transitionTime

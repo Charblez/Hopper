@@ -69,7 +69,7 @@ Rectangle
             onAccepted: root.accepted()
             onEditingFinished: root.editingFinished()
 
-            Behavior on color { ColorAnimation { duration: root.transitionTime } }
+            Behavior on color { StyledColorAnimation {} }
         }
 
         Button
@@ -107,8 +107,8 @@ Rectangle
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
-    Behavior on color { ColorAnimation { duration: root.transitionTime } }
-    Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+    Behavior on color { StyledColorAnimation {} }
+    Behavior on border.color { StyledColorAnimation {} }
 
     //-----------------------------------------------------------------------
     // Signals
@@ -141,7 +141,7 @@ Rectangle
     property color borderColor: ThemeManager.surface3
     property color borderColorHovered: ThemeManager.primary0
     property color borderColorEditing: ThemeManager.primary0
-    property color borderColorDisabled: ThemeManager.surface3
+    property color borderColorDisabled: backgroundColor
 
     property color textColor: ThemeManager.contrast
     property color textColorHovered: textColor

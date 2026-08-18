@@ -40,14 +40,7 @@ Item
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
-    Behavior on implicitHeight
-    {
-        NumberAnimation
-        {
-            duration: root.transitionTime
-            easing.type: Easing.InOutQuad
-        }
-    }
+    Behavior on implicitHeight { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Aliases

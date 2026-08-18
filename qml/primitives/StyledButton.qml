@@ -22,6 +22,7 @@ Button
     id: root
     hoverEnabled: true
     implicitHeight: ThemeManager.fieldHeightPx
+    Layout.preferredWidth: 120
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -41,10 +42,10 @@ Button
                       root.hovered ? root.borderColorHovered :
                       root.borderColor
 
-        border.width: 0
+        border.width: ThemeManager.borderWidthPx
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
     }
 
     contentItem: Item
@@ -75,7 +76,7 @@ Button
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
 
-                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+                Behavior on color { StyledColorAnimation {} }
             }
 
             SvgIcon
@@ -88,8 +89,6 @@ Button
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
                 size: root.iconSize
-
-                Behavior on color { ColorAnimation { duration: root.transitionTime } }
             }
         }
     }
@@ -104,21 +103,22 @@ Button
     // Properties
     //-----------------------------------------------------------------------
     property int transitionTime: ThemeManager.transitionTime
+    property bool secondary: false
 
-    property color backgroundColor: ThemeManager.primary0
-    property color backgroundColorHovered: ThemeManager.primary1
+    property color backgroundColor: secondary ? ThemeManager.surface2 : ThemeManager.primary0
+    property color backgroundColorHovered: secondary ? ThemeManager.surface2 : ThemeManager.primary1
     property color backgroundColorClicked: backgroundColor
     property color backgroundColorDisabled: ThemeManager.surface2
 
     property color contentColor: ThemeManager.contrast
-    property color contentColorHovered: contentColor
-    property color contentColorClicked: contentColor
-    property color contentColorDisabled: contentColor
+    property color contentColorHovered: ThemeManager.contrast
+    property color contentColorClicked: ThemeManager.contrast
+    property color contentColorDisabled: ThemeManager.contrastDull
 
-    property color borderColor: ThemeManager.surface1
-    property color borderColorHovered: borderColor
+    property color borderColor: secondary ? ThemeManager.surface3 : backgroundColor
+    property color borderColorHovered: ThemeManager.primary0
     property color borderColorClicked: borderColor
-    property color borderColorDisabled: borderColor
+    property color borderColorDisabled: backgroundColorDisabled
 
     property string iconSource: ""
     property int iconSize: 12

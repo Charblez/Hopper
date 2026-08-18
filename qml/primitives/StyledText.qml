@@ -22,11 +22,12 @@ Text
     id: root
     font.family: ThemeManager.font
     font.weight: Font.DemiBold
+    color: ThemeManager.contrast
 
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
-    Behavior on color { ColorAnimation { duration: root.transitionTime } }
+    Behavior on color { StyledColorAnimation {} }
 
     //-----------------------------------------------------------------------
     // Properties

@@ -71,7 +71,7 @@ Item
     {
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 8
+        spacing: ThemeManager.contentSpacingPx
 
         //-------------------------------------------------------------------
         // Home Text + New Server Button
@@ -80,12 +80,9 @@ Item
         {
             Layout.fillWidth: true
 
-            Text
+            StyledText
             {
                 text: "Home"
-                color: ThemeManager.contrast
-                font.family: ThemeManager.font
-                font.weight: Font.DemiBold
                 font.pixelSize: 26
                 Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             }
@@ -107,12 +104,10 @@ Item
         //-------------------------------------------------------------------
         // Tip Text
         //-------------------------------------------------------------------
-        Text
+        StyledText
         {
             text: "Manage your local Minecraft servers"
             color: ThemeManager.contrastDull
-            font.family: ThemeManager.font
-            font.pixelSize: 12
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
         }
 
@@ -126,6 +121,8 @@ Item
             Layout.fillWidth: true
             color: ThemeManager.surface1
             radius: ThemeManager.outerRadiusPx
+            border.width: ThemeManager.borderWidthPx
+            border.color: ThemeManager.surface2
 
             //-------------------------------------------------------------------
             // No Servers Text
@@ -165,7 +162,7 @@ Item
                         iconSourceEmpty: "../../rsc/icons/search.svg"
                         Layout.fillWidth: true
 
-                        placeholderText: "Search Servers"
+                        placeholderText: "Search servers"
                     }
 
                     //-------------------------------------------------------------------
@@ -173,19 +170,9 @@ Item
                     //-------------------------------------------------------------------
                     StyledButton
                     {
-                        backgroundColor: ThemeManager.surface2
-                        backgroundColorHovered: backgroundColor
-                        backgroundColorClicked: backgroundColor
+                        Layout.preferredWidth: height
 
-                        borderWidth: ThemeManager.borderWidthPx
-                        borderColor: homePageSortPopup.visible ? ThemeManager.primary0 : ThemeManager.surface3
-                        borderColorHovered: ThemeManager.primary0
-                        borderColorClicked: borderColorHovered
-                        implicitWidth: height
-
-                        contentColor: homePageSortPopup.visible ? ThemeManager.contrast : ThemeManager.contrastDull
-                        contentColorHovered: ThemeManager.contrast
-                        contentColorClicked: contentColorHovered
+                        secondary: true
 
                         iconSource: "../../rsc/icons/tune.svg"
                         iconSize: 20
@@ -255,12 +242,7 @@ Item
                         {
                             running: true
                             PauseAnimation { duration: ThemeManager.transitionTime }
-                            NumberAnimation
-                            {
-                                to: 1.0
-                                duration: ThemeManager.transitionTime
-                                easing.type: Easing.OutCubic
-                            }
+                            StyledNumberAnimation { to: 1.0 }
                         }
 
                         onClicked: (id) =>
@@ -272,38 +254,13 @@ Item
                         }
                     }
 
-                    Behavior on Layout.preferredWidth
-                    {
-                        NumberAnimation
-                        {
-                            duration: ThemeManager.transitionTime
-                            easing.type: Easing.OutCubic
-                        }
-                    }
+                    Behavior on Layout.preferredWidth { StyledNumberAnimation {} }
 
                     //-------------------------------------------------------------------
                     // Card Transitions
                     //-------------------------------------------------------------------
-                    remove: Transition
-                    {
-                        NumberAnimation
-                        {
-                            property: "opacity"
-                            to: 0.0
-                            duration: ThemeManager.transitionTime
-                            easing.type: Easing.InCubic
-                        }
-                    }
-
-                    displaced: Transition
-                    {
-                        NumberAnimation
-                        {
-                            properties: "x,y"
-                            duration: ThemeManager.transitionTime
-                            easing.type: Easing.OutCubic
-                        }
-                    }
+                    remove: Transition { StyledNumberAnimation { property: "opacity"; to: 0.0 } }
+                    displaced: Transition { StyledNumberAnimation { properties: "x,y" } }
 
                     //-------------------------------------------------------------------
                     // Server Filter model

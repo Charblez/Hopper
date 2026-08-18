@@ -65,7 +65,7 @@ Item
                     if(names.length > 1 && names[1].length > 0) ret += names[1][0]
                     return ret.toUpperCase()
                 }
-                else return ""
+                else return "H"
             }
         }
     }

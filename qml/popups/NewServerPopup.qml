@@ -164,7 +164,7 @@ StyledPopup
                     StyledButton
                     {
                         text: "Change Icon"
-                        Layout.preferredWidth: 120
+                        secondary: true
                         onClicked: serverIconDialog.open()
                     }
 
@@ -174,7 +174,7 @@ StyledPopup
                     {
                         text: "Reset"
                         enabled: root._resettable
-                        Layout.preferredWidth: 120
+                        secondary: true
                         onClicked: reset()
                     }
                 }
@@ -425,18 +425,10 @@ StyledPopup
             StyledButton
             {
                 text: "Cancel"
-                Layout.preferredHeight: ThemeManager.fieldHeightPx
                 Layout.preferredWidth: 120
-                radius: ThemeManager.innerRadiusPx
+                secondary: true
 
-                backgroundColor: ThemeManager.primary0
-                backgroundColorHovered: ThemeManager.primary1
-                contentColor: ThemeManager.contrast
-
-                onClicked:
-                {
-                    root.close()
-                }
+                onClicked: root.close()
             }
 
             HorizontalSpacer {}
@@ -511,7 +503,7 @@ StyledPopup
                                    javaXmsTF.text,
                                    javaXmxTF.text,
                                    javaArgsTF.text.split(" "),
-                                   "java")
+                                   "java") //to fix later when adding java detection
     }
 
     //-----------------------------------------------------------------------

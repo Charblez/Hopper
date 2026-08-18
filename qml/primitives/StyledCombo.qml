@@ -22,8 +22,8 @@ ComboBox
     id: root
     hoverEnabled: true
     leftPadding: ThemeManager.contentSpacingPx
-    rightPadding: root.iconSize + ThemeManager.contentSpacingPx * 2 //leaves room for scrollbar
-    onActivated: _activeValue = currentValue //stores item between model changes
+    rightPadding: root.iconSize + ThemeManager.contentSpacingPx * 2
+    onActivated: _activeValue = currentValue
     implicitHeight: ThemeManager.fieldHeightPx
 
     //-----------------------------------------------------------------------
@@ -83,8 +83,8 @@ ComboBox
         border.width: root.borderWidth
         radius: root.radius
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
     }
 
     popup: Popup
@@ -104,8 +104,8 @@ ComboBox
             border.width: ThemeManager.borderWidthPx
             radius: root.radius
 
-            Behavior on color { ColorAnimation { duration: root.transitionTime } }
-            Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+            Behavior on color { StyledColorAnimation {} }
+            Behavior on border.color { StyledColorAnimation {} }
         }
 
         contentItem: Item
@@ -168,41 +168,14 @@ ComboBox
                                : scrollBar.hovered ? root.scrollBarColorHovered
                                : root.scrollBarColor
 
-                        Behavior on color
-                        {
-                            ColorAnimation
-                            {
-                                duration: root.transitionTime
-                            }
-                        }
+                        Behavior on color { StyledColorAnimation {} }
                     }
                 }
             }
         }
 
-        enter: Transition
-        {
-            NumberAnimation
-            {
-                property: "opacity"
-                from: 0.0
-                to: 1.0
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        exit: Transition
-        {
-            NumberAnimation
-            {
-                property: "opacity"
-                from: 1.0
-                to: 0.0
-                duration: root.transitionTime
-                easing.type: Easing.OutCubic
-            }
-        }
+        enter: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
+        exit: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
     }
 
     indicator: SvgIcon
@@ -270,7 +243,7 @@ ComboBox
     property color borderColor: ThemeManager.surface3
     property color borderColorHovered: ThemeManager.primary0
     property color borderColorOpen: ThemeManager.primary0
-    property color borderColorDisabled: borderColor
+    property color borderColorDisabled: backgroundColor
 
     property color scrollBarColor: ThemeManager.contrastDull
     property color scrollBarColorActive: scrollBarColor

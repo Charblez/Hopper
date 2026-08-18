@@ -19,15 +19,6 @@ StyledRadioButton
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
-    backgroundColor: ThemeManager.surface2
-
-    borderColor: ThemeManager.surface3
-    borderColorHovered: ThemeManager.primary0
-    borderColorSelected: ThemeManager.primary0
-
-    contentColor: ThemeManager.contrastDull
-    contentColorSelected: ThemeManager.contrast
-
     borderWidth: 2
     radius: ThemeManager.innerRadiusPx
     implicitHeight: ThemeManager.innerRadiusPx * 2

@@ -19,5 +19,11 @@
         <file>qml/popups/HomePageSortPopup.qml</file>
         <file>qml/widgets/SortOptionsRadioButton.qml</file>
         <file>qml/widgets/SideBar.qml</file>
+        <file>qml/widgets/SideBarRadioButton.qml</file>
+        <file>qml/pages/SettingsPage.qml</file>
+        <file>qml/primitives/StyledColorAnimation.qml</file>
+        <file>qml/primitives/StyledNumberAnimation.qml</file>
+        <file>qml/primitives/StyledRowLayout.qml</file>
+        <file>qml/primitives/StyledColumnLayout.qml</file>
     </qresource>
 </RCC>

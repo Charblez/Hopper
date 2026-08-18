@@ -89,6 +89,7 @@ set(sources
 set(qml_sources
     #pages
         qml/pages/HomePage.qml
+        qml/pages/SettingsPage.qml
     #core
         qml/core/Main.qml
     #primitives
@@ -105,6 +106,10 @@ set(qml_sources
         qml/primitives/SvgIcon.qml
         qml/primitives/ExpandableSection.qml
         qml/primitives/StyledText.qml
+        qml/primitives/StyledColorAnimation.qml
+        qml/primitives/StyledNumberAnimation.qml
+        qml/primitives/StyledRowLayout.qml
+        qml/primitives/StyledColumnLayout.qml
     #popups
         qml/popups/NewServerPopup.qml
         qml/popups/SignEulaPopup.qml
@@ -117,6 +122,7 @@ set(qml_sources
         qml/widgets/ServerStatusPill.qml
         qml/widgets/SortOptionsRadioButton.qml
         qml/widgets/SideBar.qml
+        qml/widgets/SideBarRadioButton.qml
 )
 
 set(resources
@@ -128,6 +134,9 @@ set(resources
         rsc/icons/play.svg
         rsc/icons/stop.svg
         rsc/icons/tune.svg
+        rsc/icons/home.svg
+        rsc/icons/settings.svg
+        rsc/icons/chevron.svg
 )
 
 qt_add_executable(appHopper

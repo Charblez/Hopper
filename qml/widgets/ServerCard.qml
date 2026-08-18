@@ -96,11 +96,12 @@ Item
                 backgroundColor: _startable ? ThemeManager.good : ThemeManager.bad
                 backgroundColorHovered: backgroundColor
                 backgroundColorClicked: backgroundColor
+                borderWidth: 0
 
                 iconSource: _startable ? "../../rsc/icons/play.svg" : "../../rsc/icons/stop.svg"
                 iconSize: 24
 
-                width: ThemeManager.fieldHeightPx * 1.5
+                width: ThemeManager.fieldHeightPx * 1.75
                 height: width
 
                 enabled: opacity > 0

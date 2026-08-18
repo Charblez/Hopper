@@ -40,10 +40,10 @@ RadioButton
                       root.hovered ? root.borderColorHovered :
                       root.borderColor
 
-        border.width: 0
+        border.width: ThemeManager.borderWidthPx
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
     }
 
     contentItem : Item
@@ -74,7 +74,7 @@ RadioButton
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
 
-                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+                Behavior on color { StyledColorAnimation {} }
             }
 
             SvgIcon
@@ -87,7 +87,7 @@ RadioButton
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
 
-                Behavior on color { ColorAnimation { duration: root.transitionTime } }
+                Behavior on color { StyledColorAnimation {} }
             }
         }
     }
@@ -103,19 +103,19 @@ RadioButton
     //-----------------------------------------------------------------------
     property int transitionTime: 100
 
-    property color backgroundColor: ThemeManager.primary0
+    property color backgroundColor: ThemeManager.surface2
     property color backgroundColorHovered: backgroundColor
-    property color backgroundColorSelected: backgroundColor
+    property color backgroundColorSelected: ThemeManager.primaryFill
     property color backgroundColorDisabled: backgroundColor
 
-    property color contentColor: ThemeManager.contrast
-    property color contentColorHovered: contentColor
-    property color contentColorSelected: contentColor
+    property color contentColor: ThemeManager.contrastDull
+    property color contentColorHovered: ThemeManager.contrast
+    property color contentColorSelected: ThemeManager.contrast
     property color contentColorDisabled: contentColor
 
-    property color borderColor: ThemeManager.surface1
-    property color borderColorHovered: borderColor
-    property color borderColorSelected: borderColor
+    property color borderColor: ThemeManager.surface3
+    property color borderColorHovered: ThemeManager.primary0
+    property color borderColorSelected: ThemeManager.primary0
     property color borderColorDisabled: borderColor
 
     property string iconSource: ""

@@ -28,7 +28,7 @@ class AppConfigManager : public QObject
     Q_PROPERTY(int homePageCardSize READ homePageCardSize WRITE setHomePageCardSize NOTIFY homePageCardSizeChanged)
     Q_PROPERTY(int homePageSortMode READ homePageSortMode WRITE setHomePageSortMode NOTIFY homePageSortModeChanged)
     Q_PROPERTY(int homePageSortDir READ homePageSortDir WRITE setHomePageSortDir NOTIFY homePageSortDirChanged)
-    Q_PROPERTY(bool unsavedChanged READ unsavedChanges NOTIFY unsavedChangesChanged)
+    Q_PROPERTY(bool unsavedChanges READ unsavedChanges NOTIFY unsavedChangesChanged)
 
 
 public:
