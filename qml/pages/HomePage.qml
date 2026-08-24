@@ -67,11 +67,10 @@ Item
     //-------------------------------------------------------------------
     // Main Content
     //-------------------------------------------------------------------
-    ColumnLayout
+    StyledColumnLayout
     {
         anchors.fill: parent
         anchors.margins: 12
-        spacing: ThemeManager.contentSpacingPx
 
         //-------------------------------------------------------------------
         // Home Text + New Server Button
@@ -94,7 +93,6 @@ Item
                 enabled: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
                 text: "New Server"
                 Layout.alignment: Qt.AlignRight | Qt.AlignTop
-                Layout.preferredWidth: 120
                 radius: ThemeManager.outerRadiusPx
 
                 onClicked: newServerPopup.open()
@@ -210,16 +208,7 @@ Item
                     id: serverGridView
 
                     readonly property int columns: Math.floor((parent.width + ThemeManager.contentSpacingPx) / cellWidth)
-                    readonly property int cardWidth:
-                    {
-                        switch(AppConfigManager.homePageCardSize)
-                        {
-                            case ServerCard.CardSizes.SMALL: return 175
-                            case ServerCard.CardSizes.MEDIUM: return 250
-                            case ServerCard.CardSizes.LARGE: return 325
-                            default: return 250
-                        }
-                    }
+                    readonly property int cardWidth: _homePageSettings.cardSize
 
                     clip: true
                     Layout.alignment: Qt.AlignHCenter
@@ -235,8 +224,8 @@ Item
                         required property Server modelData
 
                         server: modelData
-                        size: AppConfigManager.homePageCardSize
-                        opacity: 0.0
+                        size: _homePageSettings.cardSize
+                        opacity: 0
 
                         SequentialAnimation on opacity
                         {
@@ -249,8 +238,11 @@ Item
                         {
                             if(modelData.status === Server.PENDING_EULA)
                             {
-                               signEulaPopup.setId(id)
+                                signEulaPopup.setId(id)
+                                return
                             }
+
+                            ApplicationWindow.window.sideBar.openServerDashboard(modelData)
                         }
                     }
 
@@ -259,19 +251,21 @@ Item
                     //-------------------------------------------------------------------
                     // Card Transitions
                     //-------------------------------------------------------------------
-                    remove: Transition { StyledNumberAnimation { property: "opacity"; to: 0.0 } }
-                    displaced: Transition { StyledNumberAnimation { properties: "x,y" } }
+                    remove: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
+                    addDisplaced: Transition { StyledNumberAnimation { properties: "x,y" } }
+                    removeDisplaced: Transition { StyledNumberAnimation { properties: "x,y" } }
+                    move: Transition { StyledNumberAnimation { properties: "x,y" } }
+                    moveDisplaced: Transition { StyledNumberAnimation { properties: "x,y" } }
 
                     //-------------------------------------------------------------------
                     // Server Filter model
                     //-------------------------------------------------------------------
-                    ServerListFilterProxyModel
+                    ServerListProxyModel
                     {
                         id: serverFilterModel
                         sourceModel: ServerManager.serverListModel
                         filterText: searchBarTF.text
-                        sortMode: AppConfigManager.homePageSortMode
-                        sortDirection: AppConfigManager.homePageSortDir
+                        hideUnfavorited: false
                     }
 
                     //-------------------------------------------------------------------
@@ -285,4 +279,9 @@ Item
             }
         }
     }
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property HomePageSettings _homePageSettings: SettingsManager.homePageSettings
 }

@@ -34,13 +34,13 @@ CheckBox
         radius: ThemeManager.innerRadiusPx
 
         color: !root.enabled ? root.backgroundColorDisabled :
-               root.hovered ? root.backgroundColorHovered :
                root.checked ? root.backgroundColorChecked :
+               root.hovered ? root.backgroundColorHovered :
                root.backgroundColor
 
         border.color: !root.enabled ? root.borderColorDisabled :
-                      root.hovered ? root.borderColorHovered :
                       root.checked ? root.borderColorChecked :
+                      root.hovered ? root.borderColorHovered :
                       root.borderColor
 
         border.width: ThemeManager.borderWidthPx
@@ -54,8 +54,8 @@ CheckBox
         id: icon
         anchors.centerIn: parent
         color: !root.enabled ? root.iconColorDisabled
-               : root.hovered ? root.iconColorHovered
                : root.checked ? root.iconColorChecked
+               : root.hovered ? root.iconColorHovered
                : root.iconColor
         source: "../../rsc/icons/check.svg"
         rotation: 0

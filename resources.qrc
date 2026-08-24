@@ -25,5 +25,7 @@
         <file>qml/primitives/StyledNumberAnimation.qml</file>
         <file>qml/primitives/StyledRowLayout.qml</file>
         <file>qml/primitives/StyledColumnLayout.qml</file>
+        <file>qml/pages/ServerDashboardPage.qml</file>
+        <file>qml/widgets/SideBarServerButton.qml</file>
     </qresource>
 </RCC>

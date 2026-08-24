@@ -5,6 +5,7 @@
 - Structs with `Q_GADGET` for lists of data that change wholistically
 - QObjects for data that has its own identity
 - Make an `Item` in `Main.qml` and alias it to `mainContent` to allow rendereds to grab all the content. Access via `ApplicationWindow.window.mainContent`
+- Use a `Loader` to null protect items
 ## AbstractListModel
 
 Setup:

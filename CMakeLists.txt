@@ -15,16 +15,20 @@ set(sources
         src/core/_Formatting_h.txt
         src/core/_Formatting_cpp.txt
         src/core/_Formatting_qml.txt
-        src/core/AppConfig.h
-        src/core/AppConfigManager.h
-        src/core/AppConfigManager.cpp
+        src/core/AppSettings.h
+        src/core/SettingsManager.h
+        src/core/SettingsManager.cpp
         src/core/FileSystemStager.h
         src/core/FileSystemStager.cpp
-        src/core/JsonAppConfigHandler.h
-        src/core/JsonAppConfigHandler.cpp
+        src/core/JsonSettingsHandler.h
+        src/core/JsonSettingsHandler.cpp
         src/core/Logging.h
         src/core/Logging.cpp
         src/core/main.cpp
+        src/core/DefaultsSettings.h
+        src/core/HomePageSettings.h
+        src/core/NetworkSettings.h
+        src/core/JsonUtils.h
     #theme
         src/theme/JsonThemeHandler.h
         src/theme/JsonThemeHandler.cpp
@@ -49,8 +53,8 @@ set(sources
         src/server/ServerManager.cpp
         src/server/ServerListModel.h
         src/server/ServerListModel.cpp
-        src/server/ServerListFilterProxyModel.h
-        src/server/ServerListFilterProxyModel.cpp
+        src/server/ServerListProxyModel.h
+        src/server/ServerListProxyModel.cpp
     #version
         src/version/VersionInfo.h
         src/version/VersionManifestManager.h
@@ -90,6 +94,7 @@ set(qml_sources
     #pages
         qml/pages/HomePage.qml
         qml/pages/SettingsPage.qml
+        qml/pages/ServerDashboardPage.qml
     #core
         qml/core/Main.qml
     #primitives
@@ -122,7 +127,8 @@ set(qml_sources
         qml/widgets/ServerStatusPill.qml
         qml/widgets/SortOptionsRadioButton.qml
         qml/widgets/SideBar.qml
-        qml/widgets/SideBarRadioButton.qml
+        qml/widgets/PageSelectorRadioButton.qml
+        qml/widgets/SideBarServerButton.qml
 )
 
 set(resources
@@ -137,6 +143,7 @@ set(resources
         rsc/icons/home.svg
         rsc/icons/settings.svg
         rsc/icons/chevron.svg
+        rsc/icons/star.svg
 )
 
 qt_add_executable(appHopper
@@ -150,7 +157,6 @@ qt_add_qml_module(appHopper
         ${qml_sources}
     RESOURCES
         ${resources}
-
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.

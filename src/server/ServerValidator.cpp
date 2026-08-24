@@ -8,7 +8,7 @@
 #include <QDir>
 #include <QTextStream>
 
-#include "src/core/AppConfigManager.h"
+#include "src/core/SettingsManager.h"
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -17,7 +17,7 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
 {
     ServerValidationReport ret;
 
-    QDir serverDir = QDir(AppConfigManager::instance().serversDir()).filePath(arg_cleanedServerName);
+    QDir serverDir = QDir(SettingsManager::instance().appSettings()->serversDir()).filePath(arg_cleanedServerName);
 
     if(!serverDir.exists())
     {

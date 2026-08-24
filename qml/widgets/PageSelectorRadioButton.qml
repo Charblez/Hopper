@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: SideBarRadioButton.qml
+// Filename: PageSelectorRadioButton.qml
 // Author: Charles Bassani
-// Description: Radio button for sidebar
+// Description: Radio button for page selectors
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -23,6 +23,8 @@ RadioButton
     hoverEnabled: true
     implicitHeight: ThemeManager.fieldHeightPx
     Layout.fillWidth: true
+    contentItem : null
+    indicator: null
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -43,66 +45,59 @@ RadioButton
 
         border.width: ThemeManager.borderWidthPx
 
-        Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        Behavior on border.color { ColorAnimation { duration: root.transitionTime } }
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
     }
 
-    contentItem : Item
+    SvgIcon
     {
-        SvgIcon
-        {
-            id: icon
-            x: root.collapsed ? (parent.width - width) / 2 : ThemeManager.contentSpacingPx * 2
-            anchors.verticalCenter: parent.verticalCenter
+        id: icon
+        anchors.left: parent.left
+        anchors.leftMargin: root.collapsed ? (parent.width - width) / 2
+                            : root.checked ? ThemeManager.contentSpacingPx + indicatorBar.x
+                            : ThemeManager.contentSpacingPx
+        anchors.verticalCenter: parent.verticalCenter
 
-            visible: root.iconSource !== ""
-            source: root.iconSource
-            color: !root.enabled ? root.contentColorDisabled :
-                   root.checked ? root.contentColorSelected :
-                   root.hovered ? root.contentColorHovered :
-                   root.contentColor
+        visible: root.iconSource !== ""
+        source: root.iconSource
+        color: !root.enabled ? root.contentColorDisabled :
+               root.checked ? root.contentColorSelected :
+               root.hovered ? root.contentColorHovered :
+               root.contentColor
 
-            Behavior on x
-            {
-                NumberAnimation
-                {
-                    duration: ThemeManager.transitionTime
-                    easing.type: Easing.InOutQuad
-                }
-            }
-
-            Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        }
-
-        Text
-        {
-            id: buttonText
-
-            anchors.left: icon.right
-            anchors.leftMargin: ThemeManager.contentSpacingPx * 2
-            anchors.verticalCenter: parent.verticalCenter
-
-            visible: root.text.length !== 0 && opacity > 0
-
-            text: root.text
-
-            font.family: ThemeManager.font
-            font.weight: Font.DemiBold
-            font.pixelSize: 13
-
-            color: !root.enabled ? root.contentColorDisabled :
-                   root.checked ? root.contentColorSelected :
-                   root.hovered ? root.contentColorHovered :
-                   root.contentColor
-
-            opacity : root.collapsed ? 0 : 1
-
-            Behavior on opacity { NumberAnimation { duration: root.transitionTime } }
-            Behavior on color { ColorAnimation { duration: root.transitionTime } }
-        }
+        Behavior on anchors.leftMargin { StyledNumberAnimation {} }
+        Behavior on color { ColorAnimation { duration: root.transitionTime } }
     }
 
-    indicator: Rectangle
+    Text
+    {
+        anchors.left: icon.right
+        anchors.leftMargin: ThemeManager.contentSpacingPx
+        anchors.right: parent.right
+        anchors.rightMargin: ThemeManager.contentSpacingPx
+        anchors.verticalCenter: parent.verticalCenter
+
+        visible: root.text.length !== 0 && opacity > 0
+
+        text: root.text
+
+        font.family: ThemeManager.font
+        font.weight: Font.DemiBold
+        font.pixelSize: 13
+
+        color: !root.enabled ? root.contentColorDisabled :
+               root.checked ? root.contentColorSelected :
+               root.hovered ? root.contentColorHovered :
+               root.contentColor
+
+        opacity : root.collapsed ? 0 : 1
+        elide: Text.ElideRight
+
+        Behavior on opacity { StyledNumberAnimation {} }
+        Behavior on color { StyledColorAnimation {} }
+    }
+
+    Rectangle
     {
         id: indicatorBar
 
@@ -117,8 +112,7 @@ RadioButton
         radius: 2
         color: ThemeManager.primary0
 
-        visible: root.checked
-        opacity: root.checked ? 1.0 : 0.0
+        opacity: root.checked && !root.collapsed ? 1.0 : 0.0
 
         Behavior on opacity { NumberAnimation { duration: root.transitionTime } }
     }
@@ -147,7 +141,7 @@ RadioButton
 
     property color borderColor: ThemeManager.surface1
     property color borderColorHovered: ThemeManager.surface3
-    property color borderColorSelected: ThemeManager.surface3
+    property color borderColorSelected: collapsed ? ThemeManager.primary0 : ThemeManager.surface3
     property color borderColorDisabled: borderColor
 
     property string iconSource: ""

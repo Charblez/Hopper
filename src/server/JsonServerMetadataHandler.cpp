@@ -14,7 +14,8 @@
 
 #include "../flavor/FlavorInfo.h"
 #include "../version/VersionInfo.h"
-#include "../core/AppConfigManager.h"
+#include "../core/SettingsManager.h"
+#include "../core/JsonUtils.h"
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -38,11 +39,10 @@ bool JsonServerMetadataHandler::saveMetadata(const Server &arg_server)
     metadataObj.insert("java_args", QJsonArray::fromStringList(arg_server.javaArgs()));
     metadataObj.insert("java_xms", arg_server.javaXms());
     metadataObj.insert("java_xmx", arg_server.javaXmx());
+    metadataObj.insert("favorited", arg_server.favorited());
     metadataDoc.setObject(metadataObj);
 
     QFile metadataFile(arg_server.serverDir().filePath("metadata.json"));
-
-    qDebug() << metadataFile.filesystemFileName();
 
     if(!metadataFile.open(QIODevice::WriteOnly))
     {
@@ -63,7 +63,7 @@ bool JsonServerMetadataHandler::saveMetadata(const Server &arg_server)
 
 Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServerName)
 {
-    QDir serverDir = AppConfigManager::instance().serversDir().filePath(arg_cleanedServerName);
+    QDir serverDir = QDir(SettingsManager::instance().appSettings()->serversDir()).filePath(arg_cleanedServerName);
     QFile metadataFile(serverDir.filePath("metadata.json"));
 
     if(!metadataFile.open(QIODevice::ReadOnly))
@@ -92,7 +92,7 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
     QStringList keys = {
         "server_name", "version", "release_type", "release_time", "flavor",
         "build", "loader", "installer", "created_at",
-        "java_binary", "java_args", "java_xms", "java_xms"
+        "java_binary", "java_args", "java_xms", "java_xmx", "favorited"
     };
 
     for(const QString &key : keys)
@@ -102,12 +102,6 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
             qCCritical(SERVER) << "metadata.json invalid: Missing key -> " << key << ":" << arg_cleanedServerName;
             return nullptr;
         }
-    }
-
-    if(!obj.value("java_args").isArray())
-    {
-        qCCritical(SERVER) << "metadata.json java args value is not an array:" << arg_cleanedServerName;
-        return nullptr;
     }
 
     VersionInfo vInfo;
@@ -131,13 +125,8 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
     p_server->setJavaXmx(obj.value("java_xmx").toInt());
     p_server->setJavaBinary(obj.value("java_binary").toString());
     p_server->setServerDir(serverDir);
-
-    QStringList javaArgs;
-    for(const QJsonValue& val : obj.value("java_args").toArray())
-    {
-        javaArgs.append(val.toString());
-    }
-    p_server->setJavaArgs(javaArgs);
+    p_server->setJavaArgs(JsonUtils::stringListFromValue(obj.value("java_args")));
+    p_server->setFavorited(obj.value("favorited").toBool());
 
     return p_server;
 }

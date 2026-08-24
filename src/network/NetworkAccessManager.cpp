@@ -12,6 +12,7 @@
 #include <cmath>
 #include <chrono>
 
+#include "../core/SettingsManager.h"
 #include "src/core/Logging.h"
 
 //---------------------------------------------------------------------------
@@ -28,7 +29,14 @@ NetworkAccessManager &NetworkAccessManager::instance()
 //---------------------------------------------------------------------------
 void NetworkAccessManager::init()
 {
-    //Nothing at the moment. Might check trading-post later on
+    NetworkSettings* p_settings = SettingsManager::instance().networkSettings();
+    QObject::connect(p_settings, &NetworkSettings::concurrentOperationsChanged,
+                     this, [this, p_settings]()
+    {
+        setConcurrentOperations(p_settings->concurrentOperations());
+    });
+
+    //Might check trading-post later on
 }
 
 NetworkTicket *NetworkAccessManager::fetchData(const QString &arg_url, QIODevice *argp_device, int arg_priority)

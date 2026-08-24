@@ -1,86 +1,82 @@
 //---------------------------------------------------------------------------
-// Filename: ServerListFilterProxyModel.h
+// Filename: ServerListProxyModel.h
 // Author: Charles Bassani
 // Description: Proxy model to sort and filter server list
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QSortFilterProxyModel>
+#include <QAbstractProxyModel>
+
+#include "../core/SettingsManager.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerListFilterProxyModel : public QSortFilterProxyModel
+class ServerListProxyModel : public QAbstractProxyModel
 {
     //-----------------------------------------------------------------------
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
-    Q_PROPERTY(eSortMode sortMode READ sortMode WRITE setSortMode NOTIFY sortModeChanged)
-    Q_PROPERTY(eSortDirection sortDirection READ sortDirection WRITE setSortDirection NOTIFY sortDirectionChanged)
+    Q_PROPERTY(bool hideUnfavorited READ hideUnfavorited WRITE setHideUnfavorited NOTIFY hideUnfavoritedChanged)
 
 public:
     //-----------------------------------------------------------------------
-    // Enumerations
-    //-----------------------------------------------------------------------
-    enum eSortMode
-    {
-        ALPHABETICAL = 0,
-        VERSION,
-        FLAVOR
-    };
-    Q_ENUM(eSortMode)
-
-    enum eSortDirection
-    {
-        ASCENDING = 0,
-        DESCENDING
-    };
-    Q_ENUM(eSortDirection)
-
-    //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerListFilterProxyModel(QObject* argp_parent = nullptr);
+    explicit ServerListProxyModel(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    bool filterAcceptsRow(int arg_sourceRow, const QModelIndex& arg_sourceParent) const override;
-    bool lessThan(const QModelIndex& arg_left, const QModelIndex& arg_right) const override;
+    QModelIndex mapToSource(const QModelIndex& arg_proxyIndex) const override;
+    QModelIndex mapFromSource(const QModelIndex& arg_sourceIndex) const override;
+    QModelIndex index(int arg_row, int arg_column, const QModelIndex& arg_parent = QModelIndex()) const override;
+    QModelIndex parent(const QModelIndex& arg_index) const override;
+    int rowCount(const QModelIndex& arg_parent = QModelIndex()) const override;
+    int columnCount(const QModelIndex& arg_parent = QModelIndex()) const override;
+    QVariant data(const QModelIndex& arg_index, int arg_role = Qt::DisplayRole) const override;
+    void setSourceModel(QAbstractItemModel* argp_sourceModel) override;
 
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
     QString filterText() const;
-    eSortMode sortMode() const;
-    eSortDirection sortDirection() const;
+    bool hideUnfavorited() const;
 
     void setFilterText(const QString& arg_filter);
-    void setSortMode(const eSortMode arg_mode);
-    void setSortDirection(const eSortDirection arg_direction);
+    void setHideUnfavorited(const bool arg_hide);
 
 private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    void mf_applySort();
+    bool mf_filterAccepts(const QModelIndex& arg_sourceIndex) const;
+    bool mf_lessThan(const QModelIndex& arg_left, const QModelIndex& arg_right) const;
+    void mf_populateRows();
+    void mf_rebuild();
+    void mf_rebuildSort();
+    void mf_refilter();
+    void mf_sourceDataChanged(const QModelIndex& arg_topLeft, const QModelIndex& arg_bottomRight, const QList<int>& arg_roles);
+    int mf_findProxyRow(const QModelIndex& arg_sourceIndex) const;
+    int mf_findInsertionRow(const QModelIndex& arg_sourceIndex, int arg_ignoreProxyRow = -1) const;
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QString m_filterText = "";
-    eSortMode m_sortMode = VERSION;
-    eSortDirection m_sortDirection = DESCENDING;
+    bool m_hideUnfavorited = false;
+    HomePageSettings* mp_homePageSettings = nullptr;
+    QVector<QPersistentModelIndex> m_rows;
+    QVector<QMetaObject::Connection> m_sourceConnections;
 
 signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
     void filterTextChanged();
-    void sortModeChanged();
-    void sortDirectionChanged();
+    void hideUnfavoritedChanged();
 };
 

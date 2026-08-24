@@ -1,0 +1,114 @@
+//---------------------------------------------------------------------------
+// Filename: AppSettings.h
+// Author: Charles Bassani
+// Description: Data container for application config values
+//---------------------------------------------------------------------------
+#pragma once
+//---------------------------------------------------------------------------
+
+#include <QObject>
+#include <QDir>
+
+//---------------------------------------------------------------------------
+// Class Definition
+//---------------------------------------------------------------------------
+class AppSettings : public QObject
+{
+    //-----------------------------------------------------------------------
+    // Qt Macros
+    //-----------------------------------------------------------------------
+    Q_OBJECT
+    Q_PROPERTY(QString activeTheme READ activeTheme WRITE setActiveTheme NOTIFY activeThemeChanged)
+    Q_PROPERTY(QString serversDir READ serversDir WRITE setServersDir NOTIFY serversDirChanged)
+    Q_PROPERTY(bool minimizeToTray READ minimizeToTray WRITE setMinimizeToTray NOTIFY minimizeToTrayChanged)
+    Q_PROPERTY(bool detachServersOnClose READ detachServersOnClose WRITE setDetachServersOnClose NOTIFY detachServersOnCloseChanged)
+    Q_PROPERTY(bool launchOnSystemBoot READ launchOnSystemBoot WRITE setLaunchOnSystemBoot NOTIFY launchOnSystemBootChanged)
+    Q_PROPERTY(int consoleLinesBufferLimit READ consoleLinesBufferLimit WRITE setConsoleLinesBufferLimit NOTIFY consoleLinesBufferLimitChanged)
+
+public:
+    //-----------------------------------------------------------------------
+    // Getters/Setters
+    //-----------------------------------------------------------------------
+    QString activeTheme() const { return m_activeTheme; }
+    QString serversDir() const { return m_serversDir.absolutePath(); }
+    bool minimizeToTray() const { return m_minimizeToTray; }
+    bool detachServersOnClose() const { return m_detachServersOnClose; }
+    bool launchOnSystemBoot() const { return m_launchOnSystemBoot; }
+    int consoleLinesBufferLimit() const { return m_consoleLinesBufferLimit; }
+
+    void setActiveTheme(const QString& arg_theme)
+    {
+        if(arg_theme != m_activeTheme)
+        {
+            m_activeTheme = arg_theme;
+            emit activeThemeChanged();
+        }
+    }
+
+    void setServersDir(const QString& arg_dir)
+    {
+        if(arg_dir != m_serversDir.absolutePath())
+        {
+            m_serversDir = arg_dir;
+            emit serversDirChanged();
+        }
+    }
+
+    void setMinimizeToTray(const bool arg_minimize)
+    {
+        if(arg_minimize != m_minimizeToTray)
+        {
+            m_minimizeToTray = arg_minimize;
+            emit minimizeToTrayChanged();
+        }
+    }
+
+    void setDetachServersOnClose(const bool arg_detach)
+    {
+        if(arg_detach != m_detachServersOnClose)
+        {
+            m_detachServersOnClose = arg_detach;
+            emit detachServersOnCloseChanged();
+        }
+    }
+
+    void setLaunchOnSystemBoot(const bool arg_boot)
+    {
+        if(arg_boot != m_launchOnSystemBoot)
+        {
+            m_launchOnSystemBoot = arg_boot;
+            emit launchOnSystemBootChanged();
+        }
+    }
+
+    void setConsoleLinesBufferLimit(const int arg_limit)
+    {
+        if(arg_limit != m_consoleLinesBufferLimit)
+        {
+            m_consoleLinesBufferLimit = arg_limit;
+            emit consoleLinesBufferLimitChanged();
+        }
+    }
+
+private:
+    //-----------------------------------------------------------------------
+    // Private Variables
+    //-----------------------------------------------------------------------
+    QString m_activeTheme;
+    QDir m_serversDir;
+    bool m_minimizeToTray;
+    bool m_detachServersOnClose;
+    bool m_launchOnSystemBoot;
+    int m_consoleLinesBufferLimit;
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void activeThemeChanged();
+    void serversDirChanged();
+    void minimizeToTrayChanged();
+    void detachServersOnCloseChanged();
+    void launchOnSystemBootChanged();
+    void consoleLinesBufferLimitChanged();
+};

@@ -9,7 +9,7 @@
 #include <QJsonObject>
 
 #include "../core/Logging.h"
-#include "../core/AppConfigManager.h"
+#include "../core/SettingsManager.h"
 #include "../server/ServerValidator.h"
 #include "../server/JsonServerMetadataHandler.h"
 
@@ -20,7 +20,7 @@ QList<Server*> *ServerFetcher::fetchServers()
 {
     QList<Server*>* mp_servers = new QList<Server*>;
 
-    QFileInfoList infoList = AppConfigManager::instance().serversDir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    QFileInfoList infoList = QDir(SettingsManager::instance().appSettings()->serversDir()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
     for(const QFileInfo& info : infoList)
     {
         QDir serverDir = info.absoluteFilePath();
@@ -45,6 +45,7 @@ QList<Server*> *ServerFetcher::fetchServers()
             p_server->setStatus(report.valid ? Server::STOPPED : Server::BROKEN);
             mp_servers->append(p_server);
             qCDebug(SERVER) << "Fetched server:" << p_server->name() << '\n'
+                            << "Metadata" << report.metadataPresent << '\n'
                             << "Server Jar" << report.serverJarPresent <<'\n'
                             << "EULA" << report.eulaPresent <<'\n'
                             << "EULA signed" << report.eulaSigned <<'\n'

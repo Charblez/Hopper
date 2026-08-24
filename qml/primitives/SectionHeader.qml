@@ -33,12 +33,13 @@ RowLayout
         color: root.barColor
     }
 
-    Text
+    StyledText
     {
         id: headerText
         color: root.textColor
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
+        visible: text.length > 0
+        opacity: text.length > 0 ? 1.0 : 0.0
+        Behavior on opacity { StyledNumberAnimation {} }
     }
 
     Rectangle
@@ -47,6 +48,11 @@ RowLayout
         height: root.rightBarOn ? 2 : 0
         color: root.barColor
     }
+
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on implicitHeight { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Aliases

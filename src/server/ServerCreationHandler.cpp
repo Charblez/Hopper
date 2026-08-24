@@ -16,7 +16,7 @@
 #include <algorithm>
 
 #include "../core/Logging.h"
-#include "../core/AppConfigManager.h"
+#include "../core/SettingsManager.h"
 #include "../vanilla/VanillaJarDownloader.h"
 #include "../server/JsonServerMetadataHandler.h"
 
@@ -51,16 +51,19 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
     m_creating = true;
 
     //Set working variables
+    AppSettings* p_appSettings = SettingsManager::instance().appSettings();
+    DefaultsSettings* p_defaultsSettings = SettingsManager::instance().defaultsSettings();
+
     m_serverName = arg_serverName.trimmed();
     m_cleanedServerName = m_serverName.replace(' ', "_");
-    m_serverDir = AppConfigManager::instance().serversDir().filePath(m_cleanedServerName);
+    m_serverDir = QDir(p_appSettings->serversDir()).filePath(m_cleanedServerName);
     m_versionInfo = arg_version;
     m_flavorInfo = arg_flavor;
     m_iconPath = arg_iconPath;
-    m_javaXms = (arg_javaXms == -1) ? AppConfigManager::instance().defaultJavaXms() : arg_javaXms;
-    m_javaXmx = (arg_javaXmx == -1) ? AppConfigManager::instance().defaultJavaXmx() : arg_javaXmx;
-    m_javaArgs = (arg_javaArgs.isEmpty()) ? AppConfigManager::instance().defaultJavaArgs() : arg_javaArgs;
-    m_javaBinary = (arg_javaBinary == "") ? AppConfigManager::instance().defaultJavaBinary() : arg_javaBinary;
+    m_javaXms = (arg_javaXms == -1) ? p_defaultsSettings->javaXms() : arg_javaXms;
+    m_javaXmx = (arg_javaXmx == -1) ? p_defaultsSettings->javaXmx() : arg_javaXmx;
+    m_javaArgs = (arg_javaArgs.isEmpty()) ? p_defaultsSettings->javaArgs() : arg_javaArgs;
+    m_javaBinary = (arg_javaBinary == "") ? p_defaultsSettings->javaBinary() : arg_javaBinary;
 
     //Create and setup new server pointer
     mp_server = new Server;
@@ -135,7 +138,7 @@ bool ServerCreationHandler::isCreating()
 //---------------------------------------------------------------------------
 void ServerCreationHandler::mf_ensureServersDir()
 {
-    QDir baseDir = AppConfigManager::instance().serversDir();
+    QDir baseDir = SettingsManager::instance().appSettings()->serversDir();
 
     if(!baseDir.exists())
     {
@@ -156,7 +159,7 @@ void ServerCreationHandler::mf_createServerFolder()
     mf_ensureServersDir();
 
     //Check servers dir to see if server exists
-    QStringList servers = AppConfigManager::instance().serversDir().entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
+    QStringList servers = QDir(SettingsManager::instance().appSettings()->serversDir()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
     if(servers.contains(m_cleanedServerName, Qt::CaseInsensitive))
     {
         emit serverCreationFailed("Server already exists: " + m_serverName);

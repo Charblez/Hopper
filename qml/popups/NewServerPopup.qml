@@ -314,29 +314,6 @@ StyledPopup
                 SectionHeader { text: "Java" }
 
                 //-------------------------------------------------------------------
-                // JVM Args
-                //-------------------------------------------------------------------
-                Text
-                {
-                    text: "Custom JVM Args"
-                    font.family: ThemeManager.font
-                    font.weight: Font.DemiBold
-                    color: ThemeManager.contrast
-                }
-
-                StyledTextField
-                {
-                    id: javaArgsTF
-                    Layout.fillWidth: true
-                    placeholderText: "Args"
-
-                    validator: RegularExpressionValidator
-                    {
-                        regularExpression: /^[^\\/:*?"<>|]+$/
-                    }
-                }
-
-                //-------------------------------------------------------------------
                 // Min & Max RAM
                 //-------------------------------------------------------------------
                 RowLayout
@@ -370,7 +347,7 @@ StyledPopup
                         {
                             id: javaXmsTF
                             Layout.fillWidth: true
-                            text: AppConfigManager.defaultJavaXms
+                            text: _defaultsSettings.javaXms
                             placeholderText: "Min"
 
                             validator: IntValidator
@@ -400,7 +377,7 @@ StyledPopup
                         {
                             id: javaXmxTF
                             Layout.fillWidth: true
-                            text: AppConfigManager.defaultJavaXmx
+                            text: _defaultsSettings.javaXmx
                             placeholderText: "Max"
 
                             validator: IntValidator
@@ -409,6 +386,40 @@ StyledPopup
                                 top: 2147483647
                             }
                         }
+                    }    
+                }
+
+                //-------------------------------------------------------------------
+                // JVM Args
+                //-------------------------------------------------------------------
+                Text
+                {
+                    text: "Custom JVM Args"
+                    font.family: ThemeManager.font
+                    font.weight: Font.DemiBold
+                    color: ThemeManager.contrast
+                }
+
+                StyledTextField
+                {
+                    id: javaArgsTF
+                    Layout.fillWidth: true
+                    placeholderText: "Args"
+                    text:
+                    {
+                        let ret = ""
+                        let args = _defaultsSettings.javaArgs
+                        for(let i = 0; i < args.count; ++i)
+                        {
+                            ret += args[i]
+                            ret += ' '
+                        }
+                        return ret
+                    }
+
+                    validator: RegularExpressionValidator
+                    {
+                        regularExpression: /^[^\\/:*?"<>|]+$/
                     }
                 }
             }
@@ -425,7 +436,6 @@ StyledPopup
             StyledButton
             {
                 text: "Cancel"
-                Layout.preferredWidth: 120
                 secondary: true
 
                 onClicked: root.close()
@@ -442,12 +452,9 @@ StyledPopup
                 checked: _advancedSectionOpen
             }
 
-            Text
+            StyledText
             {
                 text: "Advanced"
-                font.family: ThemeManager.font
-                font.weight: Font.DemiBold
-                color: ThemeManager.contrast
             }
 
             //-------------------------------------------------------------------
@@ -476,9 +483,9 @@ StyledPopup
         setFlavor(FlavorInfo.VANILLA)
         _advancedSectionOpen = false
         serverNameTF.text = ""
-        javaXmsTF.text = AppConfigManager.defaultJavaXms
-        javaXmxTF.text = AppConfigManager.defaultJavaXmx
-        javaArgsTF.text = ""
+        javaArgsTF.text = _defaultsSettings.javaArgs
+        javaXmsTF.text = _defaultsSettings.javaXms
+        javaXmxTF.text = _defaultsSettings.javaXmx
         _iconUrl = ""
     }
 
@@ -520,8 +527,8 @@ StyledPopup
 
     readonly property bool _resettable: serverNameTF.text.length > 0
                                        || _iconUrl !== ""
-                                       || +javaXmsTF.text !== AppConfigManager.defaultJavaXms
-                                       || +javaXmxTF.text !== AppConfigManager.defaultJavaXmx
+                                       || +javaXmsTF.text !== _defaultsSettings.javaXms
+                                       || +javaXmxTF.text !== _defaultsSettings.javaXmx
                                        || javaArgsTF.text.length > 0
 
     readonly property bool _nameValid: !ServerManager.serverListModel.containsName(serverNameTF.text)
@@ -536,4 +543,8 @@ StyledPopup
     property int _build: -1
     property string _loader: ""
     property string _installer: "" 
+
+    //Defaults
+    readonly property DefaultsSettings _defaultsSettings: SettingsManager.defaultsSettings
+
 }

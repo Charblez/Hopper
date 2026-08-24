@@ -29,6 +29,7 @@ ApplicationWindow
     title: qsTr("Hopper Server Manager")
 
     property alias mainContent: mainContent
+    property alias sideBar: sideBar
 
     Item
     {

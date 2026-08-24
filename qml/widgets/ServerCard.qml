@@ -17,29 +17,10 @@ import QtQuick.Layouts
 Item
 {
     //-----------------------------------------------------------------------
-    // Enumerations
-    //-----------------------------------------------------------------------
-    enum CardSizes
-    {
-        SMALL = 0,
-        MEDIUM,
-        LARGE
-    }
-
-    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    implicitWidth:
-    {
-        switch(root.size)
-        {
-            case ServerCard.CardSizes.SMALL: return 175
-            case ServerCard.CardSizes.MEDIUM: return 250
-            case ServerCard.CardSizes.LARGE: return 325
-            default: return 250
-        }
-    }
+    implicitWidth: root.size
     implicitHeight: implicitWidth + 100
 
     Layout.preferredWidth: implicitWidth
@@ -121,6 +102,30 @@ Item
                         easing.type: Easing.OutCubic
                     }
                 }
+            }
+
+            StyledCheckBox
+            {
+                iconSource: "../../rsc/icons/star.svg"
+                iconSize: 24
+                backgroundColor: "transparent"
+                backgroundColorHovered: "transparent"
+                backgroundColorChecked: "transparent"
+
+                borderColor: "transparent"
+                borderColorHovered: "transparent"
+                borderColorChecked: "transparent"
+
+                iconColor: checked ? ThemeManager.warning
+                           : hoverHandler.hovered ? ThemeManager.contrastDull : "transparent"
+                iconColorHovered: iconColor
+
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: ThemeManager.contentSpacingPx
+
+                checked: server.favorited
+                onClicked: server.favorited = checked
             }
         }
 

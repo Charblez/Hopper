@@ -31,6 +31,7 @@ QDir Server::serverDir() const { return m_serverDir; }
 Server::eServerStatus Server::status() const { return m_status; }
 bool Server::hasIcon() const { return m_hasIcon; }
 QUrl Server::iconPath() const { return m_hasIcon ? QUrl::fromLocalFile(m_serverDir.filePath("icon.png")) : QUrl(); }
+bool Server::favorited() const { return m_favorited; }
 
 void Server::setName(const QString &arg_name)
 {
@@ -128,6 +129,15 @@ void Server::setHasIcon(const bool arg_has)
     {
         m_hasIcon = arg_has;
         emit hasIconChanged();
+    }
+}
+
+void Server::setFavorited(const bool arg_favorited)
+{
+    if(arg_favorited != m_favorited)
+    {
+        m_favorited = arg_favorited;
+        emit favoritedChanged();
     }
 }
 

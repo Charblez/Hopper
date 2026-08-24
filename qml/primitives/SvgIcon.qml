@@ -20,6 +20,8 @@ Item
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
+    implicitWidth: root.size
+    implicitHeight: root.size
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -41,10 +43,13 @@ Item
         height: root.size
         source: icon
 
+        opacity: root.color.a
+
         colorization: 1.0
         colorizationColor: root.color
 
         Behavior on colorizationColor { StyledColorAnimation {} }
+        Behavior on opacity { StyledNumberAnimation {} }
     }
 
     Behavior on rotation { StyledNumberAnimation {} }

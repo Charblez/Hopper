@@ -17,13 +17,17 @@ import QtQuick.Dialogs
 //---------------------------------------------------------------------------
 StyledPopup
 {
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
     id: root
+    onClosed: SettingsManager.saveHomePageSettings()
 
-    onClosed: AppConfigManager.saveChanges()
-
-    ColumnLayout
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    StyledColumnLayout
     {
-        spacing: ThemeManager.contentSpacingPx
         anchors.fill: parent
 
         SectionHeader
@@ -36,10 +40,12 @@ StyledPopup
 
         SectionHeader { text: "Server Card Size" }
 
-        RowLayout
+        //-------------------------------------------------------------------
+        // Card Size Options
+        //-------------------------------------------------------------------
+        StyledRowLayout
         {
             Layout.alignment: Qt.AlignHCenter
-            spacing: ThemeManager.contentSpacingPx
 
             ButtonGroup { id: cardSizeButtonGroup }
 
@@ -47,27 +53,30 @@ StyledPopup
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Small"
-                checked: AppConfigManager.homePageCardSize === ServerCard.CardSizes.SMALL
-                onClicked: AppConfigManager.homePageCardSize = ServerCard.CardSizes.SMALL
+                checked: _settings.cardSize === HomePageSettings.SMALL
+                onClicked: _settings.cardSize = HomePageSettings.SMALL
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Medium"
-                checked: AppConfigManager.homePageCardSize === ServerCard.CardSizes.MEDIUM
-                onClicked: AppConfigManager.homePageCardSize = ServerCard.CardSizes.MEDIUM
+                checked: _settings.cardSize === HomePageSettings.MEDIUM
+                onClicked: _settings.cardSize = HomePageSettings.MEDIUM
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Large"
-                checked: AppConfigManager.homePageCardSize === ServerCard.CardSizes.LARGE
-                onClicked: AppConfigManager.homePageCardSize = ServerCard.CardSizes.LARGE
+                checked: _settings.cardSize === HomePageSettings.LARGE
+                onClicked: _settings.cardSize = HomePageSettings.LARGE
             }
         }
 
+        //-------------------------------------------------------------------
+        // Sort Mode Options
+        //-------------------------------------------------------------------
         SectionHeader { text: "Sort Mode" }
 
         RowLayout
@@ -81,27 +90,30 @@ StyledPopup
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Alphabetical"
-                checked: AppConfigManager.homePageSortMode === ServerListFilterProxyModel.ALPHABETICAL
-                onClicked: AppConfigManager.homePageSortMode = ServerListFilterProxyModel.ALPHABETICAL
+                checked: _settings.sortMode === HomePageSettings.ALPHABETICAL
+                onClicked: _settings.sortMode = HomePageSettings.ALPHABETICAL
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Version"
-                checked: AppConfigManager.homePageSortMode === ServerListFilterProxyModel.VERSION
-                onClicked: AppConfigManager.homePageSortMode = ServerListFilterProxyModel.VERSION
+                checked: _settings.sortMode === HomePageSettings.VERSION
+                onClicked: _settings.sortMode = HomePageSettings.VERSION
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Flavor"
-                checked: AppConfigManager.homePageSortMode === ServerListFilterProxyModel.FLAVOR
-                onClicked: AppConfigManager.homePageSortMode = ServerListFilterProxyModel.FLAVOR
+                checked: _settings.sortMode === HomePageSettings.FLAVOR
+                onClicked: _settings.sortMode = HomePageSettings.FLAVOR
             }
         }
 
+        //-------------------------------------------------------------------
+        // Sort Order Options
+        //-------------------------------------------------------------------
         SectionHeader { text: "Sort Order" }
 
         RowLayout
@@ -115,17 +127,22 @@ StyledPopup
             {
                 ButtonGroup.group: sortOrderButtonGroup
                 text: "Ascending"
-                checked: AppConfigManager.homePageSortDir === ServerListFilterProxyModel.ASCENDING
-                onClicked: AppConfigManager.homePageSortDir = ServerListFilterProxyModel.ASCENDING
+                checked: _settings.sortDirection === HomePageSettings.ASCENDING
+                onClicked: _settings.sortDirection = HomePageSettings.ASCENDING
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortOrderButtonGroup
                 text: "Descending"
-                checked: AppConfigManager.homePageSortDir === ServerListFilterProxyModel.DESCENDING
-                onClicked: AppConfigManager.homePageSortDir = ServerListFilterProxyModel.DESCENDING
+                checked: _settings.sortDirection === HomePageSettings.DESCENDING
+                onClicked: _settings.sortDirection = HomePageSettings.DESCENDING
             }
         }
     }
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property HomePageSettings _settings: SettingsManager.homePageSettings
 }

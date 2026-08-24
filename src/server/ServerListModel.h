@@ -48,15 +48,22 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     void setServers(QList<Server*>* argp_servers);
-    void addServer(Server* arg_server);
+    void addServer(Server* argp_server);
     void removeServer(const QString& arg_id);
 
 private:
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_connectSignals(Server* argp_server);
+    void mf_serverDataChanged(Server* argp_server);
+
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QList<Server*>* mp_servers;
     QSet<QString> m_serverNames;
     QHash<QString, Server*> m_serverLUT;
+
 };
 

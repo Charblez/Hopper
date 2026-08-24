@@ -35,6 +35,7 @@ Item
         StyledRowLayout
         {
             Layout.fillWidth: true
+            implicitHeight: ThemeManager.fieldHeightPx
 
             StyledText
             {
@@ -44,6 +45,8 @@ Item
             }
 
             HorizontalSpacer {}
+
+            Item { implicitHeight: ThemeManager.fieldHeightPx }
         }
 
         //-------------------------------------------------------------------
@@ -51,12 +54,77 @@ Item
         //-------------------------------------------------------------------
         StyledText
         {
-            text: "Manage your local Minecraft servers"
+            text: "Manage your app settings"
             color: ThemeManager.contrastDull
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
         }
 
-        VerticalSpacer {}
+        StyledRowLayout
+        {
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+
+            Rectangle
+            {
+                Layout.fillHeight: true
+                implicitWidth: 200
+                radius: ThemeManager.outerRadiusPx
+                color: ThemeManager.surface1
+                border.width: ThemeManager.borderWidthPx
+                border.color: ThemeManager.surface2
+
+                StyledColumnLayout
+                {
+                    anchors.fill: parent
+                    anchors.margins: ThemeManager.contentSpacingPx
+
+                    ButtonGroup { id: settingsPageButtonGroup }
+
+                    VerticalSpacer {}
+
+                    PageSelectorRadioButton
+                    {
+                        ButtonGroup.group: settingsPageButtonGroup
+                        text: "App"
+                        checked: true
+                    }
+
+                    PageSelectorRadioButton
+                    {
+                        ButtonGroup.group: settingsPageButtonGroup
+                        text: "Defaults"
+                        checked: true
+                    }
+
+                    PageSelectorRadioButton
+                    {
+                        ButtonGroup.group: settingsPageButtonGroup
+                        text: "Network"
+                        checked: true
+                    }
+
+                    VerticalSpacer {}
+                }
+            }
+
+            Rectangle
+            {
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                radius: ThemeManager.outerRadiusPx
+                color: ThemeManager.surface1
+                border.width: ThemeManager.borderWidthPx
+                border.color: ThemeManager.surface2
+
+                StackView
+                {
+                    id: settingsStackView
+
+                    anchors.fill: parent
+                    anchors.margins: ThemeManager.contentSpacingPx
+                }
+            }
+        }
 
         StyledRowLayout
         {

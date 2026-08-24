@@ -5,6 +5,7 @@
 #include "ServerListModel.h"
 //---------------------------------------------------------------------------
 
+
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
@@ -29,7 +30,8 @@ bool ServerListModel::containsName(const QString &arg_serverName)
 //---------------------------------------------------------------------------
 int ServerListModel::rowCount(const QModelIndex &arg_index) const
 {
-    return arg_index.isValid() ? 0 : mp_servers->size();
+    if(arg_index.isValid() || !mp_servers) return 0;
+    return mp_servers->size();
 }
 
 QVariant ServerListModel::data(const QModelIndex &arg_index, int arg_role) const
@@ -74,6 +76,7 @@ void ServerListModel::setServers(QList<Server *> *argp_servers)
             {
                 m_serverLUT.insert(p_server->id(), p_server);
                 m_serverNames.insert(p_server->name().toLower());
+                mf_connectSignals(p_server);
             }
         }
     }
@@ -81,17 +84,17 @@ void ServerListModel::setServers(QList<Server *> *argp_servers)
     endResetModel();
 }
 
-void ServerListModel::addServer(Server *arg_server)
+void ServerListModel::addServer(Server *argp_server)
 {
-    if(!arg_server || !mp_servers) return;
+    if(!argp_server || !mp_servers) return;
 
     int index = mp_servers->size();
-
     beginInsertRows(QModelIndex(), index, index);
 
-    mp_servers->append(arg_server);
-    m_serverLUT.insert(arg_server->id(), arg_server);
-    m_serverNames.insert(arg_server->name().toLower());
+    mp_servers->append(argp_server);
+    m_serverLUT.insert(argp_server->id(), argp_server);
+    m_serverNames.insert(argp_server->name().toLower());
+    mf_connectSignals(argp_server);
 
     endInsertRows();
 }
@@ -109,9 +112,35 @@ void ServerListModel::removeServer(const QString &arg_id)
 
     mp_servers->removeAt(row);
     m_serverLUT.remove(arg_id);
-    m_serverNames.remove(p_server->name());
+    m_serverNames.remove(p_server->name().toLower());
 
     endRemoveRows();
 }
 
+void ServerListModel::mf_connectSignals(Server *argp_server)
+{
+    QObject::connect(argp_server, &Server::nameChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::createdAtChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::versionInfoChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::flavorInfoChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::statusChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::favoritedChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+}
+
+void ServerListModel::mf_serverDataChanged(Server *argp_server)
+{
+    const int row = mp_servers->indexOf(argp_server);
+
+    if(row < 0) return;
+
+    const QModelIndex modelIndex = index(row, 0);
+
+    emit dataChanged(modelIndex, modelIndex, { MODEL_DATA_ROLE });
+}
 

@@ -7,7 +7,7 @@
 
 #include "src/core/Logging.h"
 #include "src/theme/JsonThemeHandler.h"
-#include "src/core/AppConfigManager.h"
+#include "src/core/SettingsManager.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -50,9 +50,10 @@ bool ThemeManager::loadTheme(const QString &arg_themeName)
 void ThemeManager::init()
 {
     QString errorMsg;
-    if(!JsonThemeHandler::loadTheme(m_activeTheme, AppConfigManager::instance().activeTheme(), &errorMsg))
+    QString theme = SettingsManager::instance().appSettings()->activeTheme();
+    if(!JsonThemeHandler::loadTheme(m_activeTheme, theme, &errorMsg))
     {
-        qCWarning(THEME) << "Failed to load theme: " << AppConfigManager::instance().activeTheme()
+        qCWarning(THEME) << "Failed to load theme: " << theme
                          << "Attempting to load default theme. Error:" << errorMsg;
 
         if(!JsonThemeHandler::loadTheme(m_activeTheme, "default", &errorMsg))
@@ -98,6 +99,7 @@ void ThemeManager::init()
             }
 
             m_activeTheme = defaultTheme;
+            SettingsManager::instance().appSettings()->setActiveTheme(m_activeTheme.name);
         }
     }
 

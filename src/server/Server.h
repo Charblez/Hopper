@@ -38,6 +38,7 @@ class Server : public QObject
     Q_PROPERTY(eServerStatus status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool hasIcon READ hasIcon NOTIFY hasIconChanged)
     Q_PROPERTY(QUrl iconPath READ iconPath NOTIFY hasIconChanged)
+    Q_PROPERTY(bool favorited READ favorited WRITE setFavorited NOTIFY favoritedChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -78,6 +79,7 @@ public:
     eServerStatus status() const;
     bool hasIcon() const;
     QUrl iconPath() const;
+    bool favorited() const;
 
     void setName(const QString& arg_name);
     void setCreatedAt(const QDateTime& arg_at);
@@ -90,6 +92,7 @@ public:
     void setServerDir(const QDir& arg_dir);
     void setStatus(const eServerStatus arg_status);
     void setHasIcon(const bool arg_has);
+    void setFavorited(const bool arg_favorited);
 
 private:
     //-----------------------------------------------------------------------
@@ -107,6 +110,7 @@ private:
     QDir m_serverDir;
     eServerStatus m_status = NONE;
     bool m_hasIcon = false;
+    bool m_favorited = false;
 
 signals:
     //-----------------------------------------------------------------------
@@ -124,5 +128,5 @@ signals:
     void statusChanged();
     void hasIconChanged();
     void iconChanged();
-    void m_pendingActionChanged();
+    void favoritedChanged();
 };

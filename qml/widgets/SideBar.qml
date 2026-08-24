@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: .qml
+// Filename: SideBar.qml
 // Author: Charles Bassani
-// Description:
+// Description: Side bar for app navigation
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -16,92 +16,252 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 Rectangle
 {
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    color: ThemeManager.surface1
+    Layout.fillHeight: true
+    implicitWidth: root.collapsed ? 75 : 200
 
-    RowLayout
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    StyledColumnLayout
     {
-        anchors.fill: parent
-        anchors.topMargin: ThemeManager.contentSpacingPx
-        anchors.leftMargin: ThemeManager.contentSpacingPx
-        anchors.bottomMargin: ThemeManager.contentSpacingPx
-        spacing: ThemeManager.contentSpacingPx
+        anchors.margins: ThemeManager.contentSpacingPx
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.right: bar.left
 
-        ColumnLayout
+        Layout.fillWidth: true
+
+        ButtonGroup { id: sideBarButtonGroup }
+
+        PageSelectorRadioButton
         {
+            ButtonGroup.group: sideBarButtonGroup
+            text: "Home"
+            iconSource: "../../rsc/icons/home.svg"
+            collapsed: root.collapsed
+            checked: true
+            onCheckedChanged: if(checked) openPage("../pages/HomePage.qml")
+        }
+
+        PageSelectorRadioButton
+        {
+            ButtonGroup.group: sideBarButtonGroup
+            text: "Settings"
+            iconSource: "../../rsc/icons/settings.svg"
+            collapsed: root.collapsed
+            onClicked: if(checked) openPage("../pages/SettingsPage.qml")
+        }
+
+        ServerListProxyModel
+        {
+            id: serverFilterModel
+            sourceModel: ServerManager.serverListModel
+            hideUnfavorited: true
+        }
+
+        SectionHeader
+        {
+            visible: root._recentServer !== null
+            leftBarOn: false
+            text: root.collapsed ? "" : "Recent"
+            textColor: ThemeManager.contrastDull
+            barColor: ThemeManager.surface2
+            font.pixelSize: 10
+        }
+
+        Item
+        {
+            id: recentServerContainer
+
             Layout.fillWidth: true
+            clip: true
+
+            Layout.preferredHeight: root._recentServer ? recentServerLoader.implicitHeight : 0
+            Behavior on Layout.preferredHeight { StyledNumberAnimation {} }
+
+            opacity: root._recentServer ? 1.0 : 0.0
+            Behavior on opacity { StyledNumberAnimation {} }
+
+            visible: opacity > 0
+
+            Loader
+            {
+                id: recentServerLoader
+                anchors.fill: parent
+
+                active: root._recentServer !== null
+
+                sourceComponent: SideBarServerButton
+                {
+                    ButtonGroup.group: sideBarButtonGroup
+                    collapsed: root.collapsed
+                    server: root._recentServer
+
+                    onClicked:
+                    {
+                        if (checked && server) openServerDashboard(server)
+                    }
+
+                    Connections
+                    {
+                        target: server
+
+                        function onFavoritedChanged()
+                        {
+                            if(server.favorited)
+                            {
+                                root._recentServer = null
+                            }
+                        }
+                    }
+                }
+            }
+
+            Behavior on y { StyledNumberAnimation {} }
+        }
+
+        SectionHeader
+        {
+            leftBarOn: false
+            text: root.collapsed ? "" : "Favorites"
+            textColor: ThemeManager.contrastDull
+            barColor: ThemeManager.surface2
+            font.pixelSize: 10
+
+            Behavior on y { StyledNumberAnimation {} }
+
+        }
+
+        ListView
+        {
+            id: favoritedListView
+            model: serverFilterModel
+            Layout.fillWidth: true
+            Layout.fillHeight: true
             spacing: ThemeManager.contentSpacingPx
 
-            ButtonGroup { id: sideBarButtonGroup }
-
-            SideBarRadioButton
+            delegate: SideBarServerButton
             {
                 ButtonGroup.group: sideBarButtonGroup
-                text: "Home"
-                iconSource: "../../rsc/icons/home.svg"
-                collapsed: _collapsed
-                checked: true
-                onCheckedChanged: if(checked) stackView.replace("../pages/HomePage.qml", StackView.Immediate)
+
+                required property Server modelData
+                width: favoritedListView.width
+
+                collapsed: root.collapsed
+                server: modelData
+                opacity: 0.0
+
+                SequentialAnimation on opacity
+                {
+                    running: true
+                    PauseAnimation { duration: ThemeManager.transitionTime }
+                    StyledNumberAnimation { to: 1.0 }
+                }
+
+                onClicked:
+                {
+                    if(checked) openServerDashboard(modelData)
+                }
             }
 
-            SideBarRadioButton
-            {
-                ButtonGroup.group: sideBarButtonGroup
-                text: "Settings"
-                iconSource: "../../rsc/icons/settings.svg"
-                collapsed: _collapsed
-                onClicked: if(checked) stackView.replace("../pages/SettingsPage.qml", StackView.Immediate)
-            }
+            Behavior on y { StyledNumberAnimation {} }
 
-            VerticalSpacer {}
-
-            StyledCheckBox
-            {
-                id: collapseCB
-                checked: true
-                Layout.fillWidth: true
-                implicitHeight: ThemeManager.fieldHeightPx
-                iconSource: "../../rsc/icons/chevron.svg"
-                radius: ThemeManager.innerRadiusPx / 2
-
-                backgroundColor: ThemeManager.surface1
-                backgroundColorChecked: ThemeManager.surface1
-                backgroundColorHovered: ThemeManager.surface2
-
-                borderColor: ThemeManager.surface1
-                borderColorChecked: ThemeManager.surface1
-                borderColorHovered: ThemeManager.surface3
-
-                iconColor: ThemeManager.contrastDull
-                iconColorHovered: ThemeManager.contrast
-                iconColorChecked: ThemeManager.contrastDull
-
-                iconRotation: checked ? 180 : 0
-            }
+            remove: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
+            addDisplaced: Transition { StyledNumberAnimation { property: "y" } }
+            removeDisplaced: Transition { StyledNumberAnimation { property: "y" } }
+            move: Transition { StyledNumberAnimation { property: "y" } }
+            moveDisplaced: Transition { StyledNumberAnimation { property: "y" } }
         }
 
-
-        Rectangle
+        StyledButton
         {
-            width: 2
-            color: ThemeManager.surface2
-            Layout.fillHeight: true
+            id: collapseButton
+            checked: true
+            Layout.fillWidth: true
+            implicitHeight: ThemeManager.fieldHeightPx
+            iconSource: "../../rsc/icons/chevron.svg"
+            radius: ThemeManager.innerRadiusPx / 2
+
+            backgroundColor: ThemeManager.surface1
+            backgroundColorHovered: ThemeManager.surface2
+
+            borderColor: ThemeManager.surface1
+            borderColorHovered: ThemeManager.surface3
+
+            contentColor: ThemeManager.contrastDull
+            contentColorHovered: ThemeManager.contrast
+
+            iconRotation: root.collapsed ? 0 : 180
+            iconSize: 16
+
+            onClicked: root.collapsed = !root.collapsed
         }
     }
 
-    color: ThemeManager.surface1
-
-    Layout.fillHeight: true
-
-    implicitWidth: _collapsed ? 75 : 200
-
-    Behavior on implicitWidth
+    Rectangle
     {
-        NumberAnimation
-        {
-            duration: ThemeManager.transitionTime
-            easing.type: Easing.OutCubic
-        }
+        id: bar
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+
+        width: 2
+        color: ThemeManager.surface2
+        Layout.fillHeight: true
     }
 
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on implicitWidth { StyledNumberAnimation {} }
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function openServerDashboard(serverData)
+    {
+        if(!serverData.favorited)
+        {
+            _recentServer = serverData
+            recentServerLoader.item.checked = true
+        }
+        else
+        {
+            _recentServer = null
+            for(let i = 0; i < favoritedListView.count; ++i)
+            {
+                let item = favoritedListView.itemAtIndex(i)
+                if(item.server.id === serverData.id)
+                {
+                    item.checked = true
+                    break
+                }
+            }
+        }
+        stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
+    }
+
+    function openPage(page)
+    {
+        stackView.replace(page, StackView.Immediate)
+    }
+
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
     required property StackView stackView
-    readonly property bool _collapsed: !collapseCB.checked
+    property bool collapsed: false
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property HomePageSettings _homePageSettings: SettingsManager.homePageSettings
+    property Server _recentServer: null
 }

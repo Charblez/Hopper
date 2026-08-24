@@ -98,6 +98,7 @@ Button
     //-----------------------------------------------------------------------
     property alias borderWidth: buttonBackground.border.width
     property alias radius: buttonBackground.radius
+    property alias iconRotation: icon.rotation
 
     //-----------------------------------------------------------------------
     // Properties
