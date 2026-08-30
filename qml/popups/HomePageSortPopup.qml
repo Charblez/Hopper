@@ -18,6 +18,11 @@ import QtQuick.Dialogs
 StyledPopup
 {
     //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property HomePageSettings _settings: SettingsManager.homePageSettings
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -30,19 +35,9 @@ StyledPopup
     {
         anchors.fill: parent
 
-        SectionHeader
-        {
-            text: "Server Card Options"
-            font.pixelSize: 20
-            leftBarOn: false
-            rightBarOn: false
-        }
-
+        /* Card Size */
         SectionHeader { text: "Server Card Size" }
 
-        //-------------------------------------------------------------------
-        // Card Size Options
-        //-------------------------------------------------------------------
         StyledRowLayout
         {
             Layout.alignment: Qt.AlignHCenter
@@ -74,9 +69,7 @@ StyledPopup
             }
         }
 
-        //-------------------------------------------------------------------
-        // Sort Mode Options
-        //-------------------------------------------------------------------
+        /* Sort Mode */
         SectionHeader { text: "Sort Mode" }
 
         RowLayout
@@ -111,9 +104,7 @@ StyledPopup
             }
         }
 
-        //-------------------------------------------------------------------
-        // Sort Order Options
-        //-------------------------------------------------------------------
+        /* Sort Order */
         SectionHeader { text: "Sort Order" }
 
         RowLayout
@@ -140,9 +131,4 @@ StyledPopup
             }
         }
     }
-
-    //-----------------------------------------------------------------------
-    // Internal Properties
-    //-----------------------------------------------------------------------
-    readonly property HomePageSettings _settings: SettingsManager.homePageSettings
 }

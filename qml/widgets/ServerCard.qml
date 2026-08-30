@@ -58,7 +58,7 @@ Item
             id: icon
             implicitWidth: root.implicitWidth
             implicitHeight: root.implicitWidth
-            url: server.iconPath
+            source: server.iconPath
             topLeftRadius: ThemeManager.innerRadiusPx
             topRightRadius: ThemeManager.innerRadiusPx
             radius: 0
@@ -94,14 +94,7 @@ Item
                     if(_stoppable) ServerManager.stopServer(server.id)
                 }
 
-                Behavior on opacity
-                {
-                    NumberAnimation
-                    {
-                        duration: ThemeManager.transitionTime
-                        easing.type: Easing.OutCubic
-                    }
-                }
+                Behavior on opacity { StyledNumberAnimation {} }
             }
 
             StyledCheckBox
@@ -112,9 +105,7 @@ Item
                 backgroundColorHovered: "transparent"
                 backgroundColorChecked: "transparent"
 
-                borderColor: "transparent"
-                borderColorHovered: "transparent"
-                borderColorChecked: "transparent"
+                borderWidth: 0
 
                 iconColor: checked ? ThemeManager.warning
                            : hoverHandler.hovered ? ThemeManager.contrastDull : "transparent"
@@ -145,9 +136,8 @@ Item
             //-------------------------------------------------------------------
             // Server Info Content
             //-------------------------------------------------------------------
-            ColumnLayout
+            StyledColumnLayout
             {
-                spacing: ThemeManager.contentSpacingPx
                 anchors.fill: parent
                 anchors.margins: ThemeManager.contentSpacingPx * 2
 
@@ -158,19 +148,15 @@ Item
                 {
                     font.pixelSize: 18
                     text: server.name
-                    color: ThemeManager.contrast
-
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
                 }
 
                 //-------------------------------------------------------------------
                 // Server Version/Flavor + Status
                 //-------------------------------------------------------------------
-                RowLayout
+                StyledRowLayout
                 {
                     Layout.fillWidth: true
-                    spacing: ThemeManager.contentSpacingPx
 
                     //-------------------------------------------------------------------
                     // Version/Flavor Text
@@ -180,9 +166,7 @@ Item
                         text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
                         color: ThemeManager.contrastDull
                         Layout.alignment: Qt.AlignBottom
-
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
                     }
 
                     HorizontalSpacer {}

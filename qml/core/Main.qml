@@ -56,8 +56,5 @@ ApplicationWindow
             anchors.bottom: parent.bottom
             stackView: stackView
         }
-
-
-
     }
 }

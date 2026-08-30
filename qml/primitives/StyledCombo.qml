@@ -17,208 +17,6 @@ import QtQuick.Layouts
 ComboBox
 {
     //-----------------------------------------------------------------------
-    // Property Setup
-    //-----------------------------------------------------------------------
-    id: root
-    hoverEnabled: true
-    leftPadding: ThemeManager.contentSpacingPx
-    rightPadding: root.iconSize + ThemeManager.contentSpacingPx * 2
-    onActivated: _activeValue = currentValue
-    implicitHeight: ThemeManager.fieldHeightPx
-
-    //-----------------------------------------------------------------------
-    // Connections
-    //-----------------------------------------------------------------------
-    Connections
-    {
-        target: root.model
-
-        function onModelReset()
-        {
-            root.restoreCurrentIndex()
-        }
-
-        function onRowsInserted()
-        {
-            root.restoreCurrentIndex()
-        }
-
-        function onRowsRemoved()
-        {
-            root.restoreCurrentIndex()
-        }
-
-        function onLayoutChanged()
-        {
-            root.restoreCurrentIndex()
-        }
-    }
-
-    //-----------------------------------------------------------------------
-    // Component Setup
-    //-----------------------------------------------------------------------
-    contentItem: Loader
-    {
-        id: selectedDisplayLoader
-        sourceComponent: root.currentIndex >= 0 &&
-                         root.currentValue !== undefined &&
-                         root.currentValue !== null
-                         ? root.selectedDelegate
-                         : null
-    }
-
-    background: Rectangle
-    {
-        id: background
-        color: !root.enabled ? root.backgroundColorDisabled :
-               popup.visible ? root.backgroundColorOpen :
-               root.hovered ? root.backgroundColorHovered :
-               root.backgroundColor
-
-        border.color: !root.enabled ? root.borderColorDisabled :
-                      popup.visible ? root.borderColorOpen :
-                      root.hovered ? root.borderColorHovered :
-                      root.borderColor
-
-        border.width: root.borderWidth
-        radius: root.radius
-
-        Behavior on color { StyledColorAnimation {} }
-        Behavior on border.color { StyledColorAnimation {} }
-    }
-
-    popup: Popup
-    {
-        id: popup
-        width: parent.width
-        y: root.height + ThemeManager.contentSpacingPx
-        padding: Math.max(root.borderWidth, radius / 2)
-
-        implicitHeight: comboList.contentHeight + topPadding + bottomPadding
-        height: Math.min(implicitHeight, 200)
-
-        background: Rectangle
-        {
-            color: background.color
-            border.color: background.border.color
-            border.width: ThemeManager.borderWidthPx
-            radius: root.radius
-
-            Behavior on color { StyledColorAnimation {} }
-            Behavior on border.color { StyledColorAnimation {} }
-        }
-
-        contentItem: Item
-        {
-            id: popupContent
-
-            ListView
-            {
-                id: comboList
-
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-
-                boundsBehavior: Flickable.StopAtBounds
-                boundsMovement: Flickable.StopAtBounds
-
-                highlightFollowsCurrentItem: false
-
-                anchors.rightMargin: contentHeight > height
-                                     ? root.scrollBarWidth + root.scrollBarSpacing
-                                     : 0
-
-                model: root.popup.visible ? root.delegateModel : null
-                currentIndex: root.highlightedIndex
-
-                spacing: root.contentSpacing
-                clip: true
-
-                ScrollBar.vertical: ScrollBar
-                {
-                    id: scrollBar
-                    parent: popupContent
-
-                    x: popupContent.width - width
-                    y: 0
-                    width: root.scrollBarWidth
-                    height: popupContent.height
-
-                    policy: comboList.contentHeight > comboList.height
-                            ? ScrollBar.AlwaysOn
-                            : ScrollBar.AlwaysOff
-
-
-                    minimumSize: Math.min(1.0, root.scrollBarMinimumHeight / Math.max(1, height))
-
-                    background: Rectangle
-                    {
-                        color: "transparent"
-                    }
-
-                    contentItem: Rectangle
-                    {
-                        implicitWidth: root.scrollBarWidth
-
-                        radius: width / 2
-
-                        color: scrollBar.pressed ? root.scrollBarColorActive
-                               : scrollBar.hovered ? root.scrollBarColorHovered
-                               : root.scrollBarColor
-
-                        Behavior on color { StyledColorAnimation {} }
-                    }
-                }
-            }
-        }
-
-        enter: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
-        exit: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
-    }
-
-    indicator: SvgIcon
-    {
-        id: icon
-
-        implicitWidth: root.iconSize
-        implicitHeight: root.iconSize
-
-        x: root.width - width - ThemeManager.contentSpacingPx
-        y: root.topPadding + (root.availableHeight - height) / 2
-
-        source: "../../rsc/icons/downArrow.svg"
-        color: !root.enabled ? root.iconColorDisabled
-               : popup.visible ? root.iconColorOpen
-               : root.hovered ? root.iconColorHovered
-               : root.iconColor
-    }
-
-    //-----------------------------------------------------------------------
-    // Functions
-    //-----------------------------------------------------------------------
-    function restoreCurrentIndex()
-    {
-        if(count === 0)
-        {
-            currentIndex = -1
-            return
-        }
-
-        const index = indexOfValue(_activeValue)
-
-        currentIndex = index >= 0 ? index : 0
-        _activeValue = currentValue
-    }
-
-    //-----------------------------------------------------------------------
-    // Aliases
-    //-----------------------------------------------------------------------
-    property alias iconSize: icon.size
-    property alias iconSource: icon.source
-
-    //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
     property int transitionTime: ThemeManager.transitionTime
@@ -254,4 +52,200 @@ ComboBox
     //-----------------------------------------------------------------------
     property var _activeValue
 
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias iconSize: icon.size
+    property alias iconSource: icon.source
+    property alias iconRotation: icon.rotation
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function restoreCurrentIndex()
+    {
+        if(count === 0)
+        {
+            currentIndex = -1
+            return
+        }
+
+        const index = indexOfValue(_activeValue)
+
+        currentIndex = index >= 0 ? index : 0
+        _activeValue = currentValue
+    }
+
+    //-----------------------------------------------------------------------
+    // Connections
+    //-----------------------------------------------------------------------
+    Connections
+    {
+        target: root.model
+
+        function onModelReset()
+        {
+            root.restoreCurrentIndex()
+        }
+
+        function onRowsInserted()
+        {
+            root.restoreCurrentIndex()
+        }
+
+        function onRowsRemoved()
+        {
+            root.restoreCurrentIndex()
+        }
+
+        function onLayoutChanged()
+        {
+            root.restoreCurrentIndex()
+        }
+    }
+
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    hoverEnabled: true
+    leftPadding: ThemeManager.contentSpacingPx
+    rightPadding: root.iconSize + ThemeManager.contentSpacingPx * 2
+    onActivated: _activeValue = currentValue
+    implicitHeight: ThemeManager.fieldHeightPx
+
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    contentItem: Loader /* Selected Item */
+    {
+        id: selectedDisplayLoader
+        sourceComponent: root.currentIndex >= 0 &&
+                         root.currentValue !== undefined &&
+                         root.currentValue !== null
+                         ? root.selectedDelegate
+                         : null
+    }
+
+    background: Rectangle /* Background */
+    {
+        id: background
+        color: !root.enabled ? root.backgroundColorDisabled :
+               popup.visible ? root.backgroundColorOpen :
+               root.hovered ? root.backgroundColorHovered :
+               root.backgroundColor
+
+        border.color: !root.enabled ? root.borderColorDisabled :
+                      popup.visible ? root.borderColorOpen :
+                      root.hovered ? root.borderColorHovered :
+                      root.borderColor
+
+        border.width: root.borderWidth
+        radius: root.radius
+
+        Behavior on color { StyledColorAnimation {} }
+        Behavior on border.color { StyledColorAnimation {} }
+    }
+
+    popup: Popup /* Popup */
+    {
+        id: popup
+        y: root.height + ThemeManager.contentSpacingPx
+        padding: Math.max(root.borderWidth, radius / 2)
+        implicitHeight: comboList.contentHeight + topPadding + bottomPadding
+        height: Math.min(implicitHeight, 200)
+        width: parent.width
+
+        background: Rectangle /* Popup Background */
+        {
+            color: background.color
+            border.color: background.border.color
+            border.width: ThemeManager.borderWidthPx
+            radius: root.radius
+
+            Behavior on color { StyledColorAnimation {} }
+            Behavior on border.color { StyledColorAnimation {} }
+        }
+
+        contentItem: Item /* Popup Container */
+        {
+            id: popupContent
+
+            ListView /* Popup Contents */
+            {
+                id: comboList
+
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+
+                boundsBehavior: Flickable.StopAtBounds
+                boundsMovement: Flickable.StopAtBounds
+
+                highlightFollowsCurrentItem: false
+
+                anchors.rightMargin: contentHeight > height
+                                     ? root.scrollBarWidth + root.scrollBarSpacing
+                                     : 0
+
+                model: root.popup.visible ? root.delegateModel : null
+                currentIndex: root.highlightedIndex
+
+                spacing: root.contentSpacing
+                clip: true
+
+                ScrollBar.vertical: ScrollBar /* Scrollbar */
+                {
+                    id: scrollBar
+                    parent: popupContent
+
+                    x: popupContent.width - width
+                    y: 0
+                    width: root.scrollBarWidth
+                    height: popupContent.height
+
+                    policy: comboList.contentHeight > comboList.height
+                            ? ScrollBar.AlwaysOn
+                            : ScrollBar.AlwaysOff
+
+                    minimumSize: Math.min(1.0, root.scrollBarMinimumHeight / Math.max(1, height))
+                    background: null
+
+                    contentItem: Rectangle
+                    {
+                        implicitWidth: root.scrollBarWidth
+
+                        radius: width / 2
+
+                        color: scrollBar.pressed ? root.scrollBarColorActive
+                               : scrollBar.hovered ? root.scrollBarColorHovered
+                               : root.scrollBarColor
+
+                        Behavior on color { StyledColorAnimation {} }
+                    }
+                }
+            }
+        }
+
+        enter: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
+        exit: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
+    }
+
+    indicator: SvgIcon
+    {
+        id: icon
+
+        anchors.right: parent.right
+        anchors.rightMargin: ThemeManager.contentSpacingPx
+        anchors.verticalCenter: parent.verticalCenter
+
+        source: "../../rsc/icons/downArrow.svg"
+        color: !root.enabled ? root.iconColorDisabled
+               : popup.visible ? root.iconColorOpen
+               : root.hovered ? root.iconColorHovered
+               : root.iconColor
+
+        rotation: popup.visible ? 180 : 0
+    }
 }

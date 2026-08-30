@@ -65,6 +65,7 @@ private:
     //-----------------------------------------------------------------------
     VersionListModel m_versionListModel;
     VanillaManifestHandler vanillaHandler;
+    FlavorInfo::eFlavors m_activeFlavor = FlavorInfo::VANILLA;
 
 signals:
     //-----------------------------------------------------------------------

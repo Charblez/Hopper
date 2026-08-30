@@ -30,7 +30,7 @@ Item
         anchors.margins: 12
 
         //-------------------------------------------------------------------
-        // Home Text + New Server Button
+        // Settings Text
         //-------------------------------------------------------------------
         StyledRowLayout
         {
@@ -61,88 +61,38 @@ Item
 
         StyledRowLayout
         {
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-
-            Rectangle
+            ContainerRect
             {
-                Layout.fillHeight: true
                 implicitWidth: 200
-                radius: ThemeManager.outerRadiusPx
-                color: ThemeManager.surface1
-                border.width: ThemeManager.borderWidthPx
-                border.color: ThemeManager.surface2
+                implicitHeight: buttonsLayout.height + ThemeManager.contentSpacingPx * 2
+                Layout.alignment: Qt.AlignTop
 
                 StyledColumnLayout
                 {
-                    anchors.fill: parent
+                    id: buttonsLayout
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.right: parent.right
                     anchors.margins: ThemeManager.contentSpacingPx
 
-                    ButtonGroup { id: settingsPageButtonGroup }
-
-                    VerticalSpacer {}
-
-                    PageSelectorRadioButton
+                    PageSelectorButton
                     {
-                        ButtonGroup.group: settingsPageButtonGroup
                         text: "App"
-                        checked: true
+                        iconSource: "../../rsc/icons/settings.svg"
                     }
 
-                    PageSelectorRadioButton
+                    PageSelectorButton
                     {
-                        ButtonGroup.group: settingsPageButtonGroup
                         text: "Defaults"
-                        checked: true
+                        iconSource: "../../rsc/icons/settings.svg"
                     }
-
-                    PageSelectorRadioButton
-                    {
-                        ButtonGroup.group: settingsPageButtonGroup
-                        text: "Network"
-                        checked: true
-                    }
-
-                    VerticalSpacer {}
                 }
             }
 
-            Rectangle
+            ContainerRect
             {
-                Layout.fillHeight: true
                 Layout.fillWidth: true
-                radius: ThemeManager.outerRadiusPx
-                color: ThemeManager.surface1
-                border.width: ThemeManager.borderWidthPx
-                border.color: ThemeManager.surface2
-
-                StackView
-                {
-                    id: settingsStackView
-
-                    anchors.fill: parent
-                    anchors.margins: ThemeManager.contentSpacingPx
-                }
-            }
-        }
-
-        StyledRowLayout
-        {
-            StyledButton
-            {
-                enabled: AppConfigManager.unsavedChanges
-                secondary: true
-                text: "Revert"
-                onClicked: AppConfigManager.undoChanges()
-            }
-
-            HorizontalSpacer {}
-
-            StyledButton
-            {
-                enabled: AppConfigManager.unsavedChanges
-                text: "Apply"
-                onClicked: AppConfigManager.saveChanges()
+                Layout.fillHeight: true
             }
         }
     }

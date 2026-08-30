@@ -115,6 +115,8 @@ set(qml_sources
         qml/primitives/StyledNumberAnimation.qml
         qml/primitives/StyledRowLayout.qml
         qml/primitives/StyledColumnLayout.qml
+        qml/primitives/ContainerRect.qml
+        qml/primitives/Separator.qml
     #popups
         qml/popups/NewServerPopup.qml
         qml/popups/SignEulaPopup.qml
@@ -129,6 +131,8 @@ set(qml_sources
         qml/widgets/SideBar.qml
         qml/widgets/PageSelectorRadioButton.qml
         qml/widgets/SideBarServerButton.qml
+        qml/widgets/TabSelectorRadioButton.qml
+        qml/widgets/PageSelectorButton.qml
 )
 
 set(resources

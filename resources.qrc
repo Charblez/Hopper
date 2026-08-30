@@ -27,5 +27,9 @@
         <file>qml/primitives/StyledColumnLayout.qml</file>
         <file>qml/pages/ServerDashboardPage.qml</file>
         <file>qml/widgets/SideBarServerButton.qml</file>
+        <file>qml/primitives/ContainerRect.qml</file>
+        <file>qml/primitives/Separator.qml</file>
+        <file>qml/widgets/SettingsPageSelectorRadioButton.qml</file>
+        <file>qml/widgets/PageSelectorButton.qml</file>
     </qresource>
 </RCC>

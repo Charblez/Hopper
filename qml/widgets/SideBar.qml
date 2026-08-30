@@ -39,6 +39,9 @@ Rectangle
 
         ButtonGroup { id: sideBarButtonGroup }
 
+        //-------------------------------------------------------------------
+        // Page Buttons
+        //-------------------------------------------------------------------
         PageSelectorRadioButton
         {
             ButtonGroup.group: sideBarButtonGroup
@@ -46,7 +49,7 @@ Rectangle
             iconSource: "../../rsc/icons/home.svg"
             collapsed: root.collapsed
             checked: true
-            onCheckedChanged: if(checked) openPage("../pages/HomePage.qml")
+            onCheckedChanged: openPage("../pages/HomePage.qml")
         }
 
         PageSelectorRadioButton
@@ -55,16 +58,13 @@ Rectangle
             text: "Settings"
             iconSource: "../../rsc/icons/settings.svg"
             collapsed: root.collapsed
-            onClicked: if(checked) openPage("../pages/SettingsPage.qml")
+            onClicked: openPage("../pages/SettingsPage.qml")
         }
 
-        ServerListProxyModel
-        {
-            id: serverFilterModel
-            sourceModel: ServerManager.serverListModel
-            hideUnfavorited: true
-        }
 
+        //-------------------------------------------------------------------
+        // Recent Server Section
+        //-------------------------------------------------------------------
         SectionHeader
         {
             visible: root._recentServer !== null
@@ -75,20 +75,21 @@ Rectangle
             font.pixelSize: 10
         }
 
+        //-------------------------------------------------------------------
+        // Recent Server Item
+        //-------------------------------------------------------------------
         Item
         {
             id: recentServerContainer
 
             Layout.fillWidth: true
-            clip: true
-
             Layout.preferredHeight: root._recentServer ? recentServerLoader.implicitHeight : 0
-            Behavior on Layout.preferredHeight { StyledNumberAnimation {} }
-
-            opacity: root._recentServer ? 1.0 : 0.0
-            Behavior on opacity { StyledNumberAnimation {} }
-
+            clip: true
             visible: opacity > 0
+            opacity: root._recentServer ? 1.0 : 0.0
+
+            Behavior on opacity { StyledNumberAnimation {} }
+            Behavior on Layout.preferredHeight { StyledNumberAnimation {} }
 
             Loader
             {
@@ -102,11 +103,7 @@ Rectangle
                     ButtonGroup.group: sideBarButtonGroup
                     collapsed: root.collapsed
                     server: root._recentServer
-
-                    onClicked:
-                    {
-                        if (checked && server) openServerDashboard(server)
-                    }
+                    onClicked: if(checked && server) openServerDashboard(server)
 
                     Connections
                     {
@@ -114,10 +111,7 @@ Rectangle
 
                         function onFavoritedChanged()
                         {
-                            if(server.favorited)
-                            {
-                                root._recentServer = null
-                            }
+                            if(server.favorited) root._recentServer = null
                         }
                     }
                 }
@@ -126,18 +120,26 @@ Rectangle
             Behavior on y { StyledNumberAnimation {} }
         }
 
+        //-------------------------------------------------------------------
+        // Favorited Servers
+        //-------------------------------------------------------------------
         SectionHeader
         {
             leftBarOn: false
             text: root.collapsed ? "" : "Favorites"
             textColor: ThemeManager.contrastDull
-            barColor: ThemeManager.surface2
             font.pixelSize: 10
 
             Behavior on y { StyledNumberAnimation {} }
 
         }
 
+        ServerListProxyModel
+        {
+            id: serverFilterModel
+            sourceModel: ServerManager.serverListModel
+            hideUnfavorited: true
+        }
         ListView
         {
             id: favoritedListView
@@ -151,8 +153,8 @@ Rectangle
                 ButtonGroup.group: sideBarButtonGroup
 
                 required property Server modelData
-                width: favoritedListView.width
 
+                width: favoritedListView.width
                 collapsed: root.collapsed
                 server: modelData
                 opacity: 0.0

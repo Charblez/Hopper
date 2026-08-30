@@ -18,6 +18,78 @@ import QtQuick.Dialogs
 StyledPopup
 {
     //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+
+    //Validations
+    readonly property bool _valid: _nameValid && _advancedValid
+
+    readonly property bool _advancedValid: !(javaRamContainer.xmsEmpty
+                                             || javaRamContainer.xmsEmpty
+                                             || javaRamContainer.xmsGreater
+                                             || javaRamContainer.xmxLess)
+
+    readonly property bool _resettable: serverNameTF.text.length > 0
+                                       || _iconUrl !== ""
+                                       || +javaXmsTF.text !== _defaultsSettings.javaXms
+                                       || +javaXmxTF.text !== _defaultsSettings.javaXmx
+                                       || javaArgsTF.text.length > 0
+
+    readonly property bool _nameValid: !ServerManager.serverListModel.containsName(serverNameTF.text)
+                                       && serverNameTF.text !== ""
+
+    //Layout properties
+    property bool _advancedSectionOpen: false
+
+    //creation properties
+    property string _iconUrl: ""
+    property int _flavor: FlavorInfo.VANILLA
+    property int _build: -1
+    property string _loader: ""
+    property string _installer: ""
+
+    //Defaults
+    readonly property DefaultsSettings _defaultsSettings: SettingsManager.defaultsSettings
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function reset()
+    {
+        setFlavor(FlavorInfo.VANILLA)
+        _advancedSectionOpen = false
+        serverNameTF.text = ""
+        javaArgsTF.text = _defaultsSettings.javaArgs
+        javaXmsTF.text = _defaultsSettings.javaXms
+        javaXmxTF.text = _defaultsSettings.javaXmx
+        _iconUrl = ""
+    }
+
+    function setFlavor(flavor)
+    {
+        VersionManifestManager.selectVersionList(flavor)
+        _flavor = flavor
+        versionCombo.currentIndex = 0
+    }
+
+    function createServer()
+    {
+        if(!_valid) return
+
+        ServerManager.createServer(serverNameTF.text,
+                                   versionCombo.currentValue,
+                                   _flavor,
+                                   _build,
+                                   _loader,
+                                   _installer,
+                                   _iconUrl,
+                                   javaXmsTF.text,
+                                   javaXmxTF.text,
+                                   javaArgsTF.text.split(" "),
+                                   "java") //to fix later when adding java detection
+    }
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -30,10 +102,7 @@ StyledPopup
     //-----------------------------------------------------------------------
     Component.onCompleted: vanillaRadioButton.click()
 
-    //-------------------------------------------------------------------
-    // Server Icon Dialog
-    //-------------------------------------------------------------------
-    FileDialog
+    FileDialog /* Server Icon Dialog */
     {
         id: serverIconDialog
 
@@ -45,14 +114,10 @@ StyledPopup
     //-------------------------------------------------------------------
     // Main Content
     //-------------------------------------------------------------------
-    ColumnLayout
+    StyledColumnLayout
     {
-        spacing: ThemeManager.contentSpacingPx
         anchors.fill: parent
 
-        //-------------------------------------------------------------------
-        // Popup Header
-        //-------------------------------------------------------------------
         SectionHeader
         {
             text: "Create Server"
@@ -61,17 +126,9 @@ StyledPopup
             rightBarOn: false
         }
 
-        //-------------------------------------------------------------------
-        // Visual Information Container
-        //-------------------------------------------------------------------
-        RowLayout
+        StyledRowLayout
         {
-            spacing: ThemeManager.contentSpacingPx
-
-            //-------------------------------------------------------------------
-            // Server Icon
-            //-------------------------------------------------------------------
-            ServerIcon
+            ServerIcon /* Server Icon */
             {
                 Layout.preferredHeight: serverNameColumn.implicitHeight
                 Layout.preferredWidth: serverNameColumn.implicitHeight
@@ -81,16 +138,14 @@ StyledPopup
                 blur: iconHoverHandler.hovered
 
                 serverName: serverNameTF.text
-                url: _iconUrl
+                source: _iconUrl
 
                 HoverHandler
                 {
                     id: iconHoverHandler
                 }
 
-                //-------------------------------------------------------------------
-                // Remove Icon Button
-                //-------------------------------------------------------------------
+                /* Remove Icon Button */
                 StyledButton
                 {
                     implicitHeight: ThemeManager.fieldHeightPx
@@ -109,42 +164,23 @@ StyledPopup
 
                     onClicked: root._iconUrl = ""
 
-                    Behavior on opacity
-                    {
-                        NumberAnimation
-                        {
-                            duration: ThemeManager.transitionTime
-                            easing.type: Easing.OutCubic
-                        }
-                    }
+                    Behavior on opacity { StyledNumberAnimation {} }
                 }
             }
 
-            //-------------------------------------------------------------------
-            // Server Name Text + Server Name + Change Icon Button + Reset Button
-            //-------------------------------------------------------------------
-            ColumnLayout
+            StyledColumnLayout /* Server Name & Change Icon Button & Reset Button */
             {
                 id: serverNameColumn
-                spacing: ThemeManager.contentSpacingPx
 
-                //-------------------------------------------------------------------
-                // Server Name Text
-                //-------------------------------------------------------------------
-                Text
+                StyledText /* Server Name Text */
                 {
                     text: _nameValid ? "Server Name"
                           : serverNameTF.text === "" ? "Server Name Empty"
                           : "Server Name Taken"
                     color: _nameValid ? ThemeManager.contrast : ThemeManager.bad
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
                 }
 
-                //-------------------------------------------------------------------
-                // Server Name Text Field
-                //-------------------------------------------------------------------
-                StyledTextField
+                StyledTextField /* Server Name TextField */
                 {
                     id: serverNameTF
                     Layout.fillWidth: true
@@ -156,9 +192,7 @@ StyledPopup
                     }
                 }
 
-                //-------------------------------------------------------------------
-                // Change Icon Button + Reset Button
-                //-------------------------------------------------------------------
+                /* Change Icon Button & Reset Button */
                 RowLayout
                 {
                     StyledButton
@@ -181,18 +215,11 @@ StyledPopup
             }
         }
 
-        //-------------------------------------------------------------------
-        // Flavor Information Header
-        //-------------------------------------------------------------------
         SectionHeader { text: "Flavor" }
 
-        //-------------------------------------------------------------------
-        // Flavor Radio Buttons
-        //-------------------------------------------------------------------
-        RowLayout
+        StyledRowLayout /* Flavor Radio Buttons */
         {
             Layout.fillWidth: true
-            spacing: ThemeManager.contentSpacingPx
 
             ButtonGroup { id: flavorButtonGroup }
 
@@ -209,48 +236,30 @@ StyledPopup
             HorizontalSpacer {}
         }
 
-        //-------------------------------------------------------------------
-        // Version Information Header
-        //-------------------------------------------------------------------
         SectionHeader { text: "Version" }
 
-        //-------------------------------------------------------------------
-        // Snapshots CheckBox + Version Combo
-        //-------------------------------------------------------------------
-        RowLayout
+        StyledRowLayout /* Snapshots CheckBox & Version Combo */
         {
             Layout.fillWidth: true
-            spacing: ThemeManager.contentSpacingPx
 
-            //-------------------------------------------------------------------
-            // Snapshots CheckBox
-            //-------------------------------------------------------------------
-            StyledCheckBox
+            StyledCheckBox /* Snapshots CheckBox */
             {
-                onClicked: versionListFilterProxyModel.showSnapshots = checked
+                id: showSnapshotsCB
             }
 
-            Text
+            StyledText
             {
                 text: "Snapshots"
-                font.family: ThemeManager.font
-                font.weight: Font.DemiBold
-                color: ThemeManager.contrast
             }
 
-            //-------------------------------------------------------------------
-            // Version List Filter Model
-            //-------------------------------------------------------------------
-            VersionListFilterProxyModel
+            VersionListFilterProxyModel /* Version List Filter Model */
             {
                 id: versionListFilterProxyModel
                 sourceModel: VersionManifestManager.versionListModel
+                showSnapshots: showSnapshotsCB.checked
             }
 
-            //-------------------------------------------------------------------
-            // Version Combo
-            //-------------------------------------------------------------------
-            StyledCombo
+            StyledCombo /* Version Combo */
             {
                 id: versionCombo
                 Layout.fillWidth: true
@@ -297,10 +306,7 @@ StyledPopup
             }
         }
 
-        //-------------------------------------------------------------------
-        // Advanced Information
-        //-------------------------------------------------------------------
-        ExpandableSection
+        ExpandableSection /* Advanced */
         {
             id: advancedSection
             Layout.fillWidth: true
@@ -313,13 +319,9 @@ StyledPopup
 
                 SectionHeader { text: "Java" }
 
-                //-------------------------------------------------------------------
-                // Min & Max RAM
-                //-------------------------------------------------------------------
-                RowLayout
+                StyledRowLayout /* Min & Max RAM */
                 {
                     id: javaRamContainer
-                    spacing: ThemeManager.contentSpacingPx
                     Layout.fillWidth: true
 
                     readonly property bool xmsEmpty: javaXmsTF.text.length === 0
@@ -327,19 +329,16 @@ StyledPopup
                     readonly property bool xmsGreater: +javaXmsTF.text > +javaXmxTF.text
                     readonly property bool xmxLess: +javaXmxTF.text < +javaXmsTF.text
 
-                    ColumnLayout
+                    StyledColumnLayout /* Min RAM */
                     {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        spacing: ThemeManager.contentSpacingPx
 
-                        Text
+                        StyledText
                         {
                             text: javaRamContainer.xmsEmpty ? "Min RAM (MB) Empty"
                                                             : javaRamContainer.xmsGreater ? "Higher than Max RAM"
                                                             : "Min RAM (MB)"
-                            font.family: ThemeManager.font
-                            font.weight: Font.DemiBold
                             color: javaRamContainer.xmsEmpty || javaRamContainer.xmsGreater ? ThemeManager.bad : ThemeManager.contrast
                         }
 
@@ -358,18 +357,16 @@ StyledPopup
                         }
                     }
 
-                    ColumnLayout
+                    StyledColumnLayout /* Max RAM */
                     {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        spacing: ThemeManager.contentSpacingPx
-                        Text
+
+                        StyledText
                         {
                             text: javaRamContainer.xmxEmpty ? "Max RAM (MB) Empty"
                                                             : javaRamContainer.xmsGreater ? "Lower than Min RAM"
                                                             : "Max RAM (MB)"
-                            font.family: ThemeManager.font
-                            font.weight: Font.DemiBold
                             color: javaRamContainer.xmxEmpty || javaRamContainer.xmxLess ? ThemeManager.bad : ThemeManager.contrast
                         }
 
@@ -389,15 +386,10 @@ StyledPopup
                     }    
                 }
 
-                //-------------------------------------------------------------------
-                // JVM Args
-                //-------------------------------------------------------------------
-                Text
+                /* JVM Args */
+                StyledText
                 {
                     text: "Custom JVM Args"
-                    font.family: ThemeManager.font
-                    font.weight: Font.DemiBold
-                    color: ThemeManager.contrast
                 }
 
                 StyledTextField
@@ -425,10 +417,7 @@ StyledPopup
             }
         }
 
-        //-------------------------------------------------------------------
-        // Create Button + Cancel Button + Advanced Toggle
-        //-------------------------------------------------------------------
-        RowLayout
+        StyledRowLayout /* Create Button & Advanced Toggle & Creat Button */
         {
             //-------------------------------------------------------------------
             // Cancel Button
@@ -464,7 +453,6 @@ StyledPopup
             {
                 text: "Create"
                 enabled: _valid
-                Layout.preferredWidth: 120
 
                 onClicked:
                 {
@@ -474,77 +462,4 @@ StyledPopup
             }
         }
     }
-
-    //-----------------------------------------------------------------------
-    // Functions
-    //-----------------------------------------------------------------------
-    function reset()
-    {
-        setFlavor(FlavorInfo.VANILLA)
-        _advancedSectionOpen = false
-        serverNameTF.text = ""
-        javaArgsTF.text = _defaultsSettings.javaArgs
-        javaXmsTF.text = _defaultsSettings.javaXms
-        javaXmxTF.text = _defaultsSettings.javaXmx
-        _iconUrl = ""
-    }
-
-    function setFlavor(flavor)
-    {
-        VersionManifestManager.selectVersionList(flavor)
-        _flavor = flavor
-        versionCombo.currentIndex = 0
-    }
-
-    function createServer()
-    {
-        if(!_valid) return
-
-        ServerManager.createServer(serverNameTF.text,
-                                   versionCombo.currentValue,
-                                   _flavor,
-                                   _build,
-                                   _loader,
-                                   _installer,
-                                   _iconUrl,
-                                   javaXmsTF.text,
-                                   javaXmxTF.text,
-                                   javaArgsTF.text.split(" "),
-                                   "java") //to fix later when adding java detection
-    }
-
-    //-----------------------------------------------------------------------
-    // Internal Properties
-    //-----------------------------------------------------------------------
-
-    //Validations
-    readonly property bool _valid: _nameValid && _advancedValid
-
-    readonly property bool _advancedValid: !(javaRamContainer.xmsEmpty
-                                             || javaRamContainer.xmsEmpty
-                                             || javaRamContainer.xmsGreater
-                                             || javaRamContainer.xmxLess)
-
-    readonly property bool _resettable: serverNameTF.text.length > 0
-                                       || _iconUrl !== ""
-                                       || +javaXmsTF.text !== _defaultsSettings.javaXms
-                                       || +javaXmxTF.text !== _defaultsSettings.javaXmx
-                                       || javaArgsTF.text.length > 0
-
-    readonly property bool _nameValid: !ServerManager.serverListModel.containsName(serverNameTF.text)
-                                       && serverNameTF.text !== ""
-
-    //Layout properties
-    property bool _advancedSectionOpen: false
-
-    //creation properties
-    property string _iconUrl: ""
-    property int _flavor: FlavorInfo.VANILLA
-    property int _build: -1
-    property string _loader: ""
-    property string _installer: "" 
-
-    //Defaults
-    readonly property DefaultsSettings _defaultsSettings: SettingsManager.defaultsSettings
-
 }

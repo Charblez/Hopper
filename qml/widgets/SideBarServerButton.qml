@@ -14,87 +14,70 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 // QML Definition
 //---------------------------------------------------------------------------
-RadioButton
+StyledRadioButton
 {
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    required property Server server
+    property bool collapsed: false
+
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    hoverEnabled: true
-    implicitHeight: ThemeManager.fieldHeightPx * 1.5
-    Layout.fillWidth: true
-    contentItem : null
     indicator: null
+    contentItem: null
+    implicitHeight: ThemeManager.fieldHeightPx * 1.5
+    radius: ThemeManager.innerRadiusPx / 2
+    Layout.fillWidth: true
+
+    backgroundColor: ThemeManager.surface1
+    backgroundColorHovered: ThemeManager.surface2
+    backgroundColorSelected: ThemeManager.surface2
+    backgroundColorDisabled: backgroundColor
+
+    borderColor: ThemeManager.surface1
+    borderColorHovered: ThemeManager.surface3
+    borderColorSelected: collapsed ? ThemeManager.primary0 : ThemeManager.surface3
+    borderColorDisabled: borderColor
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    background: Rectangle
-    {
-        id: buttonBackground
-        radius: ThemeManager.innerRadiusPx / 2
-        color: !root.enabled ? root.backgroundColorDisabled :
-               root.checked ? root.backgroundColorSelected :
-               root.hovered ? root.backgroundColorHovered :
-               root.backgroundColor
-
-        border.color: !root.enabled ? root.borderColorDisabled :
-                      root.checked ? root.borderColorSelected :
-                      root.hovered ? root.borderColorHovered :
-                      root.borderColor
-
-        border.width: ThemeManager.borderWidthPx
-
-        Behavior on color { StyledColorAnimation {} }
-        Behavior on border.color { StyledColorAnimation {} }
-    }
-
     ServerIcon
     {
         id: icon
+
+        anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: root.collapsed ? (parent.width - width) / 2
+        anchors.leftMargin: root.collapsed ? (parent.width - icon.width) / 2
                             : root.checked ? ThemeManager.contentSpacingPx + indicatorBar.x
                             : ThemeManager.contentSpacingPx
-        anchors.topMargin: ThemeManager.contentSpacingPx
-        anchors.bottomMargin: ThemeManager.contentSpacingPx
 
         serverName: server.name
-        url: server.iconPath
-        radius: 4
-        implicitWidth: height
+        source: server.iconPath
+        radius: ThemeManager.innerRadiusPx / 2
+        implicitWidth: parent.height - ThemeManager.contentSpacingPx * 2
+        implicitHeight: implicitWidth
 
         Behavior on anchors.leftMargin { StyledNumberAnimation {} }
     }
 
-    Text
+    StyledText
     {
+        text: server.name
+        opacity : root.collapsed ? 0.0 : 1.0
+        anchors.verticalCenter: parent.verticalCenter
         anchors.left: icon.right
         anchors.leftMargin: ThemeManager.contentSpacingPx
         anchors.right: parent.right
         anchors.rightMargin: ThemeManager.contentSpacingPx
-        anchors.verticalCenter: parent.verticalCenter
-
-        visible: opacity > 0
-
-        text: server.name
-
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
-        font.pixelSize: 13
 
         color: !root.enabled ? root.contentColorDisabled :
                root.checked ? root.contentColorSelected :
                root.hovered ? root.contentColorHovered :
                root.contentColor
-
-        opacity : root.collapsed ? 0 : 1
-        elide: Text.ElideRight
-
-        Behavior on opacity { StyledNumberAnimation {} }
-        Behavior on color { StyledColorAnimation {} }
     }
 
     Rectangle
@@ -104,46 +87,16 @@ RadioButton
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.leftMargin: ThemeManager.contentSpacingPx
+        anchors.leftMargin: root.collapsed ? 0 : ThemeManager.contentSpacingPx
         anchors.topMargin: ThemeManager.contentSpacingPx
         anchors.bottomMargin: ThemeManager.contentSpacingPx
 
         implicitWidth: 3
         radius: 2
         color: ThemeManager.primary0
-
         opacity: root.checked && !root.collapsed ? 1.0 : 0.0
 
+        Behavior on anchors.leftMargin { StyledNumberAnimation {} }
         Behavior on opacity { NumberAnimation { duration: root.transitionTime } }
     }
-
-    //-----------------------------------------------------------------------
-    // Aliases
-    //-----------------------------------------------------------------------
-    property alias borderWidth: buttonBackground.border.width
-    property alias radius: buttonBackground.radius
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    required property Server server
-
-    property int transitionTime: 100
-    property bool collapsed: false
-
-    property color backgroundColor: ThemeManager.surface1
-    property color backgroundColorHovered: ThemeManager.surface2
-    property color backgroundColorSelected: ThemeManager.surface2
-    property color backgroundColorDisabled: backgroundColor
-
-    property color contentColor: ThemeManager.contrastDull
-    property color contentColorHovered: ThemeManager.contrast
-    property color contentColorSelected: ThemeManager.contrast
-    property color contentColorDisabled: contentColor
-
-    property color borderColor: ThemeManager.surface1
-    property color borderColorHovered: ThemeManager.surface3
-    property color borderColorSelected: collapsed ? ThemeManager.primary0 : ThemeManager.surface3
-    property color borderColorDisabled: borderColor
-
 }

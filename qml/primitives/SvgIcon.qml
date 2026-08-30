@@ -17,11 +17,25 @@ import QtQuick.Layouts
 Item
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property int size: 18
+    property string source: ""
+    property color color: ThemeManager.contrast
+    property int transitionTime: ThemeManager.transitionTime
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
     implicitWidth: root.size
     implicitHeight: root.size
+    visible: root.source !== ""
+
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on rotation { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -51,14 +65,4 @@ Item
         Behavior on colorizationColor { StyledColorAnimation {} }
         Behavior on opacity { StyledNumberAnimation {} }
     }
-
-    Behavior on rotation { StyledNumberAnimation {} }
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property int size: 18
-    property url source
-    property color color: ThemeManager.contrast
-    property int transitionTime: ThemeManager.transitionTime
 }

@@ -36,6 +36,8 @@ VersionManifestManager &VersionManifestManager::instance()
 //-----------------------------------------------------------------------
 void VersionManifestManager::selectVersionList(FlavorInfo::eFlavors arg_flavor)
 {
+    if(arg_flavor == m_activeFlavor) return;
+    m_activeFlavor = arg_flavor;
     m_versionListModel.selectVersionList(arg_flavor);
 }
 
@@ -57,7 +59,7 @@ void VersionManifestManager::updateManifests()
 //-----------------------------------------------------------------------
 void VersionManifestManager::init()
 {
-    selectVersionList(FlavorInfo::VANILLA);
+    m_versionListModel.selectVersionList(FlavorInfo::VANILLA);
 
     if(NetworkConnectionManager::instance().connectionState() != NetworkConnectionManager::eNetworkConnectionState::ONLINE)
     {

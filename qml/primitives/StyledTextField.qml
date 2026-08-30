@@ -17,6 +17,53 @@ import QtQuick.Layouts
 Rectangle
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property string iconSourceFilled: "../../rsc/icons/cross.svg"
+    property string iconSourceEmpty: "../../rsc/icons/cross.svg"
+    property int transitionTime: ThemeManager.transitionTime
+
+    property color backgroundColor: ThemeManager.surface2
+    property color backgroundColorHovered: backgroundColor
+    property color backgroundColorEditing: backgroundColor
+    property color backgroundColorDisabled: backgroundColor
+
+    property color borderColor: ThemeManager.surface3
+    property color borderColorHovered: ThemeManager.primary0
+    property color borderColorEditing: ThemeManager.primary0
+    property color borderColorDisabled: backgroundColor
+
+    property color textColor: ThemeManager.contrast
+    property color textColorHovered: textColor
+    property color textColorEditing: textColor
+    property color textColorDisabled: textColor
+
+    property color iconColor: ThemeManager.contrastDull
+    property color iconColorHovered: ThemeManager.contrast
+    property color iconColorFilled: iconColor
+    property color iconColorDisabled: iconColor
+
+    property color highlightedTextColor: ThemeManager.primary0
+    property color placeholderTextColor: ThemeManager.contrastDull
+    property color selectedTextColor: ThemeManager.contrast
+
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias text: tf.text
+    property alias placeholderText: tf.placeholderText
+    property alias font: tf.font
+    property alias iconSize: icon.size
+    property alias validator: tf.validator
+
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    signal accepted()
+    signal editingFinished()
+    signal keyPressed(var event)
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -32,6 +79,12 @@ Rectangle
     border.width: ThemeManager.borderWidthPx
     radius: ThemeManager.innerRadiusPx
     implicitHeight: ThemeManager.fieldHeightPx
+
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on color { StyledColorAnimation {} }
+    Behavior on border.color { StyledColorAnimation {} }
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -103,57 +156,4 @@ Rectangle
             }
         }
     }
-
-    //-----------------------------------------------------------------------
-    // Behaviors
-    //-----------------------------------------------------------------------
-    Behavior on color { StyledColorAnimation {} }
-    Behavior on border.color { StyledColorAnimation {} }
-
-    //-----------------------------------------------------------------------
-    // Signals
-    //-----------------------------------------------------------------------
-    signal accepted()
-    signal editingFinished()
-    signal keyPressed(var event)
-
-    //-----------------------------------------------------------------------
-    // Aliases
-    //-----------------------------------------------------------------------
-    property alias text: tf.text
-    property alias placeholderText: tf.placeholderText
-    property alias font: tf.font
-    property alias iconSize: icon.size
-    property alias validator: tf.validator
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property url iconSourceFilled: "../../rsc/icons/cross.svg"
-    property url iconSourceEmpty: "../../rsc/icons/cross.svg"
-    property int transitionTime: ThemeManager.transitionTime
-
-    property color backgroundColor: ThemeManager.surface2
-    property color backgroundColorHovered: backgroundColor
-    property color backgroundColorEditing: backgroundColor
-    property color backgroundColorDisabled: backgroundColor
-
-    property color borderColor: ThemeManager.surface3
-    property color borderColorHovered: ThemeManager.primary0
-    property color borderColorEditing: ThemeManager.primary0
-    property color borderColorDisabled: backgroundColor
-
-    property color textColor: ThemeManager.contrast
-    property color textColorHovered: textColor
-    property color textColorEditing: textColor
-    property color textColorDisabled: textColor
-
-    property color iconColor: ThemeManager.contrastDull
-    property color iconColorHovered: ThemeManager.contrast
-    property color iconColorFilled: iconColor
-    property color iconColorDisabled: iconColor
-
-    property color highlightedTextColor: ThemeManager.primary0
-    property color placeholderTextColor: ThemeManager.contrastDull
-    property color selectedTextColor: ThemeManager.contrast
 }

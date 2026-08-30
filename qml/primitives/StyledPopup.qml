@@ -17,6 +17,17 @@ import QtQuick.Layouts
 Popup
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property real blurAmount: 1.0
+    property int transitionTime: 200
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    property real _currentBlur: 0.0
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -28,16 +39,16 @@ Popup
     parent: Overlay.overlay
 
     //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on height { StyledNumberAnimation {} }
+
+    //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    background: Rectangle
+    background: ContainerRect
     {
         ActiveFocusCatcher {}
-
-        color: ThemeManager.surface1
-        radius: ThemeManager.outerRadiusPx
-        border.color: ThemeManager.surface2
-        border.width: ThemeManager.borderWidthPx
     }
 
     enter: Transition
@@ -45,7 +56,7 @@ Popup
         ParallelAnimation
         {
             StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 }
-            NumberAnimation { property: "_currentBlur"; from: 0.0; to: root.blurAmount }
+            StyledNumberAnimation { property: "_currentBlur"; from: 0.0; to: root.blurAmount }
         }
     }
 
@@ -54,11 +65,11 @@ Popup
         ParallelAnimation
         {
             StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 }
-            NumberAnimation { property: "_currentBlur"; from: root.blurAmount; to: 0.0 }
+            StyledNumberAnimation { property: "_currentBlur"; from: root.blurAmount; to: 0.0 }
         }
     }
 
-    Overlay.modal: Item
+    Overlay.modal: Item /* Background Blur + Dim */
     {
         id: overlayItem
         anchors.fill: parent
@@ -93,19 +104,4 @@ Popup
 
         Behavior on opacity { StyledNumberAnimation {} }
     }
-    //-----------------------------------------------------------------------
-    // Behaviors
-    //-----------------------------------------------------------------------
-    Behavior on height { StyledNumberAnimation {} }
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property real blurAmount: 1.0
-    property int transitionTime: 200
-
-    //-----------------------------------------------------------------------
-    // Internal Properties
-    //-----------------------------------------------------------------------
-    property real _currentBlur: 0.0
 }

@@ -19,8 +19,6 @@ StyledRadioButton
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
-    borderWidth: 2
-    radius: ThemeManager.innerRadiusPx
-    implicitHeight: ThemeManager.innerRadiusPx * 2
+    implicitHeight: radius * 2
     implicitWidth: 80
 }

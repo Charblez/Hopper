@@ -17,20 +17,24 @@ import QtQuick.Layouts
 Text
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property int transitionTime: ThemeManager.transitionTime
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
     font.family: ThemeManager.font
     font.weight: Font.DemiBold
+    font.pixelSize: 13
     color: ThemeManager.contrast
+    elide: Text.ElideRight
+    visible: root.text.length !== 0 && opacity > 0.0
 
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
     Behavior on color { StyledColorAnimation {} }
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property int transitionTime: ThemeManager.transitionTime
+    Behavior on opacity { StyledNumberAnimation {} }
 }

@@ -17,6 +17,35 @@ import QtQuick.Layouts
 RadioButton
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property int transitionTime: 100
+
+    property color backgroundColor: ThemeManager.surface2
+    property color backgroundColorHovered: backgroundColor
+    property color backgroundColorSelected: ThemeManager.primaryFill
+    property color backgroundColorDisabled: backgroundColor
+
+    property color contentColor: ThemeManager.contrastDull
+    property color contentColorHovered: ThemeManager.contrast
+    property color contentColorSelected: ThemeManager.contrast
+    property color contentColorDisabled: contentColor
+
+    property color borderColor: ThemeManager.surface3
+    property color borderColorHovered: ThemeManager.primary0
+    property color borderColorSelected: ThemeManager.primary0
+    property color borderColorDisabled: borderColor
+
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias borderWidth: buttonBackground.border.width
+    property alias radius: buttonBackground.radius
+    property alias iconSize: icon.size
+    property alias iconSource: icon.source
+    property alias iconRotation: icon.rotation
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -46,77 +75,35 @@ RadioButton
         Behavior on border.color { StyledColorAnimation {} }
     }
 
-    contentItem : Item
+    contentItem: Item /* Icon & Text Container */
     {
         implicitWidth: buttonContent.implicitWidth
         implicitHeight: buttonContent.implicitHeight
 
-        RowLayout
+        StyledRowLayout
         {
             id: buttonContent
             anchors.centerIn: parent
-            spacing: ThemeManager.contentSpacingPx
 
-            Text
-            {
-                id: buttonText
-
-                visible: root.text.length !== 0
-
-                text: root.text
-
-                font.family: ThemeManager.font
-                font.weight: Font.DemiBold
-                font.pixelSize: 13
-
-                color: !root.enabled ? root.contentColorDisabled :
-                       root.checked ? root.contentColorSelected :
-                       root.hovered ? root.contentColorHovered :
-                       root.contentColor
-
-                Behavior on color { StyledColorAnimation {} }
-            }
-
-            SvgIcon
+            SvgIcon /* Button Icon */
             {
                 id: icon
-                visible: root.iconSource !== ""
-                source: root.iconSource
                 color: !root.enabled ? root.contentColorDisabled :
                        root.checked ? root.contentColorSelected :
                        root.hovered ? root.contentColorHovered :
                        root.contentColor
+            }
 
-                Behavior on color { StyledColorAnimation {} }
+            StyledText /* Button Text */
+            {
+                id: buttonText
+                text: root.text
+
+                color: !root.enabled ? root.contentColorDisabled :
+                       root.checked ? root.contentColorSelected :
+                       root.hovered ? root.contentColorHovered :
+                       root.contentColor
             }
         }
     }
-
-    //-----------------------------------------------------------------------
-    // Aliases
-    //-----------------------------------------------------------------------
-    property alias borderWidth: buttonBackground.border.width
-    property alias radius: buttonBackground.radius
-
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property int transitionTime: 100
-
-    property color backgroundColor: ThemeManager.surface2
-    property color backgroundColorHovered: backgroundColor
-    property color backgroundColorSelected: ThemeManager.primaryFill
-    property color backgroundColorDisabled: backgroundColor
-
-    property color contentColor: ThemeManager.contrastDull
-    property color contentColorHovered: ThemeManager.contrast
-    property color contentColorSelected: ThemeManager.contrast
-    property color contentColorDisabled: contentColor
-
-    property color borderColor: ThemeManager.surface3
-    property color borderColorHovered: ThemeManager.primary0
-    property color borderColorSelected: ThemeManager.primary0
-    property color borderColorDisabled: borderColor
-
-    property string iconSource: ""
 }

@@ -17,6 +17,21 @@ import QtQuick.Layouts
 StyledPopup
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property Server _server: null
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function setId(id)
+    {
+        _server = ServerManager.serverListModel.getServer(id)
+        if(_server) root.open()
+        else root.close()
+    }
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -30,9 +45,8 @@ StyledPopup
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ColumnLayout
+    StyledColumnLayout
     {
-        spacing: ThemeManager.contentSpacingPx
         anchors.fill: parent
 
         SectionHeader
@@ -43,10 +57,9 @@ StyledPopup
             rightBarOn: false
         }
 
-        RowLayout
+        StyledRowLayout
         {
             Layout.fillWidth: true
-            spacing: ThemeManager.contentSpacingPx
             Layout.alignment: Qt.AlignHCenter
 
             StyledCheckBox
@@ -54,14 +67,11 @@ StyledPopup
                 id: iAgreeCB
             }
 
-            Text
+            StyledText
             {
                 text: 'I agree to the <a href="https://www.minecraft.net/en-us/eula">Minecraft EULA</a>'
                 textFormat: Text.StyledText
                 linkColor: ThemeManager.primary0
-                font.family: ThemeManager.font
-                font.weight: Font.DemiBold
-                color: ThemeManager.contrast
 
                 onLinkActivated: (link) =>
                 {
@@ -76,16 +86,13 @@ StyledPopup
             }
         }
 
-        RowLayout
+        StyledRowLayout
         {
             Layout.fillWidth: true
-            spacing: ThemeManager.contentSpacingPx
 
             StyledButton
             {
                 text: "Cancel"
-                Layout.preferredWidth: 120
-
                 onClicked: root.close()
             }
 
@@ -95,7 +102,6 @@ StyledPopup
             {
                 text: "Sign"
                 enabled: iAgreeCB.checked && _server !== null
-                Layout.preferredWidth: 120
 
                 onClicked:
                 {
@@ -109,18 +115,7 @@ StyledPopup
         }
     }
 
-    //-----------------------------------------------------------------------
-    // Functions
-    //-----------------------------------------------------------------------
-    function setId(id)
-    {
-        _server = ServerManager.serverListModel.getServer(id)
-        if(_server) root.open()
-        else root.close()
-    }
 
-    //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    property Server _server: null
+
+
 }

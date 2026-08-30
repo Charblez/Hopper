@@ -31,7 +31,7 @@ Item
     //-------------------------------------------------------------------
     Rectangle
     {
-        visible: root.url === "" || root.url === null
+        visible: root.source === ""
         anchors.fill: parent
 
         radius: root.radius
@@ -47,17 +47,14 @@ Item
         //-------------------------------------------------------------------
         // Server Initials
         //-------------------------------------------------------------------
-        Text
+        StyledText
         {
             id: nameText
             anchors.centerIn: parent
-            color: ThemeManager.contrast
-            font.family: ThemeManager.font
-            font.weight: Font.DemiBold
 
             text:
             {
-                if(root.url !== "") return ""
+                if(root.source !== "") return ""
                 if(root.serverName && root.serverName.trim().length > 0)
                 {
                     var names = root.serverName.trim().split(/\s+/)
@@ -88,7 +85,7 @@ Item
         {
             id: image
             anchors.fill: parent
-            source: root.url
+            source: root.source
             fillMode: Image.PreserveAspectCrop
 
             scale: root.zoom ? root.zoomAmount : 1.0
@@ -146,14 +143,7 @@ Item
     //-----------------------------------------------------------------------
     // Behaviors
     //-----------------------------------------------------------------------
-    Behavior on _currentBlur
-    {
-        NumberAnimation
-        {
-            duration: root.transitionTime
-            easing.type: Easing.OutCubic
-        }
-    }
+    Behavior on _currentBlur { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -181,7 +171,7 @@ Item
     property real blurAmount: 0.5
     property bool dim: false
 
-    property string url: ""
+    property string source: ""
     property string serverName: ""
 
     property real _currentBlur: blur ? blurAmount : 0.0
