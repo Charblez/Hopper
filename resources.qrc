@@ -31,5 +31,7 @@
         <file>qml/primitives/Separator.qml</file>
         <file>qml/widgets/SettingsPageSelectorRadioButton.qml</file>
         <file>qml/widgets/PageSelectorButton.qml</file>
+        <file>qml/widgets/StartStopButton.qml</file>
+        <file>qml/tabs/AppSettingsTab.qml</file>
     </qresource>
 </RCC>

@@ -16,9 +16,15 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 Item
 {
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
     id: root
 
-    Rectangle
+    //-----------------------------------------------------------------------
+    // Component Setup
+    //-----------------------------------------------------------------------
+    Rectangle /* Background */
     {
         anchors.fill: parent
         color: ThemeManager.surface0
@@ -29,10 +35,7 @@ Item
         anchors.fill: parent
         anchors.margins: 12
 
-        //-------------------------------------------------------------------
-        // Settings Text
-        //-------------------------------------------------------------------
-        StyledRowLayout
+        StyledRowLayout /* Header */
         {
             Layout.fillWidth: true
             implicitHeight: ThemeManager.fieldHeightPx
@@ -49,50 +52,50 @@ Item
             Item { implicitHeight: ThemeManager.fieldHeightPx }
         }
 
-        //-------------------------------------------------------------------
-        // Tip Text
-        //-------------------------------------------------------------------
-        StyledText
+        StyledText /* Header tip */
         {
             text: "Manage your app settings"
             color: ThemeManager.contrastDull
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
         }
 
-        StyledRowLayout
+        ContainerRect /* Main content */
         {
-            ContainerRect
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            StyledColumnLayout
             {
-                implicitWidth: 200
-                implicitHeight: buttonsLayout.height + ThemeManager.contentSpacingPx * 2
-                Layout.alignment: Qt.AlignTop
+                anchors.fill: parent
+                anchors.margins: ThemeManager.contentSpacingPx
 
-                StyledColumnLayout
+                StyledRowLayout /* Settings tab selectors */
                 {
-                    id: buttonsLayout
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.margins: ThemeManager.contentSpacingPx
+                    Layout.alignment: Qt.AlignHCenter
 
-                    PageSelectorButton
+                    TabSelectorRadioButton
                     {
                         text: "App"
+                        checked: true
                         iconSource: "../../rsc/icons/settings.svg"
+                        onClicked: settingsPageStackView.replace("../tabs/AppSettingsTab.qml", StackView.Immediate)
                     }
 
-                    PageSelectorButton
+                    TabSelectorRadioButton
                     {
                         text: "Defaults"
-                        iconSource: "../../rsc/icons/settings.svg"
                     }
                 }
-            }
 
-            ContainerRect
-            {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                Separator {}
+
+                StackView
+                {
+                    id: settingsPageStackView
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    initialItem: "../tabs/AppSettingsTab.qml"
+                }
             }
         }
     }

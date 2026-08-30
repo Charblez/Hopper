@@ -71,30 +71,18 @@ Item
             //-------------------------------------------------------------------
             // Start/Stop Button
             //-------------------------------------------------------------------
-            StyledButton
+            StartStopButton
             {
+                startable: root._startable
+                stoppable: root._stoppable
+
                 anchors.centerIn: parent
-                backgroundColor: _startable ? ThemeManager.good : ThemeManager.bad
-                backgroundColorHovered: backgroundColor
-                backgroundColorClicked: backgroundColor
-                borderWidth: 0
+                implicitWidth: ThemeManager.fieldHeightPx * 1.75
+                implicitHeight: implicitWidth
+                opacity: (hoverHandler.hovered && root._startable) || root._stoppable ? 1.0 : 0.0
 
-                iconSource: _startable ? "../../rsc/icons/play.svg" : "../../rsc/icons/stop.svg"
-                iconSize: 24
-
-                width: ThemeManager.fieldHeightPx * 1.75
-                height: width
-
-                enabled: opacity > 0
-                opacity: (hoverHandler.hovered && _startable) || _stoppable ? 1.0 : 0.0
-
-                onClicked:
-                {
-                    if(_startable) ServerManager.startServer(server.id)
-                    if(_stoppable) ServerManager.stopServer(server.id)
-                }
-
-                Behavior on opacity { StyledNumberAnimation {} }
+                onStart: ServerManager.startServer(server.id)
+                onStop: ServerManager.stopServer(server.id)
             }
 
             StyledCheckBox

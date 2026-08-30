@@ -31,6 +31,6 @@ StyledButton
 
     borderColor: ThemeManager.surface1
     borderColorHovered: ThemeManager.surface3
-    borderColorClicked: collapsed ? ThemeManager.primary0 : ThemeManager.surface3
+    borderColorClicked: borderColor
     borderColorDisabled: borderColor
 }

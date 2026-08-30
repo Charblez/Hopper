@@ -55,7 +55,7 @@ RadioButton
             anchors.bottom: parent.bottom
             anchors.leftMargin: ThemeManager.contentSpacingPx
             anchors.rightMargin: ThemeManager.contentSpacingPx
-            anchors.bottomMargin: ThemeManager.contentSpacingPx
+            anchors.bottomMargin: 0
 
             opacity: root.checked ? 1.0 : 0.0
             implicitHeight: 3

@@ -133,6 +133,9 @@ set(qml_sources
         qml/widgets/SideBarServerButton.qml
         qml/widgets/TabSelectorRadioButton.qml
         qml/widgets/PageSelectorButton.qml
+        qml/widgets/StartStopButton.qml
+    #tabs
+        qml/tabs/AppSettingsTab.qml
 )
 
 set(resources
