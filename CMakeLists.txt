@@ -136,6 +136,7 @@ set(qml_sources
         qml/widgets/StartStopButton.qml
     #tabs
         qml/tabs/AppSettingsTab.qml
+        qml/tabs/DefaultsSettingsTab.qml
 )
 
 set(resources

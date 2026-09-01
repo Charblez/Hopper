@@ -89,7 +89,7 @@ bool JsonSettingsHandler::loadDefaultsSettings(DefaultsSettings &arg_settings)
     arg_settings.setJavaXms(obj.value("java_xms").toInt());
     arg_settings.setJavaXmx(obj.value("java_xmx").toInt());
     arg_settings.setJavaBinary(obj.value("java_binary").toString());
-    arg_settings.setJavaArgs(JsonUtils::stringListFromValue(obj.value("java_args")));
+    arg_settings.setJavaArgs(obj.value("java_args").toString());
 
     qCDebug(FS) << "Loaded defaults_settings.json";
     return true;
@@ -114,7 +114,7 @@ bool JsonSettingsHandler::saveDefaultsSettings(const DefaultsSettings &arg_setti
     obj.insert("java_xms", arg_settings.javaXms());
     obj.insert("java_xmx", arg_settings.javaXmx());
     obj.insert("java_binary", arg_settings.javaBinary());
-    obj.insert("java_args", QJsonArray::fromStringList(arg_settings.javaArgs()));
+    obj.insert("java_args", arg_settings.javaArgs());
 
     doc.setObject(obj);
 

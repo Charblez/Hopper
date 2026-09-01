@@ -55,6 +55,7 @@ Rectangle
     property alias font: tf.font
     property alias iconSize: icon.size
     property alias validator: tf.validator
+    property alias readOnly: tf.readOnly
 
     //-----------------------------------------------------------------------
     // Signals
@@ -137,7 +138,7 @@ Rectangle
 
             onClicked:
             {
-                if(tf.text.length > 0)
+                if(tf.text.length > 0 && !tf.readOnly)
                 {
                     tf.clear()
                     root.editingFinished()

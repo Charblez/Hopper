@@ -50,6 +50,7 @@ public:
     void setServers(QList<Server*>* argp_servers);
     void addServer(Server* argp_server);
     void removeServer(const QString& arg_id);
+    void reset();
 
 private:
     //-----------------------------------------------------------------------
@@ -61,7 +62,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QList<Server*>* mp_servers;
+    QList<Server*>* mp_servers = nullptr;
     QSet<QString> m_serverNames;
     QHash<QString, Server*> m_serverLUT;
 

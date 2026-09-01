@@ -33,5 +33,6 @@
         <file>qml/widgets/PageSelectorButton.qml</file>
         <file>qml/widgets/StartStopButton.qml</file>
         <file>qml/tabs/AppSettingsTab.qml</file>
+        <file>qml/tabs/DefaultsSettingsTab.qml</file>
     </qresource>
 </RCC>

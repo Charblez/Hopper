@@ -55,8 +55,8 @@ StyledRadioButton
                             : root.checked ? ThemeManager.contentSpacingPx + indicatorBar.x
                             : ThemeManager.contentSpacingPx
 
-        serverName: server.name
-        source: server.iconPath
+        serverName: server?.name ?? ""
+        source: server?.iconPath ?? ""
         radius: ThemeManager.innerRadiusPx / 2
         implicitWidth: parent.height - ThemeManager.contentSpacingPx * 2
         implicitHeight: implicitWidth
@@ -66,7 +66,7 @@ StyledRadioButton
 
     StyledText
     {
-        text: server.name
+        text: server?.name ?? ""
         opacity : root.collapsed ? 0.0 : 1.0
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: icon.right

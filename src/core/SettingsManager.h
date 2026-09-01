@@ -76,12 +76,12 @@ signals:
     // Signals
     //-----------------------------------------------------------------------
     void appSettingsSaved();
-    void appSettingsSaveFailed(const QString& arg_reason);
+    void appSettingsSaveFailed();
     void defaultsSettingsSaved();
-    void defaultSettingsSaveFailed(const QString& arg_reason);
+    void defaultsSettingsSaveFailed();
     void homePageSettingsSaved();
-    void homePageSettingsSaveFailed(const QString& arg_reason);
+    void homePageSettingsSaveFailed();
     void networkSettingsSaved();
-    void networkSettingsSaveFailed(const QString& arg_reason);
+    void networkSettingsSaveFailed();
 
 };

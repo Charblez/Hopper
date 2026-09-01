@@ -17,12 +17,27 @@ import QtQuick.Layouts
 Rectangle
 {
     //-----------------------------------------------------------------------
+    // Signal Connections
+    //-----------------------------------------------------------------------
+    Connections
+    {
+        target: ServerManager.serverListModel
+
+        function onModelReset()
+        {
+            root._recentServer = null
+        }
+    }
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
     color: ThemeManager.surface1
     Layout.fillHeight: true
     implicitWidth: root.collapsed ? 75 : 200
+
+
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -131,7 +146,6 @@ Rectangle
             font.pixelSize: 10
 
             Behavior on y { StyledNumberAnimation {} }
-
         }
 
         ServerListProxyModel
@@ -156,7 +170,7 @@ Rectangle
 
                 width: favoritedListView.width
                 collapsed: root.collapsed
-                server: modelData
+                server: modelData ? modelData : null
                 opacity: 0.0
 
                 SequentialAnimation on opacity

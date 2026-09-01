@@ -62,7 +62,7 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
     m_iconPath = arg_iconPath;
     m_javaXms = (arg_javaXms == -1) ? p_defaultsSettings->javaXms() : arg_javaXms;
     m_javaXmx = (arg_javaXmx == -1) ? p_defaultsSettings->javaXmx() : arg_javaXmx;
-    m_javaArgs = (arg_javaArgs.isEmpty()) ? p_defaultsSettings->javaArgs() : arg_javaArgs;
+    m_javaArgs = (arg_javaArgs.isEmpty()) ? p_defaultsSettings->javaArgs().split(" ") : arg_javaArgs;
     m_javaBinary = (arg_javaBinary == "") ? p_defaultsSettings->javaBinary() : arg_javaBinary;
 
     //Create and setup new server pointer

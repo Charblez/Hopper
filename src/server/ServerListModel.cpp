@@ -60,13 +60,18 @@ QHash<int, QByteArray> ServerListModel::roleNames() const
 
 void ServerListModel::setServers(QList<Server *> *argp_servers)
 {
+    if(mp_servers == argp_servers) return;
+
     beginResetModel();
 
-    if(mp_servers && mp_servers != argp_servers) delete mp_servers;
+    if(mp_servers)
+    {
+        while(mp_servers->size() > 0) delete mp_servers->takeAt(0);
+        m_serverLUT.clear();
+        m_serverNames.clear();
+    }
 
     mp_servers = argp_servers;
-    m_serverLUT.clear();
-    m_serverNames.clear();
 
     if(mp_servers)
     {

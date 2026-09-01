@@ -84,6 +84,8 @@ Item
                     TabSelectorRadioButton
                     {
                         text: "Defaults"
+                        iconSource: "../../rsc/icons/settings.svg"
+                        onClicked: settingsPageStackView.replace("../tabs/DefaultsSettingsTab.qml", StackView.Immediate)
                     }
                 }
 

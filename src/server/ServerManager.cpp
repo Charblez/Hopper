@@ -2,6 +2,8 @@
 
 #include "../server/ServerFetcher.h"
 #include "../core/Logging.h"
+#include "../core/SettingsManager.h"
+#include "../server/JsonServerMetadataHandler.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -24,7 +26,7 @@ void ServerManager::createServer(const QString& arg_serverName,
                                  const QUrl arg_iconPath,
                                  const int arg_javaXms,
                                  const int arg_javaXmx,
-                                 const QStringList& arg_javaArgs,
+                                 const QString& arg_javaArgs,
                                  const QString& arg_javaBinary)
 {
     FlavorInfo info = { .flavor = arg_flavor,
@@ -39,7 +41,7 @@ void ServerManager::createServer(const QString& arg_serverName,
                                      arg_iconPath,
                                      arg_javaXms,
                                      arg_javaXmx,
-                                     arg_javaArgs,
+                                     arg_javaArgs.split(" "),
                                      arg_javaBinary);
 
     if(!p_server)
@@ -158,6 +160,11 @@ void ServerManager::deleteServer(const QString &arg_id)
     }
 }
 
+void ServerManager::updateServerMetadata(const QString &arg_id)
+{
+    JsonServerMetadataHandler::saveMetadata(*m_serverLUT[arg_id]);
+}
+
 void ServerManager::startServer(const QString &arg_id)
 {
     if(m_serverLUT.contains(arg_id) && !m_processHandlerLUT.contains(arg_id))
@@ -235,6 +242,15 @@ void ServerManager::writeToProcess(const QString &arg_id, const QString &arg_lin
 //---------------------------------------------------------------------------
 void ServerManager::init()
 {
+    QObject::connect(&SettingsManager::instance(), &SettingsManager::appSettingsSaved,
+                     this, &ServerManager::reset);
+    reset();
+}
+
+void ServerManager::reset()
+{
+    m_serverLUT.clear();
+
     QList<Server*>* p_servers = ServerFetcher::fetchServers();
     for(Server* p_server : *p_servers) m_serverLUT.insert(p_server->id(), p_server);
     m_serverListModel.setServers(p_servers);

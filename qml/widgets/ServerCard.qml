@@ -104,7 +104,11 @@ Item
                 anchors.margins: ThemeManager.contentSpacingPx
 
                 checked: server.favorited
-                onClicked: server.favorited = checked
+                onClicked:
+                {
+                    server.favorited = checked
+                    ServerManager.updateServerMetadata(server.id)
+                }
             }
         }
 

@@ -51,11 +51,12 @@ public:
                                   const QUrl arg_iconPath = QUrl(),
                                   const int arg_javaXms = -1,
                                   const int arg_javaXmx = -1,
-                                  const QStringList& arg_javaArgs = {},
+                                  const QString& arg_javaArgs = "",
                                   const QString& arg_javaBinary = "");
     Q_INVOKABLE void cancelServerCreation(const QString& arg_id);
     Q_INVOKABLE void signServerEULA(const QString& arg_id);
     Q_INVOKABLE void deleteServer(const QString& arg_id);
+    Q_INVOKABLE void updateServerMetadata(const QString& arg_id);
 
     //Process actions
     Q_INVOKABLE void startServer(const QString& arg_id);
@@ -66,6 +67,7 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     void init();
+    void reset();
 
     //-----------------------------------------------------------------------
     // Getters/Setters

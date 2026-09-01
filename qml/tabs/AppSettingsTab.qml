@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -17,32 +18,44 @@ import QtQuick.Layouts
 Item
 {
     id: root
-    anchors.fill: parent
-    anchors.margins: ThemeManager.contentSpacingPx
     property AppSettings _settings: SettingsManager.appSettings
     readonly property bool _resettable: serversDirTF.text !== _settings.serversDir
-                                        || minimizeToTrayCB.checked !== _settings.minimizeToTray
-                                        || detachServersOnCloseCB.checked !== _settings.detachServersOnClose
-                                        || launchOnSystemBootCB.checked !== _settings.launchOnSystemBoot
-                                        || +consoleLinesBufferLimitTF.text !== _settings.consoleLinesBufferLimit
+                                        // || minimizeToTrayCB.checked !== _settings.minimizeToTray
+                                        // || detachServersOnCloseCB.checked !== _settings.detachServersOnClose
+                                        // || launchOnSystemBootCB.checked !== _settings.launchOnSystemBoot
+                                        // || +consoleLinesBufferLimitTF.text !== _settings.consoleLinesBufferLimit
 
     function restore()
     {
         serversDirTF.text = _settings.serversDir
-        minimizeToTrayCB.checked = _settings.minimizeToTray
-        detachServersOnCloseCB.checked = _settings.detachServersOnClose
-        launchOnSystemBootCB.checked = _settings.launchOnSystemBoot
-        consoleLinesBufferLimitTF.text = _settings.consoleLinesBufferLimit
+        // minimizeToTrayCB.checked = _settings.minimizeToTray
+        // detachServersOnCloseCB.checked = _settings.detachServersOnClose
+        // launchOnSystemBootCB.checked = _settings.launchOnSystemBoot
+        // consoleLinesBufferLimitTF.text = _settings.consoleLinesBufferLimit
     }
 
     function save()
     {
         _settings.serversDir = serversDirTF.text
-        _settings.minimizeToTray = minimizeToTrayCB.checked
-        _settings.detachServersOnClose = detachServersOnCloseCB.checked
-        _settings.launchOnSystemBoot = launchOnSystemBootCB.checked
-        _settings.consoleLinesBufferLimit = consoleLinesBufferLimitTF.text
+        // _settings.minimizeToTray = minimizeToTrayCB.checked
+        // _settings.detachServersOnClose = detachServersOnCloseCB.checked
+        // _settings.launchOnSystemBoot = launchOnSystemBootCB.checked
+        // _settings.consoleLinesBufferLimit = consoleLinesBufferLimitTF.text
         SettingsManager.saveAppSettings()
+    }
+
+    FolderDialog
+    {
+        id: serversDirDialog
+        title: "Select a Server Directory"
+        currentFolder: serversDirTF.text
+        onAccepted:
+        {
+            let path = decodeURIComponent(selectedFolder.toString());
+                serversDirTF.text = Qt.platform.os === "windows"
+                    ? path.replace(/^file:\/\/\//, "")
+                    : path.replace(/^file:\/\//, "");
+        }
     }
 
     ActiveFocusCatcher {}
@@ -51,161 +64,148 @@ Item
     {
         anchors.fill: parent
 
-        ScrollView
+        StyledRowLayout
         {
-            id: scrollView
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            TapHandler
+            StyledText
             {
-                onTapped: scrollView.forceActiveFocus()
+                text: "App Theme"
+                color: ThemeManager.contrastDull
+                Layout.preferredWidth: 240
             }
 
-            StyledColumnLayout
+            StyledCombo
             {
-                width: scrollView.availableWidth
+                id: themeCombo
+                model: ThemeManager.themes
+                Layout.fillWidth: true
 
-                StyledRowLayout
+                onCurrentValueChanged: ThemeManager.loadTheme(themeCombo.currentValue)
+
+                selectedDelegate: StyledText
                 {
-                    StyledText
-                    {
-                        text: "App Theme"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
-
-                    StyledCombo
-                    {
-                        id: themeCombo
-                        model: ThemeManager.themes
-                        Layout.fillWidth: true
-
-                        onCurrentValueChanged: ThemeManager.loadTheme(themeCombo.currentValue)
-
-                        selectedDelegate: StyledText
-                        {
-                            text: themeCombo.currentValue
-                            verticalAlignment: Qt.AlignVCenter
-                        }
-
-                        delegate: ItemDelegate
-                        {
-                            required property string modelData
-
-                            width: ListView.view.width
-
-                            background: null
-                            padding: 0
-                            topPadding: 0
-                            bottomPadding: 0
-                            leftPadding: 0
-                            rightPadding: 0
-
-                            hoverEnabled: false
-
-                            contentItem: StyledText
-                            {
-                                text: modelData
-                            }
-                        }
-                    }
+                    text: themeCombo.currentValue
+                    verticalAlignment: Qt.AlignVCenter
                 }
 
-                StyledRowLayout
+                delegate: ItemDelegate
                 {
-                    StyledText
-                    {
-                        text: "Servers Directory"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
+                    required property string modelData
 
-                    StyledTextField
-                    {
-                        id: serversDirTF
-                        Layout.fillWidth: true
-                        text: _settings.serversDir
-                        placeholderText: _settings.serversDir
-                        onAccepted:
-                        {
-                            if(text.length === 0) text = _settings.serversDir
-                        }
-                    }
-                }
+                    width: ListView.view.width
 
-                StyledRowLayout
-                {
-                    StyledText
-                    {
-                        text: "Minimize to Tray"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
+                    background: null
+                    padding: 0
+                    topPadding: 0
+                    bottomPadding: 0
+                    leftPadding: 0
+                    rightPadding: 0
 
-                    StyledCheckBox
-                    {
-                        id: minimizeToTrayCB
-                        checked: _settings.minimizeToTray
-                    }
-                }
+                    hoverEnabled: false
 
-                StyledRowLayout
-                {
-                    StyledText
+                    contentItem: StyledText
                     {
-                        text: "Detach Servers on Close"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
-
-                    StyledCheckBox
-                    {
-                        id: detachServersOnCloseCB
-                        checked: _settings.detachServersOnClose
-                    }
-                }
-
-                StyledRowLayout
-                {
-                    StyledText
-                    {
-                        text: "Launch on System Boot"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
-
-                    StyledCheckBox
-                    {
-                        id: launchOnSystemBootCB
-                        checked: _settings.launchOnSystemBoot
-                    }
-                }
-
-                StyledRowLayout
-                {
-                    StyledText
-                    {
-                        text: "Console Lines Buffer Limit"
-                        color: ThemeManager.contrastDull
-                        Layout.preferredWidth: 240
-                    }
-
-                    StyledTextField
-                    {
-                        id: consoleLinesBufferLimitTF
-                        Layout.fillWidth: true
-                        text: _settings.consoleLinesBufferLimit
-                        placeholderText: _settings.consoleLinesBufferLimit
-                        validator: IntValidator
-                        {
-                            bottom: 10
-                            top: 100000
-                        }
+                        text: modelData
                     }
                 }
             }
         }
+
+        StyledRowLayout
+        {
+            StyledText
+            {
+                text: "Servers Directory"
+                color: ThemeManager.contrastDull
+                Layout.preferredWidth: 240
+            }
+
+            StyledTextField
+            {
+                id: serversDirTF
+                Layout.fillWidth: true
+                text: _settings.serversDir
+                placeholderText: _settings.serversDir
+            }
+
+            StyledButton
+            {
+                text: "Change"
+                onClicked: serversDirDialog.open()
+            }
+        }
+
+        // StyledRowLayout
+        // {
+        //     StyledText
+        //     {
+        //         text: "Minimize to Tray"
+        //         color: ThemeManager.contrastDull
+        //         Layout.preferredWidth: 240
+        //     }
+
+        //     StyledCheckBox
+        //     {
+        //         id: minimizeToTrayCB
+        //         checked: _settings.minimizeToTray
+        //     }
+        // }
+
+        // StyledRowLayout
+        // {
+        //     StyledText
+        //     {
+        //         text: "Detach Servers on Close"
+        //         color: ThemeManager.contrastDull
+        //         Layout.preferredWidth: 240
+        //     }
+
+        //     StyledCheckBox
+        //     {
+        //         id: detachServersOnCloseCB
+        //         checked: _settings.detachServersOnClose
+        //     }
+        // }
+
+        // StyledRowLayout
+        // {
+        //     StyledText
+        //     {
+        //         text: "Launch on System Boot"
+        //         color: ThemeManager.contrastDull
+        //         Layout.preferredWidth: 240
+        //     }
+
+        //     StyledCheckBox
+        //     {
+        //         id: launchOnSystemBootCB
+        //         checked: _settings.launchOnSystemBoot
+        //     }
+        // }
+
+        // StyledRowLayout
+        // {
+        //     StyledText
+        //     {
+        //         text: "Console Lines Buffer Limit"
+        //         color: ThemeManager.contrastDull
+        //         Layout.preferredWidth: 240
+        //     }
+
+        //     StyledTextField
+        //     {
+        //         id: consoleLinesBufferLimitTF
+        //         Layout.fillWidth: true
+        //         text: _settings.consoleLinesBufferLimit
+        //         placeholderText: _settings.consoleLinesBufferLimit
+        //         validator: IntValidator
+        //         {
+        //             bottom: 10
+        //             top: 100000
+        //         }
+        //     }
+        // }
+
+        VerticalSpacer {}
 
         StyledRowLayout
         {

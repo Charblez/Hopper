@@ -85,7 +85,7 @@ StyledPopup
                                    _iconUrl,
                                    javaXmsTF.text,
                                    javaXmxTF.text,
-                                   javaArgsTF.text.split(" "),
+                                   javaArgsTF.text,
                                    "java") //to fix later when adding java detection
     }
 
@@ -396,18 +396,8 @@ StyledPopup
                 {
                     id: javaArgsTF
                     Layout.fillWidth: true
-                    placeholderText: "Args"
-                    text:
-                    {
-                        let ret = ""
-                        let args = _defaultsSettings.javaArgs
-                        for(let i = 0; i < args.count; ++i)
-                        {
-                            ret += args[i]
-                            ret += ' '
-                        }
-                        return ret
-                    }
+                    placeholderText: "No Args"
+                    text: _defaultsSettings.javaArgs
 
                     validator: RegularExpressionValidator
                     {

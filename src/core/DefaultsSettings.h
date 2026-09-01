@@ -20,7 +20,7 @@ class DefaultsSettings : public QObject
     Q_PROPERTY(int javaXms READ javaXms WRITE setJavaXms NOTIFY javaXmsChanged)
     Q_PROPERTY(int javaXmx READ javaXmx WRITE setJavaXmx NOTIFY javaXmxChanged)
     Q_PROPERTY(QString javaBinary READ javaBinary WRITE setJavaBinary NOTIFY javaBinaryChanged)
-    Q_PROPERTY(QStringList javaArgs READ javaArgs WRITE setJavaArgs NOTIFY javaArgsChanged)
+    Q_PROPERTY(QString javaArgs READ javaArgs WRITE setJavaArgs NOTIFY javaArgsChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -29,7 +29,7 @@ public:
     int javaXms() const { return m_javaXms; }
     int javaXmx() const { return m_javaXmx; }
     QString javaBinary() const { return m_javaBinary; }
-    QStringList javaArgs() const { return m_javaArgs; }
+    QString javaArgs() const { return m_javaArgs; }
 
     void setJavaXms(const int arg_xms)
     {
@@ -58,7 +58,7 @@ public:
         }
     }
 
-    void setJavaArgs(const QStringList& arg_args)
+    void setJavaArgs(const QString& arg_args)
     {
         if(arg_args != m_javaArgs)
         {
@@ -74,7 +74,7 @@ private:
     int m_javaXms;
     int m_javaXmx;
     QString m_javaBinary;
-    QStringList m_javaArgs;
+    QString m_javaArgs;
 
 signals:
     //-----------------------------------------------------------------------

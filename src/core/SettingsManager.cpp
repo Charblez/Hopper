@@ -24,22 +24,30 @@ SettingsManager &SettingsManager::instance()
 //---------------------------------------------------------------------------
 bool SettingsManager::saveAppSettings()
 {
-    return JsonSettingsHandler::saveAppSettings(m_appSettings);
+    bool ret = JsonSettingsHandler::saveAppSettings(m_appSettings);
+    ret ? emit appSettingsSaved() : emit appSettingsSaveFailed();
+    return ret;
 }
 
 bool SettingsManager::saveDefaultsSettings()
 {
-    return JsonSettingsHandler::saveDefaultsSettings(m_defaultsSettings);
+    bool ret = JsonSettingsHandler::saveDefaultsSettings(m_defaultsSettings);
+    ret ? emit defaultsSettingsSaved() : emit defaultsSettingsSaveFailed();
+    return ret;
 }
 
 bool SettingsManager::saveHomePageSettings()
 {
-    return JsonSettingsHandler::saveHomePageSettings(m_homePageSettings);
+    bool ret = JsonSettingsHandler::saveHomePageSettings(m_homePageSettings);
+    ret ? emit homePageSettingsSaved() : emit homePageSettingsSaveFailed();
+    return ret;
 }
 
 bool SettingsManager::saveNetworkSettings()
 {
-    return JsonSettingsHandler::saveNetworkSettings(m_networkSettings);
+    bool ret = JsonSettingsHandler::saveNetworkSettings(m_networkSettings);
+    ret ? emit networkSettingsSaved() : emit networkSettingsSaveFailed();
+    return ret;
 }
 
 
