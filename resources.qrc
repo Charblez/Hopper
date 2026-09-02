@@ -34,5 +34,6 @@
         <file>qml/widgets/StartStopButton.qml</file>
         <file>qml/tabs/AppSettingsTab.qml</file>
         <file>qml/tabs/DefaultsSettingsTab.qml</file>
+        <file>qml/tabs/ServerInfoTab.qml</file>
     </qresource>
 </RCC>

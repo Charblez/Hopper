@@ -45,51 +45,90 @@ Item
             Layout.fillWidth: true
             implicitHeight: headerLayout.implicitHeight + ThemeManager.contentSpacingPx * 2
 
-            StyledRowLayout
+            StyledColumnLayout
             {
                 id: headerLayout
-
                 anchors.fill: parent
                 anchors.margins: ThemeManager.contentSpacingPx
 
-                StyledColumnLayout
+                StyledRowLayout
                 {
+                    Layout.fillWidth: true
 
-                    StyledText
+                    StyledColumnLayout /* Server Text */
                     {
-                        text: server.name
-                        font.pixelSize: 26
-                        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                        StyledText
+                        {
+                            text: server.name
+                            font.pixelSize: 26
+                        }
+
+                        StyledText
+                        {
+                            text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
+                            color: ThemeManager.contrastDull
+                        }
                     }
 
-                    StyledText
+                    HorizontalSpacer {}
+
+                    ServerStatusPill
                     {
-                        text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
-                        color: ThemeManager.contrastDull
-                        Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                        status: server.status
+                    }
+
+                    StartStopButton
+                    {
+                        implicitWidth: ThemeManager.fieldHeightPx * 1.75
+                        implicitHeight: implicitWidth
+
+                        stoppable: server.status === Server.RUNNING
+                                   || server.status === Server.STARTING
+                                   || server.status === Server.STOPPING
+
+                        startable: server.status === Server.STOPPED
                     }
                 }
 
-                HorizontalSpacer {}
-                ServerStatusPill
+                Separator {}
+
+                StyledRowLayout
                 {
-                    status: server.status
-                }
+                    Layout.alignment: Qt.AlignHCenter
 
-                StartStopButton
-                {
-                    implicitWidth: ThemeManager.fieldHeightPx * 1.75
-                    implicitHeight: implicitWidth
+                    TabSelectorRadioButton
+                    {
+                        text: "Info"
+                        checked: true
+                    }
 
-                    startable: server.status === Server.RUNNING
-                               || server.status === Server.STARTING
-                               || server.status === Server.STOPPING
+                    TabSelectorRadioButton
+                    {
+                        text: "Files"
+                    }
 
-                    stoppable: server.status === Server.STOPPED
+                    TabSelectorRadioButton
+                    {
+                        text: "Console"
+                    }
                 }
             }
         }
 
-        VerticalSpacer {}
+        ContainerRect
+        {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            StackView
+            {
+                id: serverDashboardStackview
+
+                anchors.fill: parent
+                anchors.margins: ThemeManager.contentSpacingPx
+
+                initialItem: "../tabs/ServerInfoTab.qml"
+            }
+        }
     }
 }

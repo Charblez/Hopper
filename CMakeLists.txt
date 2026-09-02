@@ -137,6 +137,7 @@ set(qml_sources
     #tabs
         qml/tabs/AppSettingsTab.qml
         qml/tabs/DefaultsSettingsTab.qml
+        qml/tabs/ServerInfoTab.qml
 )
 
 set(resources

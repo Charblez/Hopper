@@ -29,6 +29,8 @@ void ThemeManager::refreshThemes()
 
 bool ThemeManager::loadTheme(const QString &arg_themeName)
 {
+    if(m_activeTheme.name == arg_themeName) return true;
+
     QString errorMsg;
     if(!JsonThemeHandler::loadTheme(m_activeTheme, arg_themeName, &errorMsg))
     {
