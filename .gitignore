@@ -1,3 +1,15 @@
-build-*/
+# Build output
 build/
+build-*/
+
+# Qt Creator / IDE files
+.qtcreator/
+*.user
+*.user.*
+CMakeUserPresets.json
+
+# Draw.io backup files
+diagrams/.$*
+
+# Scratch / local notes
 commit.md
