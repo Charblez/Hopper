@@ -71,8 +71,8 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    int m_javaXms;
-    int m_javaXmx;
+    int m_javaXms = 1024;
+    int m_javaXmx = 2048;
     QString m_javaBinary;
     QString m_javaArgs;
 

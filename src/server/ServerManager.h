@@ -8,11 +8,15 @@
 
 #include <QObject>
 #include <QHash>
+#include <QSet>
+#include "ConsoleBufferHandler.h"
+#include <memory>
 
 #include "../server/Server.h"
 #include "../server/ServerListModel.h"
 #include "../server/ServerCreationHandler.h"
 #include "../server/ServerProcessHandler.h"
+#include "../network/UpnpHandler.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -55,19 +59,38 @@ public:
                                   const QString& arg_javaBinary = "");
     Q_INVOKABLE void cancelServerCreation(const QString& arg_id);
     Q_INVOKABLE void signServerEULA(const QString& arg_id);
-    Q_INVOKABLE void deleteServer(const QString& arg_id);
+    Q_INVOKABLE bool renameServer(const QString& arg_id, const QString& arg_name);
+    Q_INVOKABLE bool changeServerIcon(const QString& arg_id, const QUrl& arg_iconPath);
+    Q_INVOKABLE bool resetWorld(const QString& arg_id, const QString& arg_confirmation);
+    Q_INVOKABLE bool deleteServer(const QString& arg_id, const QString& arg_confirmation);
     Q_INVOKABLE void updateServerMetadata(const QString& arg_id);
+    Q_INVOKABLE bool updateJavaSettings(const QString& arg_id,
+                                        const QString& arg_javaBinary,
+                                        int arg_javaXms,
+                                        int arg_javaXmx,
+                                        const QString& arg_javaArgs);
 
     //Process actions
     Q_INVOKABLE void startServer(const QString& arg_id);
     Q_INVOKABLE void stopServer(const QString& arg_id);
     Q_INVOKABLE void writeToProcess(const QString& arg_id, const QString& arg_line);
+    Q_INVOKABLE QString consoleText(const QString& id) const;
+    Q_INVOKABLE bool canChangeServersDirectory() const;
+    Q_INVOKABLE int serverPort(const QString& arg_id) const;
+    Q_INVOKABLE QString serverAddress(const QString& arg_id) const;
+    Q_INVOKABLE bool serverAddressIsPublic(const QString& arg_id) const;
+    Q_INVOKABLE bool copyServerAddress(const QString& arg_id) const;
+    Q_INVOKABLE bool isUpnpMapped(const QString& arg_id) const;
+    Q_INVOKABLE bool isUpnpBusy(const QString& arg_id) const;
+    Q_INVOKABLE void addUpnpRule(const QString& arg_id);
+    Q_INVOKABLE void removeUpnpRule(const QString& arg_id);
 
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
     void init();
     void reset();
+    void shutdown();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -89,9 +112,20 @@ private:
     QHash<QString, Server*> m_serverLUT;
     QHash<QString, ServerCreationHandler*> m_creationHandlerLUT;
     QHash<QString, ServerProcessHandler*> m_processHandlerLUT;
+    UpnpHandler m_upnpHandler;
+    QHash<QString, QString> m_externalAddresses;
+    QHash<QString, quint16> m_upnpPorts;
+    QSet<QString> m_upnpBusyServers;
 
     int m_totalServers = 0;
     int m_activeServers = 0;
+    QString m_loadedServersDir;
+    QHash<QString, std::shared_ptr<ConsoleBufferHandler>> m_consoleBuffers;
+    void appendConsole(const QString& id, const QByteArray& data, bool stderrStream);
+    QString mf_levelName(const Server& arg_server) const;
+    QString mf_lanAddress() const;
+    bool mf_actionFailed(const QString& arg_id, const QString& arg_action,
+                         const QString& arg_reason);
 
 signals:
     //-----------------------------------------------------------------------
@@ -99,6 +133,10 @@ signals:
     //-----------------------------------------------------------------------
     void totalServersChanged();
     void activeServersChanged();
+    void consoleChanged(const QString& id);
+    void serverNetworkChanged(const QString& arg_id);
+    void serverActionFinished(const QString& arg_id, const QString& arg_action,
+                              bool arg_success, const QString& arg_message);
 
     //Creation handler propogated signals
     void creationProgress(const QString& arg_id, const QString& arg_static, int percentage);

@@ -13,7 +13,7 @@
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void FileSystemStager::stage()
+bool FileSystemStager::stage()
 {
     QStringList directories = {
         "settings", "themes", "logs", "cache", "temp", "database"
@@ -25,9 +25,9 @@ void FileSystemStager::stage()
     {
         if(!baseDir.mkpath(baseDir.filePath(dir)))
         {
-            qCFatal(CORE) << "Couldn't create app directory: " + dir;
-            return;
+            qCCritical(CORE) << "Couldn't create app directory: " + dir;
+            return false;
         }
     }
+    return true;
 }
-

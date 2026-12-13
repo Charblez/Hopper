@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <memory>
 
 #include "../server/Server.h"
 
@@ -34,13 +35,16 @@ public:
     void start();
     bool writeLine(const QString& arg_line);
     void stop();
+    void stopAndWait();
+    void detachOnExit();
 
 private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QProcess m_process;
+    std::unique_ptr<QProcess> m_process = std::make_unique<QProcess>();
     Server& m_server;
+    bool m_stopRequested = false;
 
 private slots:
     //-----------------------------------------------------------------------

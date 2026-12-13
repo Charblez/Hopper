@@ -1,0 +1,335 @@
+#include <QtTest>
+#include <QApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkProxy>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <zlib.h>
+
+#include "src/core/Bootstrapper.h"
+#include "src/core/SettingsManager.h"
+#include "src/database/DatabaseManager.h"
+#include "src/java/JavaRuntimeManager.h"
+#include "src/properties/ServerPropertiesFile.h"
+#include "src/server/ServerManager.h"
+#include "src/theme/ThemeManager.h"
+#include "src/version/VersionManifestManager.h"
+
+namespace
+{
+    void writeFile(const QString& path, const QByteArray& contents)
+    {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(contents);
+    }
+
+    QByteArray gzip(const QByteArray& data)
+    {
+        z_stream stream = {};
+        deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, 16 + MAX_WBITS, 8, Z_DEFAULT_STRATEGY);
+        QByteArray out(int(deflateBound(&stream, data.size())), Qt::Uninitialized);
+        stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.constData()));
+        stream.avail_in = uInt(data.size());
+        stream.next_out = reinterpret_cast<Bytef*>(out.data());
+        stream.avail_out = uInt(out.size());
+        deflate(&stream, Z_FINISH);
+        out.resize(int(stream.total_out));
+        deflateEnd(&stream);
+        return out;
+    }
+
+    //Saves a frame when HOPPER_TEST_SCREENSHOT_DIR is set
+    void capture(QQuickWindow& window, const QString& name)
+    {
+        const QString dir = qEnvironmentVariable("HOPPER_TEST_SCREENSHOT_DIR");
+        if(dir.isEmpty()) return;
+        QTest::qWait(250);
+        QVERIFY(window.grabWindow().save(QDir(dir).filePath(name + ".png")));
+    }
+
+    //Repeater and popup content isn't reachable through QObject children alone
+    QObject* findObject(QObject* root, const QString& name)
+    {
+        QList<QObject*> pending = {root};
+        QSet<QObject*> seen;
+        while(!pending.isEmpty())
+        {
+            QObject* object = pending.takeFirst();
+            if(!object || seen.contains(object)) continue;
+            seen.insert(object);
+            if(object->objectName() == name) return object;
+            pending += object->children();
+            if(auto* item = qobject_cast<QQuickItem*>(object))
+                for(QQuickItem* child : item->childItems()) pending.append(child);
+            if(auto* content = object->property("contentItem").value<QObject*>()) pending.append(content);
+        }
+        return nullptr;
+    }
+
+    QStringList warningsOf(const QSignalSpy& spy)
+    {
+        QStringList out;
+        for(const auto& emission : spy)
+            for(const auto& warning : qvariant_cast<QList<QQmlError>>(emission.first()))
+                out << warning.toString();
+        return out;
+    }
+}
+
+class DashboardTests : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        //Nothing in these tests may reach real servers
+        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 9));
+
+        m_bootstrapper.registerQmlTypes();
+        QVERIFY(SettingsManager::instance().init());
+        QVERIFY(ThemeManager::instance().init());
+        QVERIFY(DatabaseManager::instance().init());
+
+        //Test-mode app data can be virtualized on Windows, which breaks atomic
+        //saves, so servers live in a real temporary folder
+        QVERIFY(m_serversDir.isValid());
+        SettingsManager::instance().appSettings()->setServersDir(m_serversDir.path());
+        QVERIFY(SettingsManager::instance().saveAppSettings());
+
+        //Versions for the new server popup
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        QVERIFY(DatabaseManager::instance().replaceVersionList(FlavorInfo::VANILLA,
+            {{"26.3", VersionInfo::RELEASE, now}, {"26.4-snapshot-3", VersionInfo::SNAPSHOT, now.addDays(1)},
+             {"1.21.4", VersionInfo::RELEASE, now.addYears(-1)}}));
+        QVERIFY(DatabaseManager::instance().replaceVersionList(FlavorInfo::PAPER,
+            {{"26.3", VersionInfo::RELEASE, {}}, {"1.21.4", VersionInfo::RELEASE, {}}}));
+        VersionManifestManager::instance().loadCachedVersions();
+
+        //A realistic server folder
+        const QDir server(m_serversDir.filePath("Survival_World"));
+        writeFile(server.filePath("server.jar"), "jar");
+        writeFile(server.filePath("eula.txt"), "eula=true\n");
+        writeFile(server.filePath("world/level.dat"), "x");
+        writeFile(server.filePath("server.properties"),
+                  "#Minecraft server properties\n"
+                  "motd=\\u00A7aSurvival \\u00A77World\\n\\u00A76Since 2024\n"
+                  "difficulty=normal\ngamemode=survival\npvp=true\nmax-players=20\n"
+                  "view-distance=10\nsimulation-distance=10\nserver-port=25565\n"
+                  "level-name=world\nlevel-type=minecraft\\:normal\nwhite-list=false\n"
+                  "online-mode=true\nspawn-protection=16\nenable-rcon=false\n");
+        const QByteArray log = "[12:00:00] [Server thread/INFO]: Starting minecraft server version 1.21.4\n"
+                               "[12:00:01] [Server thread/WARN]: Can't keep up! Is the server overloaded?\n"
+                               "[12:00:02] [Server thread/ERROR]: Encountered an unexpected exception\n"
+                               "\tat net.minecraft.server.Main(Main.java:1)\n"
+                               "[12:00:03] [Server thread/INFO]: Done (3.2s)! For help, type \"help\"\n";
+        writeFile(server.filePath("logs/latest.log"), log);
+        writeFile(server.filePath("logs/2026-10-01-1.log.gz"), gzip(log));
+        writeFile(server.filePath("metadata.json"), QJsonDocument(QJsonObject{
+            {"server_name", "Survival World"}, {"version", "1.21.4"}, {"release_type", 0},
+            {"release_time", ""}, {"flavor", FlavorInfo::PAPER}, {"build", 232}, {"loader", ""},
+            {"installer", ""}, {"created_at", ""}, {"java_binary", ""},
+            {"java_args", QJsonArray{"-XX:+UseG1GC"}}, {"java_xms", 1024},
+            {"java_xmx", 4096}, {"favorited", false}}).toJson());
+
+        ServerManager::instance().init();
+        auto* model = ServerManager::instance().serverListModel();
+        QCOMPARE(model->rowCount(), 1);
+        m_server = model->data(model->index(0, 0), model->roleNames().key("modelData")).value<Server*>();
+        QVERIFY(m_server);
+
+        //Real detection keeps the Java pickers representative
+        JavaRuntimeManager::instance().rescan();
+        QTRY_VERIFY_WITH_TIMEOUT(!JavaRuntimeManager::instance().scanning(), 30000);
+    }
+
+    void dashboardTabs()
+    {
+        QSignalSpy warnings(&m_engine, &QQmlEngine::warnings);
+        QQmlComponent component(&m_engine, QUrl("qrc:/qt/qml/Hopper/qml/pages/ServerDashboardPage.qml"));
+        QScopedPointer<QObject> page(component.createWithInitialProperties({{"server", QVariant::fromValue(m_server)}}));
+        QVERIFY2(page, qPrintable(component.errorString()));
+
+        QQuickWindow window;
+        window.resize(1100, 780);
+        auto* item = qobject_cast<QQuickItem*>(page.data());
+        item->setParentItem(window.contentItem());
+        item->setSize(window.size());
+        window.show();
+        QTest::qWait(150);
+        capture(window, "dashboard-general");
+
+        const auto openTab = [&](const QString& name) {
+            QObject* button = findObject(page.data(), "dashboardTab" + name);
+            QVERIFY2(button, qPrintable(name));
+            QMetaObject::invokeMethod(button, "click");
+            QTest::qWait(150);
+        };
+
+        //General: MOTD shows in editable form and saves on its own
+        const QString propertiesPath = m_server->serverDir().filePath("server.properties");
+        auto* motdLine = findObject(page.data(), "motdLineOne");
+        auto* motdProperties = findObject(page.data(), "motdProperties");
+        QVERIFY(motdLine && motdProperties);
+        QCOMPARE(motdLine->property("text").toString(), QString("&aSurvival &7World"));
+        motdLine->setProperty("text", "&bWelcome");
+        QVERIFY(motdProperties->property("dirty").toBool());
+        QVERIFY(QMetaObject::invokeMethod(motdProperties, "save"));
+        QVERIFY(!motdProperties->property("dirty").toBool());
+        QCOMPARE(ServerPropertiesFile::value(propertiesPath, "motd"),
+                 QString(QChar(0x00A7)) + "bWelcome\n" + QChar(0x00A7) + "6Since 2024");
+
+        //Properties: values decoded, MOTD left to General, edits stage and save
+        openTab("Properties");
+        auto* propertiesTab = findObject(page.data(), "serverPropertiesTab");
+        QVERIFY(propertiesTab);
+        auto* difficulty = findObject(page.data(), "property_difficulty");
+        QVERIFY(difficulty);
+        QVERIFY(findObject(page.data(), "property_level-type"));
+        QVERIFY(!findObject(page.data(), "property_motd"));
+        QVERIFY(!propertiesTab->property("dirty").toBool());
+        capture(window, "dashboard-properties");
+
+        QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "hard")));
+        QVERIFY(propertiesTab->property("dirty").toBool());
+        QVERIFY(QMetaObject::invokeMethod(propertiesTab, "save"));
+        QVERIFY(!propertiesTab->property("dirty").toBool());
+        QCOMPARE(ServerPropertiesFile::value(propertiesPath, "difficulty"), QString("hard"));
+        QCOMPARE(ServerPropertiesFile::value(propertiesPath, "motd"),
+                 QString(QChar(0x00A7)) + "bWelcome\n" + QChar(0x00A7) + "6Since 2024");
+
+        //Switching tabs keeps drafts
+        QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "peaceful")));
+        openTab("Files");
+        QVERIFY(findObject(page.data(), "serverFilesTab"));
+        capture(window, "dashboard-files");
+        openTab("Properties");
+        QVERIFY(propertiesTab->property("dirty").toBool());
+        QVERIFY(QMetaObject::invokeMethod(propertiesTab, "revert"));
+        QVERIFY(!propertiesTab->property("dirty").toBool());
+
+        //Logs: newest file first, levels filter
+        openTab("Logs");
+        auto* logsTab = findObject(page.data(), "serverLogsTab");
+        QVERIFY(logsTab);
+        auto* logOutput = findObject(logsTab, "logTextViewOutput");
+        QVERIFY(logOutput);
+        QTRY_VERIFY(logOutput->property("text").toString().contains("Starting minecraft server"));
+        capture(window, "dashboard-logs");
+
+        //Console: disabled while stopped, basic suggestions available
+        openTab("Console");
+        auto* consoleTab = findObject(page.data(), "serverConsoleTab");
+        QVERIFY(consoleTab);
+        auto* commandField = findObject(consoleTab, "consoleCommandField");
+        QVERIFY(commandField);
+        QVERIFY(!commandField->property("enabled").toBool());
+        capture(window, "dashboard-console");
+
+        openTab("General");
+        QVERIFY(findObject(page.data(), "serverJavaRuntime"));
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
+    }
+
+    void consoleSuggestions()
+    {
+        //Suggestions show while typing in a running server's console
+        QSignalSpy warnings(&m_engine, &QQmlEngine::warnings);
+        QQmlComponent component(&m_engine, QUrl("qrc:/qt/qml/Hopper/qml/tabs/ServerConsoleTab.qml"));
+        m_server->setStatus(Server::RUNNING);
+        QScopedPointer<QObject> tab(component.createWithInitialProperties({{"server", QVariant::fromValue(m_server)}}));
+        QVERIFY2(tab, qPrintable(component.errorString()));
+
+        QQuickWindow window;
+        window.resize(900, 600);
+        auto* item = qobject_cast<QQuickItem*>(tab.data());
+        item->setParentItem(window.contentItem());
+        item->setSize(window.size());
+        window.show();
+        QTest::qWait(100);
+
+        auto* field = qobject_cast<QQuickItem*>(findObject(tab.data(), "consoleCommandField"));
+        QVERIFY(field && field->property("enabled").toBool());
+        field->forceActiveFocus();
+        for(const char key : QByteArray("wea")) QTest::keyClick(&window, key);
+        QTRY_VERIFY(tab->property("_suggestions").toStringList().contains("weather"));
+        auto* popup = findObject(tab.data(), "consoleSuggestions");
+        QTRY_VERIFY(popup->property("opened").toBool());
+        capture(window, "console-suggestions");
+
+        QTest::keyClick(&window, Qt::Key_Tab);
+        QCOMPARE(field->property("text").toString(), QString("weather "));
+        m_server->setStatus(Server::STOPPED);
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
+    }
+
+    void newServerPopup()
+    {
+        QSignalSpy warnings(&m_engine, &QQmlEngine::warnings);
+        QQmlComponent component(&m_engine, QUrl("qrc:/qt/qml/Hopper/qml/popups/NewServerPopup.qml"));
+        QQuickWindow window;
+        window.resize(900, 760);
+        window.show();
+        QScopedPointer<QObject> popup(component.createWithInitialProperties({{"parent", QVariant::fromValue(window.contentItem())}}));
+        QVERIFY2(popup, qPrintable(component.errorString()));
+
+        //Defaults changed after the popup exists still apply when it opens
+        auto* defaults = SettingsManager::instance().defaultsSettings();
+        const int previousXmx = defaults->javaXmx();
+        defaults->setJavaXmx(3072);
+        QMetaObject::invokeMethod(popup.data(), "open");
+        QTRY_VERIFY(popup->property("opened").toBool());
+        auto* maxRam = findObject(popup.data(), "newServerMaxRam");
+        QVERIFY(maxRam);
+        QCOMPARE(maxRam->property("text").toString(), QString("3072"));
+        defaults->setJavaXmx(previousXmx);
+
+        for(const QString& flavor : {"Vanilla", "Paper", "Purpur", "Spigot", "Fabric", "Forge", "NeoForge"})
+            QVERIFY2(findObject(popup.data(), "flavorButton" + flavor), qPrintable(flavor));
+
+        auto* versionCombo = findObject(popup.data(), "newServerVersionCombo");
+        QVERIFY(versionCombo);
+        QTRY_COMPARE(versionCombo->property("count").toInt(), 2); //Snapshots hidden
+        capture(window, "new-server-vanilla");
+
+        QMetaObject::invokeMethod(findObject(popup.data(), "flavorButtonPaper"), "click");
+        QTRY_COMPARE(popup->property("_flavor").toInt(), int(FlavorInfo::PAPER));
+        auto* secondaryCombo = qobject_cast<QQuickItem*>(findObject(popup.data(), "newServerSecondaryCombo"));
+        QVERIFY(secondaryCombo);
+        QTRY_VERIFY(secondaryCombo->isVisible());
+        popup->setProperty("_advancedSectionOpen", true);
+        capture(window, "new-server-paper");
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
+    }
+
+private:
+    //Instance singletons can only serve one engine
+    QQmlEngine m_engine;
+    Bootstrapper m_bootstrapper;
+    Server* m_server = nullptr;
+    QTemporaryDir m_serversDir;
+};
+
+int main(int argc, char** argv)
+{
+    QApplication app(argc, argv);
+    QStandardPaths::setTestModeEnabled(true);
+    app.setOrganizationName("HopperDashboardTests");
+    app.setApplicationName(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    DashboardTests tests;
+    const int result = QTest::qExec(&tests, argc, argv);
+    ServerManager::instance().shutdown();
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
+    return result;
+}
+
+#include "DashboardTests.moc"

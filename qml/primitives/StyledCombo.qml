@@ -81,7 +81,9 @@ ComboBox
     //-----------------------------------------------------------------------
     Connections
     {
-        target: root.model
+        //Only item models emit these; arrays and string lists don't
+        target: root.model && typeof root.model.rowCount === "function" ? root.model : null
+        ignoreUnknownSignals: true
 
         function onModelReset()
         {

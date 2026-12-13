@@ -75,8 +75,22 @@ Item
         id: imageSource
         anchors.fill: parent
 
+        // Apply the effect to the live layer so icons created inside a clipped
+        // view during startup are rendered before their texture is sampled.
         layer.enabled: true
-        visible: false
+        layer.effect: MultiEffect
+        {
+            blurEnabled: true
+            blurMax: 32
+            blur: root._currentBlur
+
+            maskEnabled: true
+            maskSource: mask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+
+            autoPaddingEnabled: false
+        }
 
         //-------------------------------------------------------------------
         // Server Icon
@@ -98,26 +112,6 @@ Item
                 }
             }
         }
-    }
-
-    //-------------------------------------------------------------------
-    // Server Icon Effect Renderer
-    //-------------------------------------------------------------------
-    MultiEffect
-    {
-        source: imageSource
-        anchors.fill: parent
-
-        blurEnabled: true
-        blurMax: 32
-        blur: root._currentBlur
-
-        maskEnabled: true
-        maskSource: mask
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 1.0
-
-        autoPaddingEnabled: false
     }
 
     //-------------------------------------------------------------------

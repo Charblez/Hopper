@@ -7,9 +7,6 @@
 
 #include <QProcess>
 #include <QTextStream>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
 #include <QDateTime>
 #include <QImage>
 
@@ -17,8 +14,16 @@
 
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
-#include "../vanilla/VanillaJarDownloader.h"
+#include "../flavor/FlavorRegistry.h"
+#include "../java/JavaRuntimeManager.h"
 #include "../server/JsonServerMetadataHandler.h"
+#include "../server/ServerLaunchResolver.h"
+
+//---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define JAR_PROGRESS_START 10
+#define JAR_PROGRESS_END 50
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
@@ -40,35 +45,37 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
 {
     if(m_creating) return nullptr;
 
-    //Check for cancel
-    mf_handleCancellation();
-
     //Debug announcement
     qCDebug(SERVER) << "Starting server creation for" << arg_serverName;
 
     //Set internal state
     m_step = 0;
     m_creating = true;
+    m_cancelled = false;
 
     //Set working variables
     AppSettings* p_appSettings = SettingsManager::instance().appSettings();
     DefaultsSettings* p_defaultsSettings = SettingsManager::instance().defaultsSettings();
 
     m_serverName = arg_serverName.trimmed();
-    m_cleanedServerName = m_serverName.replace(' ', "_");
+    m_cleanedServerName = QString(m_serverName).replace(' ', '_');
     m_serverDir = QDir(p_appSettings->serversDir()).filePath(m_cleanedServerName);
     m_versionInfo = arg_version;
     m_flavorInfo = arg_flavor;
     m_iconPath = arg_iconPath;
     m_javaXms = (arg_javaXms == -1) ? p_defaultsSettings->javaXms() : arg_javaXms;
     m_javaXmx = (arg_javaXmx == -1) ? p_defaultsSettings->javaXmx() : arg_javaXmx;
-    m_javaArgs = (arg_javaArgs.isEmpty()) ? p_defaultsSettings->javaArgs().split(" ") : arg_javaArgs;
+    m_javaArgs = (arg_javaArgs.isEmpty()) ? QProcess::splitCommand(p_defaultsSettings->javaArgs()) : arg_javaArgs;
     m_javaBinary = (arg_javaBinary == "") ? p_defaultsSettings->javaBinary() : arg_javaBinary;
+
+    //Without an explicit choice, use an installed Java new enough for the version
+    if(m_javaBinary.trimmed().isEmpty())
+        m_javaBinary = JavaRuntimeManager::instance().bestRuntimeFor(m_versionInfo.version);
 
     //Create and setup new server pointer
     mp_server = new Server;
 
-    mp_server->setName(arg_serverName.trimmed());
+    mp_server->setName(m_serverName);
     mp_server->setCreatedAt(QDateTime::currentDateTime());
     mp_server->setVersionInfo(m_versionInfo);
     mp_server->setFlavorInfo(m_flavorInfo);
@@ -86,8 +93,7 @@ Server* ServerCreationHandler::create(const QString& arg_serverName,
 
 void ServerCreationHandler::signEULA()
 {
-    //Check for cancel
-    mf_handleCancellation();
+    if(m_cancelled || !m_pendingEULA) return;
 
     //Debug announcement
     qCDebug(SERVER) << "Signing EULA for" << m_serverName;
@@ -124,8 +130,12 @@ bool ServerCreationHandler::pendingEULA()
 
 void ServerCreationHandler::cancel()
 {
+    if(m_cancelled || !m_creating) return;
+
+    //Queued steps check this flag, so nothing runs after cleanup
     m_cancelled = true;
-    mf_handleCancellation();
+    mf_cleanup();
+    emit serverCreationFailed("Creation cancelled: " + m_serverName);
 }
 
 bool ServerCreationHandler::isCreating()
@@ -149,29 +159,29 @@ void ServerCreationHandler::mf_ensureServersDir()
 
 void ServerCreationHandler::mf_createServerFolder()
 {
-    //Check for cancel
-    mf_handleCancellation();
-
     //Debug announcement
     qCDebug(SERVER) << "Creating server folder for" << m_serverName;
 
     //Ensure servers dir exists
     mf_ensureServersDir();
 
-    //Check servers dir to see if server exists
+    //Check servers dir to see if server exists. Not an error to clean up:
+    //the existing folder belongs to another server.
     QStringList servers = QDir(SettingsManager::instance().appSettings()->serversDir()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
     if(servers.contains(m_cleanedServerName, Qt::CaseInsensitive))
     {
-        emit serverCreationFailed("Server already exists: " + m_serverName);
+        m_creating = false;
         mp_server->setStatus(Server::BROKEN);
+        emit serverCreationFailed("Server already exists: " + m_serverName);
         return;
     }
 
     //Create server dir
     if(!m_serverDir.mkpath("."))
     {
-        emit serverCreationFailed("Couldn't create server folder: " + m_serverName);
+        m_creating = false;
         mp_server->setStatus(Server::BROKEN);
+        emit serverCreationFailed("Couldn't create server folder: " + m_serverName);
         return;
     }
 
@@ -183,9 +193,6 @@ void ServerCreationHandler::mf_copyAndStructureServerIcon()
 {
     if(!m_iconPath.isEmpty() && m_iconPath != QUrl(""))
     {
-        //Check for cancel
-        mf_handleCancellation();
-
         //Debug announcement
         qCDebug(SERVER) << "Generating images for" << m_serverName;
 
@@ -230,27 +237,15 @@ void ServerCreationHandler::mf_copyAndStructureServerIcon()
 
 void ServerCreationHandler::mf_downloadJar()
 {
-    //Check for cancel
-    mf_handleCancellation();
-
     //Debug announcement
     qCDebug(SERVER) << "Downloading server jar for" << m_serverName;
 
     //Get the correct downloader for the flavor
-    switch(m_flavorInfo.flavor)
+    mp_downloader = FlavorRegistry::createJarDownloader(m_flavorInfo.flavor, this);
+    if(!mp_downloader)
     {
-        case FlavorInfo::VANILLA:
-            mp_downloader = new VanillaJarDownloader;
-            break;
-        case FlavorInfo::PAPER:
-        case FlavorInfo::SPIGOT:
-        case FlavorInfo::PURPUR:
-        case FlavorInfo::FABRIC:
-        case FlavorInfo::FORGE:
-        case FlavorInfo::NEOFORGE:
-        default:
-            mf_handleCreationError("Flavor doesn't exist");
-            return;
+        mf_handleCreationError("Flavor doesn't exist");
+        return;
     }
 
     //Connect downloader signals
@@ -260,24 +255,32 @@ void ServerCreationHandler::mf_downloadJar()
     QObject::connect(mp_downloader, &FlavorJarDownloader_Base::jarDownloadFailed,
                      this, &ServerCreationHandler::ms_onJarDownloadFailed,
                      Qt::SingleShotConnection);
+    QObject::connect(mp_downloader, &FlavorJarDownloader_Base::progress,
+                     this, &ServerCreationHandler::ms_onJarDownloadProgress);
+    QObject::connect(mp_downloader, &FlavorJarDownloader_Base::statusChanged,
+                     mp_server, &Server::setStatusMessage);
 
     //Start the download
-    mp_downloader->download(m_versionInfo.version, m_serverDir.filePath("server.jar"), m_flavorInfo);
+    mp_downloader->download({m_versionInfo.version, m_serverDir, m_flavorInfo, m_javaBinary});
 }
 
 void ServerCreationHandler::mf_generateFiles()
 {
-    //Check for cancel
-    mf_handleCancellation();
-
     //Debug announcement
     qCDebug(SERVER) << "Generating files for" << m_serverName;
+
+    const ServerLaunchCommand command = ServerLaunchResolver::resolve(*mp_server);
+    if(!command.isValid())
+    {
+        mf_handleCreationError(command.error);
+        return;
+    }
 
     //Create and setup the qprocess
     mp_process = new QProcess(this);
     mp_process->setWorkingDirectory(m_serverDir.absolutePath());
-    mp_process->setProgram("java");
-    mp_process->setArguments({"-jar", "server.jar", "nogui"});
+    mp_process->setProgram(command.program);
+    mp_process->setArguments(command.arguments);
 
     //Connect process signals
     QObject::connect(mp_process, &QProcess::finished,
@@ -297,9 +300,6 @@ void ServerCreationHandler::mf_generateFiles()
 
 void ServerCreationHandler::mf_generateMetaDataJson()
 {
-    //Check for cancel
-    mf_handleCancellation();
-
     //Debug announcement
     qCDebug(SERVER) << "Generating metadata file for" << m_serverName;
 
@@ -320,10 +320,10 @@ void ServerCreationHandler::mf_finishCreation()
     qCDebug(SERVER) << "Created server" << m_serverName;
 
     //Set status to down
+    mp_server->setStatusMessage("");
     mp_server->setStatus(Server::STOPPED);
 
     //Clear flags
-    m_cancelled = false;
     m_creating = false;
     m_goodExit = false;
 
@@ -335,36 +335,37 @@ void ServerCreationHandler::mf_finishCreation()
 void ServerCreationHandler::mf_nextStep()
 {
     QMetaObject::invokeMethod(this, [this](){
+        if(m_cancelled || !m_creating) return;
+
         switch(m_step++)
         {
             case 0:
                 mp_server->setStatus(Server::GENERATING);
-                emit creationProgress("Creating server folder", 0);
+                mf_setProgress("Creating server folder", 0);
                 mf_createServerFolder();
                 break;
             case 1:
-                emit creationProgress("Generating server icons", 10);
+                mf_setProgress("Generating server icons", 5);
                 mf_copyAndStructureServerIcon();
                 break;
             case 2:
-                emit creationProgress("Downloading server jar", 20);
+                mf_setProgress("Downloading server jar", JAR_PROGRESS_START);
                 mf_downloadJar();
                 break;
             case 3:
-                emit creationProgress("Pending EULA signage", 50);
+                mf_setProgress("Waiting for EULA", JAR_PROGRESS_END);
                 m_pendingEULA = true;
                 emit pendingEulaSignage();
                 break;
             case 4:
-                emit creationProgress("Generating server files", 40);
+                mf_setProgress("Generating server files", 60);
                 mf_generateFiles();
                 break;
             case 5:
-                emit creationProgress("Generating metadata", 90);
+                mf_setProgress("Saving server details", 90);
                 mf_generateMetaDataJson();
                 break;
             case 6:
-                emit creationProgress("Server created", 100);
                 mf_finishCreation();
                 break;
             default:
@@ -374,19 +375,18 @@ void ServerCreationHandler::mf_nextStep()
     }, Qt::QueuedConnection);
 }
 
-void ServerCreationHandler::mf_handleCancellation()
+void ServerCreationHandler::mf_setProgress(const QString& arg_status, int arg_percentage)
 {
-    //Check if cancelled
-    if(!m_cancelled) return;
-
-    //Clean up everything and fail
-    mf_cleanup();
-    emit serverCreationFailed("Creation cancelled: " + m_serverName);
+    mp_server->setStatusMessage(arg_status);
+    emit creationProgress(arg_status, arg_percentage);
 }
 
 void ServerCreationHandler::mf_handleCreationError(const QString& arg_reason)
 {
+    if(m_cancelled) return;
+
     //Clean up everything and fail
+    qCWarning(SERVER) << "Server creation failed for" << m_serverName << ":" << arg_reason;
     mf_cleanup();
     emit serverCreationFailed(arg_reason + ": " + m_serverName);
 }
@@ -397,12 +397,13 @@ void ServerCreationHandler::mf_cleanup()
     qCDebug(SERVER) << "Cleaning up server files for" << m_serverName;
 
     //Set status to broken
+    mp_server->setStatusMessage("");
     mp_server->setStatus(Server::BROKEN);
 
     //Stop downloader
     if(mp_downloader)
     {
-        mp_downloader->disconnect();
+        mp_downloader->disconnect(this);
         mp_downloader->cancel();
         mp_downloader->deleteLater();
         mp_downloader = nullptr;
@@ -411,7 +412,7 @@ void ServerCreationHandler::mf_cleanup()
     //Stop process
     if(mp_process)
     {
-        mp_process->disconnect();
+        mp_process->disconnect(this);
         if(mp_process->state() != QProcess::NotRunning)
         {
             mp_process->kill();
@@ -432,7 +433,7 @@ void ServerCreationHandler::mf_cleanup()
 
     //Set flags
     m_creating = false;
-    m_cancelled = false;
+    m_pendingEULA = false;
 }
 
 //---------------------------------------------------------------------------
@@ -440,17 +441,27 @@ void ServerCreationHandler::mf_cleanup()
 //---------------------------------------------------------------------------
 void ServerCreationHandler::ms_onJarDownloaded()
 {
+    //Record the build/loader that was actually installed
+    mp_server->setFlavorInfo(mp_downloader->resolvedFlavorInfo());
     mp_downloader->deleteLater();
     mp_downloader = nullptr;
     mp_server->setStatus(Server::PENDING_EULA);
     mf_nextStep();
 }
 
-void ServerCreationHandler::ms_onJarDownloadFailed()
+void ServerCreationHandler::ms_onJarDownloadFailed(const QString& arg_reason)
 {
     mp_downloader->deleteLater();
     mp_downloader = nullptr;
-    mf_handleCreationError("Failed to download server jar");
+    mf_handleCreationError("Failed to install server: " + arg_reason);
+}
+
+void ServerCreationHandler::ms_onJarDownloadProgress(qint64 arg_received, qint64 arg_total)
+{
+    if(arg_total <= 0) return;
+    const int span = JAR_PROGRESS_END - JAR_PROGRESS_START;
+    emit creationProgress(mp_server->statusMessage(),
+                          JAR_PROGRESS_START + int(span * arg_received / arg_total));
 }
 
 void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error)
@@ -466,13 +477,22 @@ void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::E
         //Go to next step
         mf_nextStep();
     }
+    else
+    {
+        mf_handleCreationError(QString("Server stopped before finishing setup (exit code %1)").arg(arg_returnCode));
+    }
 }
 
 void ServerCreationHandler::ms_onProcessError()
 {
+    //Crashes are reported through finished; only launch failures end here
+    if(!mp_process || mp_process->state() != QProcess::NotRunning
+       || mp_process->error() != QProcess::FailedToStart) return;
+
+    const QString reason = "Couldn't start Java: " + mp_process->errorString();
     mp_process->deleteLater();
     mp_process = nullptr;
-    mf_handleCreationError("Failed to generate server files");
+    mf_handleCreationError(reason);
 }
 
 void ServerCreationHandler::ms_onProcessReadyReadStandardOutput()
@@ -490,4 +510,3 @@ void ServerCreationHandler::ms_onProcessReadyReadStandardOutput()
         }
     }
 }
-

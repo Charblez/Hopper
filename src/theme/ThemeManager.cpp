@@ -5,6 +5,7 @@
 #include "ThemeManager.h"
 //---------------------------------------------------------------------------
 
+#include <QFontDatabase>
 #include "src/core/Logging.h"
 #include "src/theme/JsonThemeHandler.h"
 #include "src/core/SettingsManager.h"
@@ -49,8 +50,10 @@ bool ThemeManager::loadTheme(const QString &arg_themeName)
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void ThemeManager::init()
+bool ThemeManager::init()
 {
+    QObject::connect(&SettingsManager::instance(), &SettingsManager::appSettingsSaved,
+                     this, [this]() { loadTheme(SettingsManager::instance().appSettings()->activeTheme()); });
     QString errorMsg;
     QString theme = SettingsManager::instance().appSettings()->activeTheme();
     if(!JsonThemeHandler::loadTheme(m_activeTheme, theme, &errorMsg))
@@ -95,9 +98,9 @@ void ThemeManager::init()
 
             if(!JsonThemeHandler::saveTheme(defaultTheme, &errorMsg))
             {
-                qCFatal(CORE) << "Couldn't regenerate default theme."
+                qCCritical(CORE) << "Couldn't regenerate default theme."
                                  "Error:" << errorMsg;
-                return;
+                return false;
             }
 
             m_activeTheme = defaultTheme;
@@ -105,10 +108,12 @@ void ThemeManager::init()
         }
     }
 
+    SettingsManager::instance().appSettings()->setActiveTheme(m_activeTheme.name);
     emit themeLoaded();
 
     m_themesList = JsonThemeHandler::getThemes();
     emit themesListChanged();
+    return true;
 }
 
 //---------------------------------------------------------------------------
@@ -136,6 +141,7 @@ QColor ThemeManager::badFill() const { return m_activeTheme.badFill; }
 QColor ThemeManager::danger() const { return m_activeTheme.danger; }
 QColor ThemeManager::dangerFill() const { return m_activeTheme.dangerFill; }
 QString ThemeManager::font() const { return m_activeTheme.font; }
+QString ThemeManager::monoFont() const { return QFontDatabase::systemFont(QFontDatabase::FixedFont).family(); }
 int ThemeManager::outerRadiusPx() const { return m_activeTheme.outerRadiusPx; }
 int ThemeManager::innerRadiusPx() const { return m_activeTheme.innerRadiusPx; }
 int ThemeManager::borderWidthPx() const { return m_activeTheme.borderWidthPx; }
@@ -148,4 +154,3 @@ int ThemeManager::contentSpacingPx() const { return m_activeTheme.contentSpacing
 //---------------------------------------------------------------------------
 ThemeManager::ThemeManager(QObject* argp_parent)
     : QObject(argp_parent) {}
-

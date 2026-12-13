@@ -35,8 +35,10 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    void init();
+    bool init();
+    bool moveConnectionToThread(QThread* argp_thread);
     bool insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo>& arg_versions);
+    bool replaceVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo>& arg_versions);
     bool insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version);
     bool getVersionList(QList<VersionInfo>& arg_list, FlavorInfo::eFlavors arg_flavor);
 

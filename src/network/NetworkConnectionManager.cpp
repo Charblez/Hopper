@@ -25,7 +25,9 @@ void NetworkConnectionManager::init()
 {
     if(!QNetworkInformation::loadDefaultBackend())
     {
-        qCFatal(CORE) << "Failed to load network information backend.";
+        qCWarning(CORE) << "Network information unavailable; continuing offline.";
+        m_connectionState = eNetworkConnectionState::OFFLINE;
+        emit connectionStateChanged();
         return;
     }
 

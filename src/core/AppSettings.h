@@ -83,6 +83,7 @@ public:
 
     void setConsoleLinesBufferLimit(const int arg_limit)
     {
+        if(arg_limit < 10 || arg_limit > 100000) return;
         if(arg_limit != m_consoleLinesBufferLimit)
         {
             m_consoleLinesBufferLimit = arg_limit;
@@ -96,10 +97,10 @@ private:
     //-----------------------------------------------------------------------
     QString m_activeTheme;
     QDir m_serversDir;
-    bool m_minimizeToTray;
-    bool m_detachServersOnClose;
-    bool m_launchOnSystemBoot;
-    int m_consoleLinesBufferLimit;
+    bool m_minimizeToTray = false;
+    bool m_detachServersOnClose = false;
+    bool m_launchOnSystemBoot = false;
+    int m_consoleLinesBufferLimit = 1000;
 
 signals:
     //-----------------------------------------------------------------------

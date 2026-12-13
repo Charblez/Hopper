@@ -9,11 +9,13 @@
 #include <QTextStream>
 
 #include "src/core/SettingsManager.h"
+#include "src/server/ServerLaunchResolver.h"
 
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
+ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName,
+                                                 FlavorInfo::eFlavors arg_flavor)
 {
     ServerValidationReport ret;
 
@@ -29,7 +31,7 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName)
     ret.eulaPresent = files.contains("eula.txt");
     ret.metadataPresent = files.contains("metadata.json");
     ret.propertiesPresent = files.contains("server.properties");
-    ret.serverJarPresent = files.contains("server.jar");
+    ret.serverJarPresent = ServerLaunchResolver::hasLaunchTarget(serverDir, arg_flavor);
     ret.hasIcon = files.contains("server-icon.png") && files.contains("icon.png");
 
     //Check for eula signage

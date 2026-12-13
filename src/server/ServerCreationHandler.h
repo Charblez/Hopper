@@ -60,7 +60,7 @@ private:
     void mf_finishCreation();
 
     void mf_nextStep();
-    void mf_handleCancellation();
+    void mf_setProgress(const QString& arg_status, int arg_percentage);
     void mf_handleCreationError(const QString& arg_reason);
     void mf_cleanup();
 
@@ -78,7 +78,7 @@ private:
     QStringList m_javaArgs;
     QString m_javaBinary;
 
-    Server* mp_server;
+    Server* mp_server = nullptr;
     FlavorJarDownloader_Base* mp_downloader = nullptr;
     QProcess* mp_process = nullptr;
     bool m_creating = false;
@@ -92,7 +92,8 @@ private slots:
     // Private Slots
     //-----------------------------------------------------------------------
     void ms_onJarDownloaded();
-    void ms_onJarDownloadFailed();
+    void ms_onJarDownloadFailed(const QString& arg_reason);
+    void ms_onJarDownloadProgress(qint64 arg_received, qint64 arg_total);
     void ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error);
     void ms_onProcessError();
     void ms_onProcessReadyReadStandardOutput();
@@ -106,4 +107,3 @@ signals:
     void serverCreated();
     void serverCreationFailed(const QString& arg_reason);
 };
-

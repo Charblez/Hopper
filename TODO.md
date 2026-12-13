@@ -7,15 +7,16 @@
 # Non MVP Features
 - Create `ServerInstanceUpdateHandler` to handle updating servers to new builds or versions
 - Create `ServerInstanceModManager` and `ServerInstancePluginManager` to handle mods and plugins
-- Create Manifest Handlers for all other flavors
-- Create Jar Downloaders for all other flavors
-- Detect installed java versions
-- Prompt for missing java installations
-- MOTD editor GUI
-- Server file system tree w/ editor
+- Prompt to install a missing java version (incompatible runtimes are already flagged)
+- Server file system tree w/ editor (folder shortcuts exist in the Files tab)
 - `ServerInfoFetcher` attempts to regenerate metadata on `metadata.json` missing
+- Bukkit flavor through BuildTools `--compile craftbukkit`
 
 # Done
+- Create Manifest Handlers and Jar Downloaders for Paper, Purpur, Spigot, Fabric, Forge and NeoForge
+- Detect installed java versions and match them to mc versions
+- Properties tab with MOTD editor, Files tab, Logs tab
+- Console command suggestions from mc's data generator
 - Create `ServerProcessHandler` to handle server instance processes
 - Create `tests` folder in FS and start making tests
 - Create `ServerInfoFetcher` to probe server folders and generate a `ServerInfo` object

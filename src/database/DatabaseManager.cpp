@@ -24,7 +24,7 @@ DatabaseManager& DatabaseManager::instance()
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void DatabaseManager::init()
+bool DatabaseManager::init()
 {
     m_db = QSqlDatabase::addDatabase("QSQLITE");
     m_db.setDatabaseName(databaseFilePath());
@@ -32,7 +32,8 @@ void DatabaseManager::init()
 
     if(!m_db.open())
     {
-        qCFatal(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
+        qCCritical(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
+        return false;
     }
 
     QSqlQuery schemaQuery;
@@ -45,11 +46,27 @@ void DatabaseManager::init()
                                 UNIQUE(version, flavor)
                             );)"))
     {
-        qCFatal(DB) << "Couldn't create versions table in database: " << schemaQuery.lastError().text();
+        qCCritical(DB) << "Couldn't create versions table in database: " << schemaQuery.lastError().text();
+        m_db.close();
+        return false;
     }
 
     qCDebug(DB) << "Connection to database established";
     m_db.close();
+    return true;
+}
+
+bool DatabaseManager::moveConnectionToThread(QThread* argp_thread)
+{
+    if(!m_db.isValid()) return true;
+    m_db.close();
+    if(m_db.moveToThread(argp_thread)) return true;
+
+    // Dispose of a failed connection on its owning thread.
+    const QString connectionName = m_db.connectionName();
+    m_db = QSqlDatabase();
+    QSqlDatabase::removeDatabase(connectionName);
+    return false;
 }
 
 bool DatabaseManager::insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo> &arg_versions)
@@ -101,6 +118,68 @@ bool DatabaseManager::insertVersionList(FlavorInfo::eFlavors arg_flavor, const Q
     return true;
 }
 
+bool DatabaseManager::replaceVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo> &arg_versions)
+{
+    if(!m_db.isOpen() && !m_db.open())
+    {
+        qCCritical(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
+        return false;
+    }
+
+    if(!m_db.transaction())
+    {
+        qCCritical(DB) << "Error: Couldn't start database transaction:" << m_db.lastError().text();
+        m_db.close();
+        return false;
+    }
+
+    //Drop versions the flavor no longer lists
+    QSqlQuery deleteQuery;
+    deleteQuery.prepare("DELETE FROM versions WHERE flavor = :flavor");
+    deleteQuery.bindValue(":flavor", arg_flavor);
+    if(!deleteQuery.exec())
+    {
+        qCCritical(DB) << "Clearing versions failed, rolling back transaction:" << deleteQuery.lastError().text();
+        m_db.rollback();
+        m_db.close();
+        return false;
+    }
+
+    QSqlQuery versionQuery;
+    versionQuery.prepare(R"(
+        INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
+        VALUES (:version, :flavor, :release_type, :release_time)
+    )");
+
+    for(const VersionInfo& info : arg_versions)
+    {
+        versionQuery.bindValue(":version", info.version);
+        versionQuery.bindValue(":flavor", arg_flavor);
+        versionQuery.bindValue(":release_type", info.releaseType);
+        versionQuery.bindValue(":release_time", info.releaseTime.toString(Qt::ISODate));
+
+        if(!versionQuery.exec())
+        {
+            qCCritical(DB) << "Insert failed, rolling back transaction:" << versionQuery.lastError().text();
+            m_db.rollback();
+            m_db.close();
+            return false;
+        }
+    }
+
+    if(!m_db.commit())
+    {
+        qCCritical(DB) << "Transaction commit failed:" << m_db.lastError().text();
+        m_db.rollback();
+        m_db.close();
+        return false;
+    }
+
+    m_db.close();
+    qCDebug(DB) << "Version list replaced for flavor" << arg_flavor;
+    return true;
+}
+
 bool DatabaseManager::insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version)
 {
     if(!m_db.open())
@@ -141,14 +220,18 @@ bool DatabaseManager::getVersionList(QList<VersionInfo> &arg_list, FlavorInfo::e
     }
 
     QSqlQuery versionQuery;
+    //Vanilla is authoritative for release type and time; versions it
+    //doesn't know keep the flavor's own guess and sort by version
     versionQuery.prepare(R"(
-        SELECT target.*
+        SELECT target.version AS version,
+               COALESCE(vanilla.release_type, target.release_type) AS release_type,
+               COALESCE(NULLIF(vanilla.release_time, ''), target.release_time) AS release_time
         FROM versions target
         LEFT JOIN versions vanilla
             ON target.version = vanilla.version
             AND vanilla.flavor = 0
         WHERE target.flavor = :flavor
-        ORDER BY vanilla.release_time DESC;
+        ORDER BY release_time DESC, target.version_id ASC;
     )");
 
     versionQuery.bindValue(":flavor", arg_flavor);

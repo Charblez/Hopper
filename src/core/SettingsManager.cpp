@@ -6,6 +6,9 @@
 //---------------------------------------------------------------------------
 
 #include <QCoreApplication>
+#include "DesktopSettingsHandler.h"
+#include "../server/ServerManager.h"
+#include <QFileInfo>
 
 #include "../core/JsonSettingsHandler.h"
 #include "../core/Logging.h"
@@ -24,13 +27,40 @@ SettingsManager &SettingsManager::instance()
 //---------------------------------------------------------------------------
 bool SettingsManager::saveAppSettings()
 {
+    const QString directory = m_appSettings.serversDir();
+    if(directory != m_savedServersDir
+       && (!ServerManager::instance().canChangeServersDirectory()
+           || !QDir::isAbsolutePath(directory) || !QDir().mkpath(directory)
+           || !QFileInfo(directory).isWritable()))
+    {
+        emit appSettingsSaveFailed();
+        return false;
+    }
+    if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot
+       && !DesktopSettingsHandler::setLaunchOnLogin(m_appSettings.launchOnSystemBoot()))
+    {
+        emit appSettingsSaveFailed();
+        return false;
+    }
     bool ret = JsonSettingsHandler::saveAppSettings(m_appSettings);
+    if(ret)
+    {
+        m_savedLaunchOnBoot = m_appSettings.launchOnSystemBoot();
+        m_savedServersDir = directory;
+    }
+    else if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot)
+        DesktopSettingsHandler::setLaunchOnLogin(m_savedLaunchOnBoot);
     ret ? emit appSettingsSaved() : emit appSettingsSaveFailed();
     return ret;
 }
 
 bool SettingsManager::saveDefaultsSettings()
 {
+    if(m_defaultsSettings.javaXms() < 512 || m_defaultsSettings.javaXmx() < m_defaultsSettings.javaXms())
+    {
+        emit defaultsSettingsSaveFailed();
+        return false;
+    }
     bool ret = JsonSettingsHandler::saveDefaultsSettings(m_defaultsSettings);
     ret ? emit defaultsSettingsSaved() : emit defaultsSettingsSaveFailed();
     return ret;
@@ -54,7 +84,7 @@ bool SettingsManager::saveNetworkSettings()
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-void SettingsManager::init()
+bool SettingsManager::init()
 {
     if(!JsonSettingsHandler::loadAppSettings(m_appSettings))
     {
@@ -71,8 +101,8 @@ void SettingsManager::init()
 
         if(!JsonSettingsHandler::saveAppSettings(m_appSettings))
         {
-            qCFatal(CORE) << "Couldn't regenerate app_settings.json with defaults";
-            return;
+            qCCritical(CORE) << "Couldn't regenerate app_settings.json with defaults";
+            return false;
         }
     }
 
@@ -89,8 +119,8 @@ void SettingsManager::init()
 
         if(!JsonSettingsHandler::saveDefaultsSettings(m_defaultsSettings))
         {
-            qCFatal(CORE) << "Couldn't regenerate defaults_settings.json with defaults";
-            return;
+            qCCritical(CORE) << "Couldn't regenerate defaults_settings.json with defaults";
+            return false;
         }
     }
 
@@ -106,8 +136,8 @@ void SettingsManager::init()
 
         if(!JsonSettingsHandler::saveHomePageSettings(m_homePageSettings))
         {
-            qCFatal(CORE) << "Couldn't regenerate home_page_settings.json with defaults";
-            return;
+            qCCritical(CORE) << "Couldn't regenerate home_page_settings.json with defaults";
+            return false;
         }
     }
 
@@ -121,10 +151,33 @@ void SettingsManager::init()
 
         if(!JsonSettingsHandler::saveNetworkSettings(m_networkSettings))
         {
-            qCFatal(CORE) << "Couldn't regenerate network_settings.json with defaults";
-            return;
+            qCCritical(CORE) << "Couldn't regenerate network_settings.json with defaults";
+            return false;
         }
     }
+    m_savedLaunchOnBoot = m_appSettings.launchOnSystemBoot();
+    m_savedServersDir = m_appSettings.serversDir();
+    return true;
+}
+
+bool SettingsManager::startupSupported() const { return DesktopSettingsHandler::startupSupported(); }
+
+void SettingsManager::attachWindow(QWindow* window)
+{
+    if(!m_desktopHandler)
+    {
+        m_desktopHandler = new DesktopSettingsHandler(this);
+        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
+            delete m_desktopHandler;
+            m_desktopHandler = nullptr;
+        });
+    }
+    m_desktopHandler->attachWindow(window);
+}
+
+bool SettingsManager::hideToTray()
+{
+    return m_appSettings.minimizeToTray() && m_desktopHandler && m_desktopHandler->hideToTray();
 }
 
 //---------------------------------------------------------------------------
@@ -139,4 +192,11 @@ NetworkSettings* SettingsManager::networkSettings() { return &m_networkSettings;
 // Private Constructors/Destructor
 //---------------------------------------------------------------------------
 SettingsManager::SettingsManager(QObject *argp_parent)
-    : QObject(argp_parent) {}
+    : QObject(argp_parent)
+{
+    // Member QObjects must follow the manager during the startup handoff.
+    m_appSettings.setParent(this);
+    m_defaultsSettings.setParent(this);
+    m_homePageSettings.setParent(this);
+    m_networkSettings.setParent(this);
+}

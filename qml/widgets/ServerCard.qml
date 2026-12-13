@@ -155,7 +155,11 @@ Item
                     //-------------------------------------------------------------------
                     StyledText
                     {
-                        text: server.flavorInfo.flavorString + " / " + server.versionInfo.version
+                        //Installers can take minutes, so show what they're doing
+                        readonly property bool showProgress: server.status === Server.GENERATING
+                                                             && server.statusMessage.length > 0
+                        text: showProgress ? server.statusMessage
+                                           : server.flavorInfo.flavorString + " / " + server.versionInfo.version
                         color: ThemeManager.contrastDull
                         Layout.alignment: Qt.AlignBottom
                         Layout.fillWidth: true
@@ -207,5 +211,5 @@ Item
     readonly property bool _stoppable: server.status === Server.RUNNING
                                        || server.status === Server.STARTING
                                        || server.status === Server.STOPPING
-    readonly property bool _startable: server.status === Server.STOPPED
+    readonly property bool _startable: server.status === Server.STOPPED || server.status === Server.CRASHED
 }

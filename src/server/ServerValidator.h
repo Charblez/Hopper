@@ -8,6 +8,7 @@
 
 #include <QString>
 
+#include "src/flavor/FlavorInfo.h"
 #include "src/server/ServerValidationReport.h"
 
 //---------------------------------------------------------------------------
@@ -19,6 +20,7 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    static ServerValidationReport validate(QString arg_cleanedServerName);
+    static ServerValidationReport validate(QString arg_cleanedServerName,
+                                           FlavorInfo::eFlavors arg_flavor = FlavorInfo::VANILLA);
 };
 

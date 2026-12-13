@@ -64,10 +64,11 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
 
     doc.setObject(obj);
 
-    if(jsonFile.write(doc.toJson()) == -1)
+    const QByteArray bytes = doc.toJson();
+    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
     {
         jsonFile.close();
-        qCCritical(FS) << "Couldn't write to app_settings.json";
+        qCCritical(FS) << "Couldn't write to app_settings.json" << jsonFile.errorString();
         return false;
     }
 
@@ -118,7 +119,8 @@ bool JsonSettingsHandler::saveDefaultsSettings(const DefaultsSettings &arg_setti
 
     doc.setObject(obj);
 
-    if(jsonFile.write(doc.toJson()) == -1)
+    const QByteArray bytes = doc.toJson();
+    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
     {
         jsonFile.close();
         qCCritical(FS) << "Couldn't write to defaults_settings.json";
@@ -170,7 +172,8 @@ bool JsonSettingsHandler::saveHomePageSettings(const HomePageSettings &arg_setti
 
     doc.setObject(obj);
 
-    if(jsonFile.write(doc.toJson()) == -1)
+    const QByteArray bytes = doc.toJson();
+    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
     {
         jsonFile.close();
         qCCritical(FS) << "Couldn't write to home_page_settings.json";
@@ -218,7 +221,8 @@ bool JsonSettingsHandler::saveNetworkSettings(const NetworkSettings &arg_setting
 
     doc.setObject(obj);
 
-    if(jsonFile.write(doc.toJson()) == -1)
+    const QByteArray bytes = doc.toJson();
+    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
     {
         jsonFile.close();
         qCCritical(FS) << "Couldn't write to network_settings.json";

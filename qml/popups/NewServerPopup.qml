@@ -22,10 +22,10 @@ StyledPopup
     //-----------------------------------------------------------------------
 
     //Validations
-    readonly property bool _valid: _nameValid && _advancedValid
+    readonly property bool _valid: _nameValid && _versionValid && _advancedValid
 
     readonly property bool _advancedValid: !(javaRamContainer.xmsEmpty
-                                             || javaRamContainer.xmsEmpty
+                                             || javaRamContainer.xmxEmpty
                                              || javaRamContainer.xmsGreater
                                              || javaRamContainer.xmxLess)
 
@@ -33,10 +33,13 @@ StyledPopup
                                        || _iconUrl !== ""
                                        || +javaXmsTF.text !== _defaultsSettings.javaXms
                                        || +javaXmxTF.text !== _defaultsSettings.javaXmx
-                                       || javaArgsTF.text.length > 0
+                                       || javaArgsTF.text !== _defaultsSettings.javaArgs
+                                       || javaPicker.path !== _defaultsSettings.javaBinary
 
     readonly property bool _nameValid: !ServerManager.serverListModel.containsName(serverNameTF.text)
                                        && serverNameTF.text !== ""
+
+    readonly property bool _versionValid: versionCombo.currentIndex >= 0
 
     //Layout properties
     property bool _advancedSectionOpen: false
@@ -44,9 +47,9 @@ StyledPopup
     //creation properties
     property string _iconUrl: ""
     property int _flavor: FlavorInfo.VANILLA
-    property int _build: -1
-    property string _loader: ""
-    property string _installer: ""
+    readonly property string _version: versionCombo.currentValue ? versionCombo.currentValue.version : ""
+    readonly property string _secondaryName: VersionManifestManager.flavors[_flavorIndex()]
+                                              ? VersionManifestManager.flavors[_flavorIndex()].secondaryName : ""
 
     //Defaults
     readonly property DefaultsSettings _defaultsSettings: SettingsManager.defaultsSettings
@@ -62,6 +65,7 @@ StyledPopup
         javaArgsTF.text = _defaultsSettings.javaArgs
         javaXmsTF.text = _defaultsSettings.javaXms
         javaXmxTF.text = _defaultsSettings.javaXmx
+        javaPicker.path = _defaultsSettings.javaBinary
         _iconUrl = ""
     }
 
@@ -69,24 +73,45 @@ StyledPopup
     {
         VersionManifestManager.selectVersionList(flavor)
         _flavor = flavor
-        versionCombo.currentIndex = 0
+        if(_secondaryName.length > 0) flavorOptionsSection.label = _secondaryName
+        versionCombo.currentIndex = versionCombo.count > 0 ? 0 : -1
+        versionCombo._activeValue = versionCombo.currentValue
+        selectSecondaries()
+    }
+
+    function selectSecondaries()
+    {
+        VersionManifestManager.selectSecondaries(_flavor, _version)
+        secondaryCombo.currentIndex = 0
+    }
+
+    function _flavorIndex()
+    {
+        const flavors = VersionManifestManager.flavors
+        for(let i = 0; i < flavors.length; ++i)
+            if(flavors[i].flavor === _flavor) return i
+        return -1
     }
 
     function createServer()
     {
         if(!_valid) return
 
+        //"Latest" (index 0) leaves the choice to the installer
+        const secondary = secondaryCombo.currentIndex > 0 ? secondaryCombo.currentText : ""
+        const usesBuild = _flavor === FlavorInfo.PAPER || _flavor === FlavorInfo.PURPUR
+
         ServerManager.createServer(serverNameTF.text,
                                    versionCombo.currentValue,
                                    _flavor,
-                                   _build,
-                                   _loader,
-                                   _installer,
+                                   usesBuild && secondary.length > 0 ? Number(secondary) : -1,
+                                   usesBuild ? "" : secondary,
+                                   "",
                                    _iconUrl,
                                    javaXmsTF.text,
                                    javaXmxTF.text,
                                    javaArgsTF.text,
-                                   "java") //to fix later when adding java detection
+                                   javaPicker.path)
     }
 
     //-----------------------------------------------------------------------
@@ -95,12 +120,13 @@ StyledPopup
     id: root
     width: 600
     padding: 16
-    onClosed: reset()
+    //Pick up defaults changed in Settings since the last open
+    onAboutToShow: reset()
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    Component.onCompleted: vanillaRadioButton.click()
+    Component.onCompleted: reset()
 
     FileDialog /* Server Icon Dialog */
     {
@@ -223,17 +249,22 @@ StyledPopup
 
             ButtonGroup { id: flavorButtonGroup }
 
-            HorizontalSpacer {}
-
-            FlavorRadioButton
+            Repeater
             {
-                id: vanillaRadioButton
-                text: "Vanilla"
-                ButtonGroup.group: flavorButtonGroup
-                onClicked: setFlavor(FlavorInfo.VANILLA)
-            }
+                model: VersionManifestManager.flavors
 
-            HorizontalSpacer {}
+                FlavorRadioButton
+                {
+                    required property var modelData
+                    objectName: "flavorButton" + modelData.flavorString
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    text: modelData.flavorString
+                    checked: root._flavor === modelData.flavor
+                    ButtonGroup.group: flavorButtonGroup
+                    onClicked: root.setFlavor(modelData.flavor)
+                }
+            }
         }
 
         SectionHeader { text: "Version" }
@@ -249,6 +280,7 @@ StyledPopup
 
             StyledText
             {
+                id: snapshotsText
                 text: "Snapshots"
             }
 
@@ -262,9 +294,11 @@ StyledPopup
             StyledCombo /* Version Combo */
             {
                 id: versionCombo
+                objectName: "newServerVersionCombo"
                 Layout.fillWidth: true
 
                 valueRole: "versionInfo"
+                onCurrentValueChanged: root.selectSecondaries()
 
                 selectedDelegate: VersionComboItem
                 {
@@ -303,8 +337,82 @@ StyledPopup
                         id: hoverHandler
                     }
                 }
+
+                StyledText /* Empty State */
+                {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: versionCombo.leftPadding
+                    visible: versionCombo.count === 0
+                    color: ThemeManager.contrastDull
+                    text: qsTr("No versions yet. Hopper downloads the list when it's online.")
+                }
             }
         }
+
+        ExpandableSection /* Flavor Options, open while the flavor has any */
+        {
+            id: flavorOptionsSection
+            objectName: "newServerFlavorOptions"
+            Layout.fillWidth: true
+            open: root._secondaryName.length > 0
+
+            //Set from setFlavor, so the label stays while the section collapses
+            property string label: ""
+
+            contentItem: StyledColumnLayout
+            {
+                anchors.left: parent.left
+                anchors.right: parent.right
+
+                StyledRowLayout /* Build/Loader Combo */
+                {
+                    Layout.fillWidth: true
+
+                    StyledText
+                    {
+                        Layout.preferredWidth: showSnapshotsCB.width + snapshotsText.width + ThemeManager.contentSpacingPx
+                        text: flavorOptionsSection.label
+                    }
+
+                    StyledCombo
+                    {
+                        id: secondaryCombo
+                        objectName: "newServerSecondaryCombo"
+                        Layout.fillWidth: true
+                        enabled: !VersionManifestManager.secondariesLoading
+                        model: [qsTr("Latest")].concat(VersionManifestManager.secondaries)
+
+                        selectedDelegate: StyledText
+                        {
+                            verticalAlignment: Text.AlignVCenter
+                            text: VersionManifestManager.secondariesLoading ? qsTr("Loading…") : secondaryCombo.currentText
+                        }
+
+                        delegate: StyledComboItem
+                        {
+                            required property string modelData
+                            required property int index
+                            text: modelData
+                            detail: index === 0 && VersionManifestManager.secondaries.length > 0
+                                    ? VersionManifestManager.secondaries[0] : ""
+                            selected: secondaryCombo.currentIndex === index
+                        }
+                    }
+                }
+
+                StyledText /* Build/Loader Error */
+                {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 12
+                    color: ThemeManager.warning
+                    text: VersionManifestManager.secondariesError.length > 0
+                          ? qsTr("Couldn't load choices; the latest will be installed.") : ""
+                }
+            }
+        }
+
 
         ExpandableSection /* Advanced */
         {
@@ -318,6 +426,18 @@ StyledPopup
                 spacing: ThemeManager.contentSpacingPx
 
                 SectionHeader { text: "Java" }
+
+                StyledText
+                {
+                    text: "Runtime"
+                }
+
+                JavaRuntimePicker
+                {
+                    id: javaPicker
+                    Layout.fillWidth: true
+                    minecraftVersion: root._version
+                }
 
                 StyledRowLayout /* Min & Max RAM */
                 {
@@ -373,6 +493,7 @@ StyledPopup
                         StyledTextField
                         {
                             id: javaXmxTF
+                            objectName: "newServerMaxRam"
                             Layout.fillWidth: true
                             text: _defaultsSettings.javaXmx
                             placeholderText: "Max"
@@ -398,11 +519,6 @@ StyledPopup
                     Layout.fillWidth: true
                     placeholderText: "No Args"
                     text: _defaultsSettings.javaArgs
-
-                    validator: RegularExpressionValidator
-                    {
-                        regularExpression: /^[^\\/:*?"<>|]+$/
-                    }
                 }
             }
         }

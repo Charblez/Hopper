@@ -16,6 +16,12 @@
 #include "src/core/Logging.h"
 
 //---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+//Some APIs (PaperMC's Fill) reject requests without an identifying agent
+#define HOPPER_USER_AGENT "Hopper/" HOPPER_VERSION
+
+//---------------------------------------------------------------------------
 // Singleton Setup
 //---------------------------------------------------------------------------
 NetworkAccessManager &NetworkAccessManager::instance()
@@ -30,10 +36,11 @@ NetworkAccessManager &NetworkAccessManager::instance()
 void NetworkAccessManager::init()
 {
     NetworkSettings* p_settings = SettingsManager::instance().networkSettings();
+    setConcurrentOperations(qMax(1, p_settings->concurrentOperations()));
     QObject::connect(p_settings, &NetworkSettings::concurrentOperationsChanged,
                      this, [this, p_settings]()
     {
-        setConcurrentOperations(p_settings->concurrentOperations());
+        setConcurrentOperations(qMax(1, p_settings->concurrentOperations()));
     });
 
     //Might check trading-post later on
@@ -42,7 +49,7 @@ void NetworkAccessManager::init()
 NetworkTicket *NetworkAccessManager::fetchData(const QString &arg_url, QIODevice *argp_device, int arg_priority)
 {
     QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, "Hopper Testing");
+    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
     request.setTransferTimeout(std::chrono::milliseconds(5000));
     return mf_makeTicket(request, false, QByteArray(), argp_device, arg_priority);
 }
@@ -53,7 +60,7 @@ NetworkTicket* NetworkAccessManager::sendData(const QString &arg_url,
                                               int arg_priority)
 {
     QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, "Hopper Testing");
+    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
     request.setTransferTimeout(std::chrono::milliseconds(5000));
     return mf_makeTicket(request, /*isPost*/true, arg_data, argp_device, arg_priority);
 }

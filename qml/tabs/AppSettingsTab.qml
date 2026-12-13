@@ -1,232 +1,110 @@
-//---------------------------------------------------------------------------
-// Filename: AppSettingsTab.qml
-// Author: Charles Bassani
-// Description: Tab for app settings
-//---------------------------------------------------------------------------
 import Hopper 1.0
-//---------------------------------------------------------------------------
-
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
-//---------------------------------------------------------------------------
-// QML Definition
-//---------------------------------------------------------------------------
-Item
-{
+SettingsTabFrame {
     id: root
-    property AppSettings _settings: SettingsManager.appSettings
-    readonly property bool _resettable: serversDirTF.text !== _settings.serversDir
-                                        // || minimizeToTrayCB.checked !== _settings.minimizeToTray
-                                        // || detachServersOnCloseCB.checked !== _settings.detachServersOnClose
-                                        // || launchOnSystemBootCB.checked !== _settings.launchOnSystemBoot
-                                        // || +consoleLinesBufferLimitTF.text !== _settings.consoleLinesBufferLimit
+    readonly property AppSettings settings: SettingsManager.appSettings
+    dirty: themeCombo.currentValue !== settings.activeTheme
+           || serversDir.text !== settings.serversDir
+           || tray.checked !== settings.minimizeToTray
+           || detach.checked !== settings.detachServersOnClose
+           || startup.checked !== settings.launchOnSystemBoot
+           || Number(lines.text) !== settings.consoleLinesBufferLimit
+    valid: serversDir.text.trim().length > 0 && lines.acceptableInput && themeCombo.currentIndex >= 0
+    validationMessage: qsTr("Choose a theme and directory, and enter a console limit from 10 to 100,000 lines.")
 
-    function restore()
-    {
-        serversDirTF.text = _settings.serversDir
-        // minimizeToTrayCB.checked = _settings.minimizeToTray
-        // detachServersOnCloseCB.checked = _settings.detachServersOnClose
-        // launchOnSystemBootCB.checked = _settings.launchOnSystemBoot
-        // consoleLinesBufferLimitTF.text = _settings.consoleLinesBufferLimit
+    function restore() {
+        themeCombo.currentIndex = themeCombo.find(settings.activeTheme)
+        serversDir.text = settings.serversDir
+        tray.checked = settings.minimizeToTray
+        detach.checked = settings.detachServersOnClose
+        startup.checked = settings.launchOnSystemBoot
+        lines.text = settings.consoleLinesBufferLimit
+    }
+    Component.onCompleted: restore()
+    Connections {
+        target: SettingsManager
+        function onAppSettingsSaved() { root.restore() }
+    }
+    onRevertRequested: restore()
+    onSaveRequested: {
+        if(serversDir.text !== settings.serversDir && !ServerManager.canChangeServersDirectory()) {
+            saveFailed = true
+            feedback = qsTr("Stop servers and finish or cancel server creation before changing the directory.")
+            return
+        }
+        const previousTheme = ThemeManager.themeName
+        if(!ThemeManager.loadTheme(themeCombo.currentValue)) {
+            saveFailed = true
+            feedback = qsTr("Could not load the selected theme. Choose another theme or fix its file.")
+            return
+        }
+        if(commit(settings, {
+            activeTheme: themeCombo.currentValue, serversDir: serversDir.text.trim(),
+            minimizeToTray: tray.checked, detachServersOnClose: detach.checked,
+            launchOnSystemBoot: startup.checked, consoleLinesBufferLimit: Number(lines.text)
+        }, function() { return SettingsManager.saveAppSettings() })) restore()
+        else ThemeManager.loadTheme(previousTheme)
     }
 
-    function save()
-    {
-        _settings.serversDir = serversDirTF.text
-        // _settings.minimizeToTray = minimizeToTrayCB.checked
-        // _settings.detachServersOnClose = detachServersOnCloseCB.checked
-        // _settings.launchOnSystemBoot = launchOnSystemBootCB.checked
-        // _settings.consoleLinesBufferLimit = consoleLinesBufferLimitTF.text
-        SettingsManager.saveAppSettings()
+    FolderDialog {
+        id: directoryDialog
+        title: qsTr("Select servers directory")
+        currentFolder: SettingsManager.localFileUrl(serversDir.text)
+        onAccepted: serversDir.text = SettingsManager.localFilePath(selectedFolder)
     }
-
-    FolderDialog
-    {
-        id: serversDirDialog
-        title: "Select a Server Directory"
-        currentFolder: serversDirTF.text
-        onAccepted:
-        {
-            let path = decodeURIComponent(selectedFolder.toString());
-                serversDirTF.text = Qt.platform.os === "windows"
-                    ? path.replace(/^file:\/\/\//, "")
-                    : path.replace(/^file:\/\//, "");
-        }
-    }
-
-    ActiveFocusCatcher {}
-
-    StyledColumnLayout
-    {
-        anchors.fill: parent
-
-        StyledRowLayout
-        {
-            StyledText
-            {
-                text: "App Theme"
-                color: ThemeManager.contrastDull
-                Layout.preferredWidth: 240
-            }
-
-            StyledCombo
-            {
-                id: themeCombo
-                model: ThemeManager.themes
-                Layout.fillWidth: true
-
-                onCurrentValueChanged: ThemeManager.loadTheme(themeCombo.currentValue)
-
-                selectedDelegate: StyledText
-                {
-                    text: themeCombo.currentValue
-                    verticalAlignment: Qt.AlignVCenter
-                }
-
-                delegate: ItemDelegate
-                {
-                    required property string modelData
-
-                    width: ListView.view.width
-
-                    background: null
-                    padding: 0
-                    topPadding: 0
-                    bottomPadding: 0
-                    leftPadding: 0
-                    rightPadding: 0
-
-                    hoverEnabled: false
-
-                    contentItem: StyledText
-                    {
-                        text: modelData
-                    }
-                }
-            }
-        }
-
-        StyledRowLayout
-        {
-            StyledText
-            {
-                text: "Servers Directory"
-                color: ThemeManager.contrastDull
-                Layout.preferredWidth: 240
-            }
-
-            StyledTextField
-            {
-                id: serversDirTF
-                Layout.fillWidth: true
-                text: _settings.serversDir
-                placeholderText: _settings.serversDir
-            }
-
-            StyledButton
-            {
-                text: "Change"
-                onClicked: serversDirDialog.open()
-            }
-        }
-
-        // StyledRowLayout
-        // {
-        //     StyledText
-        //     {
-        //         text: "Minimize to Tray"
-        //         color: ThemeManager.contrastDull
-        //         Layout.preferredWidth: 240
-        //     }
-
-        //     StyledCheckBox
-        //     {
-        //         id: minimizeToTrayCB
-        //         checked: _settings.minimizeToTray
-        //     }
-        // }
-
-        // StyledRowLayout
-        // {
-        //     StyledText
-        //     {
-        //         text: "Detach Servers on Close"
-        //         color: ThemeManager.contrastDull
-        //         Layout.preferredWidth: 240
-        //     }
-
-        //     StyledCheckBox
-        //     {
-        //         id: detachServersOnCloseCB
-        //         checked: _settings.detachServersOnClose
-        //     }
-        // }
-
-        // StyledRowLayout
-        // {
-        //     StyledText
-        //     {
-        //         text: "Launch on System Boot"
-        //         color: ThemeManager.contrastDull
-        //         Layout.preferredWidth: 240
-        //     }
-
-        //     StyledCheckBox
-        //     {
-        //         id: launchOnSystemBootCB
-        //         checked: _settings.launchOnSystemBoot
-        //     }
-        // }
-
-        // StyledRowLayout
-        // {
-        //     StyledText
-        //     {
-        //         text: "Console Lines Buffer Limit"
-        //         color: ThemeManager.contrastDull
-        //         Layout.preferredWidth: 240
-        //     }
-
-        //     StyledTextField
-        //     {
-        //         id: consoleLinesBufferLimitTF
-        //         Layout.fillWidth: true
-        //         text: _settings.consoleLinesBufferLimit
-        //         placeholderText: _settings.consoleLinesBufferLimit
-        //         validator: IntValidator
-        //         {
-        //             bottom: 10
-        //             top: 100000
-        //         }
-        //     }
-        // }
-
-        VerticalSpacer {}
-
-        StyledRowLayout
-        {
+    SettingsField {
+        label: qsTr("App theme")
+        tooltip: qsTr("Applied when you save.")
+        StyledCombo {
+            id: themeCombo
+            objectName: "settingsTheme"
             Layout.fillWidth: true
-
-            StyledButton
-            {
-                text: "Reset"
-                enabled: root._resettable
-                secondary: true
-                onClicked: restore()
+            model: ThemeManager.themes
+            selectedDelegate: StyledText { text: themeCombo.currentText; verticalAlignment: Text.AlignVCenter }
+            delegate: StyledComboItem {
+                required property string modelData
+                required property int index
+                text: modelData
+                selected: themeCombo.currentIndex === index
             }
-
-            HorizontalSpacer {}
-
-            StyledButton
-            {
-                text: "Save"
-                enabled: root._resettable
-                onClicked: save()
-            }
+        }
+    }
+    SettingsField {
+        label: qsTr("Servers directory")
+        tooltip: qsTr("Loads servers from this folder. Existing files are not moved.")
+        StyledTextField { id: serversDir; objectName: "settingsServersDirectory"; Layout.fillWidth: true }
+        StyledButton { text: qsTr("Browse…"); secondary: true; onClicked: directoryDialog.open() }
+    }
+    SettingsField {
+        label: qsTr("Close to system tray")
+        tooltip: qsTr("Keep Hopper open when closing its window. Use the tray menu to quit.")
+        StyledCheckBox { id: tray; Accessible.name: qsTr("Close to system tray") }
+        HorizontalSpacer {}
+    }
+    SettingsField {
+        label: qsTr("Keep servers running on quit")
+        tooltip: qsTr("Detached servers continue independently. Hopper cannot reconnect to their console or stop them after reopening.")
+        StyledCheckBox { id: detach; Accessible.name: qsTr("Keep servers running on quit") }
+        HorizontalSpacer {}
+    }
+    SettingsField {
+        label: qsTr("Launch at sign-in")
+        tooltip: SettingsManager.startupSupported ? qsTr("Start Hopper when you sign in to Windows.") : qsTr("Available on Windows.")
+        StyledCheckBox { id: startup; enabled: SettingsManager.startupSupported; Accessible.name: qsTr("Launch at sign-in") }
+        HorizontalSpacer {}
+    }
+    SettingsField {
+        label: qsTr("Console history")
+        tooltip: qsTr("Retained lines per server, from 10 to 100,000. Lowering this removes older output immediately.")
+        StyledTextField {
+            id: lines
+            objectName: "settingsConsoleLimit"
+            Layout.fillWidth: true
+            validator: IntValidator { bottom: 10; top: 100000 }
         }
     }
 }

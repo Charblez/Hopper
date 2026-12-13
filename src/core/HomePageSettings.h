@@ -86,9 +86,9 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    eCardSizes m_cardSize;
-    eSortDirection m_sortDirection;
-    eSortMode m_sortMode;
+    eCardSizes m_cardSize = MEDIUM;
+    eSortDirection m_sortDirection = ASCENDING;
+    eSortMode m_sortMode = ALPHABETICAL;
 
 signals:
     //-----------------------------------------------------------------------

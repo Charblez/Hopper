@@ -27,6 +27,7 @@ public:
 
     void setConcurrentOperations(const int arg_concurrent)
     {
+        if(arg_concurrent < 1 || arg_concurrent > 64) return;
         if(arg_concurrent != m_concurrentOperations)
         {
             m_concurrentOperations = arg_concurrent;
@@ -38,7 +39,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    int m_concurrentOperations;
+    int m_concurrentOperations = 6;
 
 signals:
     //-----------------------------------------------------------------------

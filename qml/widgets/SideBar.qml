@@ -25,7 +25,7 @@ Rectangle
 
         function onModelReset()
         {
-            root._recentServer = null
+            root._lastServer = null
         }
     }
 
@@ -44,6 +44,7 @@ Rectangle
     //-----------------------------------------------------------------------
     StyledColumnLayout
     {
+        spacing: 0
         anchors.margins: ThemeManager.contentSpacingPx
         anchors.top: parent.top
         anchors.left: parent.left
@@ -59,80 +60,88 @@ Rectangle
         //-------------------------------------------------------------------
         PageSelectorRadioButton
         {
+            id: homeButton
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
             ButtonGroup.group: sideBarButtonGroup
             text: "Home"
             iconSource: "../../rsc/icons/home.svg"
             collapsed: root.collapsed
-            checked: true
-            onCheckedChanged: openPage("../pages/HomePage.qml")
+            checked: root.stackView.currentItem instanceof HomePage
+            onClicked: root.openPage("../pages/HomePage.qml")
         }
 
         PageSelectorRadioButton
         {
+            id: settingsButton
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
             ButtonGroup.group: sideBarButtonGroup
             text: "Settings"
             iconSource: "../../rsc/icons/settings.svg"
             collapsed: root.collapsed
-            onClicked: openPage("../pages/SettingsPage.qml")
+            checked: root.stackView.currentItem instanceof SettingsPage
+            onClicked: root.openPage("../pages/SettingsPage.qml")
         }
 
 
         //-------------------------------------------------------------------
         // Recent Server Section
         //-------------------------------------------------------------------
-        SectionHeader
-        {
-            visible: root._recentServer !== null
-            leftBarOn: false
-            text: root.collapsed ? "" : "Recent"
-            textColor: ThemeManager.contrastDull
-            barColor: ThemeManager.surface2
-            font.pixelSize: 10
-        }
-
-        //-------------------------------------------------------------------
-        // Recent Server Item
-        //-------------------------------------------------------------------
         Item
         {
-            id: recentServerContainer
+            id: recentSection
 
             Layout.fillWidth: true
-            Layout.preferredHeight: root._recentServer ? recentServerLoader.implicitHeight : 0
+            Layout.minimumHeight: 0
+            Layout.preferredHeight: reveal * (recentContent.implicitHeight + ThemeManager.contentSpacingPx)
+            Layout.maximumHeight: Layout.preferredHeight
             clip: true
-            visible: opacity > 0
-            opacity: root._recentServer ? 1.0 : 0.0
+            visible: reveal > 0
+            opacity: reveal
 
-            Behavior on opacity { StyledNumberAnimation {} }
-            Behavior on Layout.preferredHeight { StyledNumberAnimation {} }
+            // Keep the button alive while closing and animate the space
+            // reserved by the layout so Favorites moves with the section.
+            property real reveal: root._recentServer !== null ? 1 : 0
+            property Server currentServer: root._recentServer
+            property Server displayedServer: null
+            onCurrentServerChanged: if(currentServer) displayedServer = currentServer
+            Behavior on reveal { StyledNumberAnimation {} }
 
-            Loader
+            StyledColumnLayout
             {
-                id: recentServerLoader
-                anchors.fill: parent
+                id: recentContent
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
 
-                active: root._recentServer !== null
-
-                sourceComponent: SideBarServerButton
+                SectionHeader
                 {
-                    ButtonGroup.group: sideBarButtonGroup
-                    collapsed: root.collapsed
-                    server: root._recentServer
-                    onClicked: if(checked && server) openServerDashboard(server)
+                    leftBarOn: false
+                    text: root.collapsed ? "" : "Recent"
+                    textColor: ThemeManager.contrastDull
+                    barColor: ThemeManager.surface2
+                    font.pixelSize: 10
+                }
 
-                    Connections
+                Loader
+                {
+                    id: recentServerLoader
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: ThemeManager.fieldHeightPx * 1.5
+                    Layout.minimumHeight: Layout.preferredHeight
+                    Layout.maximumHeight: Layout.preferredHeight
+                    active: recentSection.visible
+
+                    sourceComponent: SideBarServerButton
                     {
-                        target: server
-
-                        function onFavoritedChanged()
-                        {
-                            if(server.favorited) root._recentServer = null
-                        }
+                        ButtonGroup.group: sideBarButtonGroup
+                        collapsed: root.collapsed
+                        server: recentSection.displayedServer
+                        checked: root._recentServer !== null && server === root._activeServer
+                        enabled: root._recentServer !== null
+                        onClicked: root.openServerDashboard(server)
                     }
                 }
             }
-
-            Behavior on y { StyledNumberAnimation {} }
         }
 
         //-------------------------------------------------------------------
@@ -140,12 +149,13 @@ Rectangle
         //-------------------------------------------------------------------
         SectionHeader
         {
+            id: favoritesHeader
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
+            visible: favoritedListView.count > 0
             leftBarOn: false
             text: root.collapsed ? "" : "Favorites"
             textColor: ThemeManager.contrastDull
             font.pixelSize: 10
-
-            Behavior on y { StyledNumberAnimation {} }
         }
 
         ServerListProxyModel
@@ -154,45 +164,48 @@ Rectangle
             sourceModel: ServerManager.serverListModel
             hideUnfavorited: true
         }
-        ListView
+        ScrollView
         {
-            id: favoritedListView
-            model: serverFilterModel
+            id: favoritesScrollView
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: ThemeManager.contentSpacingPx
+            Layout.minimumHeight: 0
+            Layout.preferredHeight: 0
+            clip: true
+            contentWidth: availableWidth
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-            delegate: SideBarServerButton
+            ListView
             {
-                ButtonGroup.group: sideBarButtonGroup
+                id: favoritedListView
+                model: serverFilterModel
+                clip: true
+                spacing: ThemeManager.contentSpacingPx
+                boundsBehavior: Flickable.StopAtBounds
 
-                required property Server modelData
-
-                width: favoritedListView.width
-                collapsed: root.collapsed
-                server: modelData ? modelData : null
-                opacity: 0.0
-
-                SequentialAnimation on opacity
+                delegate: SideBarServerButton
                 {
-                    running: true
-                    PauseAnimation { duration: ThemeManager.transitionTime }
-                    StyledNumberAnimation { to: 1.0 }
+                    ButtonGroup.group: sideBarButtonGroup
+
+                    required property Server modelData
+
+                    width: favoritedListView.width
+                    collapsed: root.collapsed
+                    server: modelData
+                    checked: server !== null && server === root._activeServer
+                    onClicked: root.openServerDashboard(server)
                 }
 
-                onClicked:
-                {
-                    if(checked) openServerDashboard(modelData)
-                }
+                add: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
+                remove: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
+                addDisplaced: Transition { StyledNumberAnimation { property: "y" } }
+                removeDisplaced: Transition { StyledNumberAnimation { property: "y" } }
+                move: Transition { StyledNumberAnimation { property: "y" } }
+                moveDisplaced: Transition { StyledNumberAnimation { property: "y" } }
             }
 
-            Behavior on y { StyledNumberAnimation {} }
-
-            remove: Transition { StyledNumberAnimation { property: "opacity"; from: 1.0; to: 0.0 } }
-            addDisplaced: Transition { StyledNumberAnimation { property: "y" } }
-            removeDisplaced: Transition { StyledNumberAnimation { property: "y" } }
-            move: Transition { StyledNumberAnimation { property: "y" } }
-            moveDisplaced: Transition { StyledNumberAnimation { property: "y" } }
         }
 
         StyledButton
@@ -243,24 +256,9 @@ Rectangle
     //-----------------------------------------------------------------------
     function openServerDashboard(serverData)
     {
-        if(!serverData.favorited)
-        {
-            _recentServer = serverData
-            recentServerLoader.item.checked = true
-        }
-        else
-        {
-            _recentServer = null
-            for(let i = 0; i < favoritedListView.count; ++i)
-            {
-                let item = favoritedListView.itemAtIndex(i)
-                if(item.server.id === serverData.id)
-                {
-                    item.checked = true
-                    break
-                }
-            }
-        }
+        if(!serverData) return
+
+        _lastServer = serverData
         stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
     }
 
@@ -278,6 +276,8 @@ Rectangle
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property HomePageSettings _homePageSettings: SettingsManager.homePageSettings
-    property Server _recentServer: null
+    property Server _lastServer: null
+    readonly property Server _recentServer: _lastServer && !_lastServer.favorited ? _lastServer : null
+    readonly property Server _activeServer: stackView.currentItem instanceof ServerDashboardPage
+                                           ? stackView.currentItem.server : null
 }

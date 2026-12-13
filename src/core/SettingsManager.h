@@ -7,6 +7,10 @@
 //---------------------------------------------------------------------------
 
 #include <QObject>
+#include <QUrl>
+
+class QWindow;
+class DesktopSettingsHandler;
 
 #include "../core/AppSettings.h"
 #include "../core/DefaultsSettings.h"
@@ -25,6 +29,8 @@ class SettingsManager : public QObject
     Q_PROPERTY(AppSettings* appSettings READ appSettings CONSTANT)
     Q_PROPERTY(DefaultsSettings* defaultsSettings READ defaultsSettings CONSTANT)
     Q_PROPERTY(HomePageSettings* homePageSettings READ homePageSettings CONSTANT)
+    Q_PROPERTY(NetworkSettings* networkSettings READ networkSettings CONSTANT)
+    Q_PROPERTY(bool startupSupported READ startupSupported CONSTANT)
 
 public:
     //-----------------------------------------------------------------------
@@ -43,11 +49,16 @@ public:
     Q_INVOKABLE bool saveDefaultsSettings();
     Q_INVOKABLE bool saveHomePageSettings();
     Q_INVOKABLE bool saveNetworkSettings();
+    Q_INVOKABLE bool hideToTray();
+    Q_INVOKABLE QUrl localFileUrl(const QString& path) const { return QUrl::fromLocalFile(path); }
+    Q_INVOKABLE QString localFilePath(const QUrl& url) const { return url.toLocalFile(); }
+    bool startupSupported() const;
+    void attachWindow(QWindow* window);
 
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    void init();
+    bool init();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -70,6 +81,9 @@ private:
     DefaultsSettings m_defaultsSettings;
     HomePageSettings m_homePageSettings;
     NetworkSettings m_networkSettings;
+    DesktopSettingsHandler* m_desktopHandler = nullptr;
+    bool m_savedLaunchOnBoot = false;
+    QString m_savedServersDir;
 
 signals:
     //-----------------------------------------------------------------------

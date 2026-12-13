@@ -52,13 +52,6 @@ Item
             Item { implicitHeight: ThemeManager.fieldHeightPx }
         }
 
-        StyledText /* Header tip */
-        {
-            text: "Manage your app settings"
-            color: ThemeManager.contrastDull
-            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
-        }
-
         ContainerRect /* Main content */
         {
             Layout.fillWidth: true
@@ -76,27 +69,39 @@ Item
                     TabSelectorRadioButton
                     {
                         text: "App"
-                        checked: true
-                        iconSource: "../../rsc/icons/settings.svg"
-                        onClicked: settingsPageStackView.replace("../tabs/AppSettingsTab.qml", StackView.Immediate)
+                        checked: settingsPageStackView.currentIndex === 0
+                        iconSource: "../../rsc/icons/window.svg"
+                        onClicked: settingsPageStackView.currentIndex = 0
                     }
 
                     TabSelectorRadioButton
                     {
                         text: "Defaults"
-                        iconSource: "../../rsc/icons/settings.svg"
-                        onClicked: settingsPageStackView.replace("../tabs/DefaultsSettingsTab.qml", StackView.Immediate)
+                        checked: settingsPageStackView.currentIndex === 1
+                        iconSource: "../../rsc/icons/sliders.svg"
+                        onClicked: settingsPageStackView.currentIndex = 1
+                    }
+
+                    TabSelectorRadioButton
+                    {
+                        text: "Network"
+                        checked: settingsPageStackView.currentIndex === 2
+                        iconSource: "../../rsc/icons/globe.svg"
+                        onClicked: settingsPageStackView.currentIndex = 2
                     }
                 }
 
                 Separator {}
 
-                StackView
+                StackLayout
                 {
                     id: settingsPageStackView
+                    objectName: "settingsTabs"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    initialItem: "../tabs/AppSettingsTab.qml"
+                    AppSettingsTab { objectName: "appSettingsTab" }
+                    DefaultsSettingsTab { objectName: "defaultsSettingsTab" }
+                    NetworkSettingsTab { objectName: "networkSettingsTab" }
                 }
             }
         }

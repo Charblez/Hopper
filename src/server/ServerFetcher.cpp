@@ -28,7 +28,9 @@ QList<Server*> *ServerFetcher::fetchServers()
 
         //Load server and get report
         Server* p_server = JsonServerMetadataHandler::loadMetadata(serverName);
-        ServerValidationReport report = ServerValidator::validate(serverName);
+        ServerValidationReport report = ServerValidator::validate(serverName,
+                                                                  p_server ? p_server->flavorInfo().flavor
+                                                                           : FlavorInfo::VANILLA);
 
         // FILL IN LATER -> skip for now if no metadata
         if(!report.metadataPresent)

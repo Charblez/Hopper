@@ -5,6 +5,8 @@
 #include "ServerListModel.h"
 //---------------------------------------------------------------------------
 
+#include <memory>
+
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
@@ -67,6 +69,7 @@ void ServerListModel::setServers(QList<Server *> *argp_servers)
     if(mp_servers)
     {
         while(mp_servers->size() > 0) delete mp_servers->takeAt(0);
+        delete mp_servers;
         m_serverLUT.clear();
         m_serverNames.clear();
     }
@@ -124,8 +127,14 @@ void ServerListModel::removeServer(const QString &arg_id)
 
 void ServerListModel::mf_connectSignals(Server *argp_server)
 {
+    const auto previousName = std::make_shared<QString>(argp_server->name().toLower());
     QObject::connect(argp_server, &Server::nameChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+                     this, [this, argp_server, previousName]() {
+        m_serverNames.remove(*previousName);
+        *previousName = argp_server->name().toLower();
+        m_serverNames.insert(*previousName);
+        mf_serverDataChanged(argp_server);
+    });
     QObject::connect(argp_server, &Server::createdAtChanged,
                      this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
     QObject::connect(argp_server, &Server::versionInfoChanged,
@@ -135,6 +144,10 @@ void ServerListModel::mf_connectSignals(Server *argp_server)
     QObject::connect(argp_server, &Server::statusChanged,
                      this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
     QObject::connect(argp_server, &Server::favoritedChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::hasIconChanged,
+                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    QObject::connect(argp_server, &Server::iconChanged,
                      this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
 }
 

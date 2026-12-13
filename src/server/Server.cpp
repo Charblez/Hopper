@@ -3,6 +3,7 @@
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
 #include "Server.h"
+#include <QUrlQuery>
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
@@ -30,8 +31,17 @@ QStringList Server::javaArgs() const { return m_javaArgs; }
 QDir Server::serverDir() const { return m_serverDir; }
 Server::eServerStatus Server::status() const { return m_status; }
 bool Server::hasIcon() const { return m_hasIcon; }
-QUrl Server::iconPath() const { return m_hasIcon ? QUrl::fromLocalFile(m_serverDir.filePath("icon.png")) : QUrl(); }
+QUrl Server::iconPath() const
+{
+    if(!m_hasIcon) return {};
+    QUrl url = QUrl::fromLocalFile(m_serverDir.filePath("icon.png"));
+    QUrlQuery query;
+    query.addQueryItem("revision", QString::number(m_iconRevision));
+    url.setQuery(query);
+    return url;
+}
 bool Server::favorited() const { return m_favorited; }
+QString Server::statusMessage() const { return m_statusMessage; }
 
 void Server::setName(const QString &arg_name)
 {
@@ -129,7 +139,14 @@ void Server::setHasIcon(const bool arg_has)
     {
         m_hasIcon = arg_has;
         emit hasIconChanged();
+        emit iconChanged();
     }
+}
+
+void Server::refreshIcon()
+{
+    ++m_iconRevision;
+    emit iconChanged();
 }
 
 void Server::setFavorited(const bool arg_favorited)
@@ -138,6 +155,15 @@ void Server::setFavorited(const bool arg_favorited)
     {
         m_favorited = arg_favorited;
         emit favoritedChanged();
+    }
+}
+
+void Server::setStatusMessage(const QString& arg_message)
+{
+    if(arg_message != m_statusMessage)
+    {
+        m_statusMessage = arg_message;
+        emit statusMessageChanged();
     }
 }
 

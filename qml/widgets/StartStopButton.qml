@@ -43,7 +43,7 @@ StyledButton
     onClicked:
     {
         if(root.startable) start()
-        if(root.stoppable) stop()
+        else if(root.stoppable) stop()
     }
 
     //-----------------------------------------------------------------------

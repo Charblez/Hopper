@@ -37,8 +37,9 @@ class Server : public QObject
     Q_PROPERTY(QDir serverDir READ serverDir NOTIFY serverDirChanged)
     Q_PROPERTY(eServerStatus status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool hasIcon READ hasIcon NOTIFY hasIconChanged)
-    Q_PROPERTY(QUrl iconPath READ iconPath NOTIFY hasIconChanged)
+    Q_PROPERTY(QUrl iconPath READ iconPath NOTIFY iconChanged)
     Q_PROPERTY(bool favorited READ favorited WRITE setFavorited NOTIFY favoritedChanged)
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -80,6 +81,7 @@ public:
     bool hasIcon() const;
     QUrl iconPath() const;
     bool favorited() const;
+    QString statusMessage() const;
 
     void setName(const QString& arg_name);
     void setCreatedAt(const QDateTime& arg_at);
@@ -92,7 +94,11 @@ public:
     void setServerDir(const QDir& arg_dir);
     void setStatus(const eServerStatus arg_status);
     void setHasIcon(const bool arg_has);
+    void refreshIcon();
     void setFavorited(const bool arg_favorited);
+
+    //Detail for the current status, such as installer progress
+    void setStatusMessage(const QString& arg_message);
 
 private:
     //-----------------------------------------------------------------------
@@ -110,7 +116,9 @@ private:
     QDir m_serverDir;
     eServerStatus m_status = NONE;
     bool m_hasIcon = false;
+    quint64 m_iconRevision = 0;
     bool m_favorited = false;
+    QString m_statusMessage;
 
 signals:
     //-----------------------------------------------------------------------
@@ -129,4 +137,5 @@ signals:
     void hasIconChanged();
     void iconChanged();
     void favoritedChanged();
+    void statusMessageChanged();
 };

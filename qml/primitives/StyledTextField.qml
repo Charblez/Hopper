@@ -56,6 +56,18 @@ Rectangle
     property alias iconSize: icon.size
     property alias validator: tf.validator
     property alias readOnly: tf.readOnly
+    property alias cursorPosition: tf.cursorPosition
+    property alias maximumLength: tf.maximumLength
+    readonly property bool acceptableInput: tf.acceptableInput
+    readonly property bool editing: tf.activeFocus
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function insert(position, text)
+    {
+        tf.insert(position, text)
+    }
 
     //-----------------------------------------------------------------------
     // Signals
@@ -80,6 +92,9 @@ Rectangle
     border.width: ThemeManager.borderWidthPx
     radius: ThemeManager.innerRadiusPx
     implicitHeight: ThemeManager.fieldHeightPx
+
+    //Focusing the field from outside should start text entry
+    onActiveFocusChanged: if(activeFocus) tf.forceActiveFocus()
 
     //-----------------------------------------------------------------------
     // Behaviors
