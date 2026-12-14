@@ -1092,7 +1092,7 @@ ContainerRect
                 }
             }
 
-            StyledRowLayout /* Source, Search, Type, Hide Installed & Category Filter */
+            StyledRowLayout /* Source, Search, Type, Server-Side, Hide Installed & Category Filter */
             {
                 Layout.fillWidth: true
                 spacing: ThemeManager.contentSpacingPx
@@ -1169,6 +1169,98 @@ ContainerRect
                     iconSource: "../../rsc/icons/layers.svg"
                     toolTipText: qsTr("Modpacks")
                     onClicked: root._browser.modpacks = true
+                }
+
+                Item /* Server-Side Filter Chip */
+                {
+                    id: serverSideChipWrap
+                    visible: !root.browsingModpacks
+                    implicitWidth: serverSideChip.implicitWidth
+                    implicitHeight: ThemeManager.fieldHeightPx
+
+                    readonly property bool modrinthSource: root._browser.source !== "curseforge"
+                    readonly property bool filterActive: modrinthSource && root._browser.serverSideOnly
+
+                    HoverHandler { id: serverSideHover }
+
+                    Button
+                    {
+                        id: serverSideChip
+                        objectName: "modsServerSideChip"
+                        anchors.fill: parent
+                        visible: serverSideChipWrap.visible
+                        enabled: root.networkOnline && serverSideChipWrap.modrinthSource
+                        property bool active: serverSideChipWrap.filterActive
+                        opacity: enabled ? 1.0 : 0.4
+                        implicitWidth: serverSideContent.implicitWidth + 18
+                        implicitHeight: ThemeManager.fieldHeightPx
+                        padding: 0
+                        hoverEnabled: true
+                        focusPolicy: Qt.NoFocus
+                        onClicked:
+                        {
+                            browserSearchDebounce.stop()
+                            root._browser.searchText = browserSearch.text
+                            root._browser.serverSideOnly = !root._browser.serverSideOnly
+                        }
+
+                        Behavior on opacity { StyledNumberAnimation {} }
+
+                        background: Rectangle
+                        {
+                            radius: ThemeManager.innerRadiusPx
+                            color: serverSideChip.active ? ThemeManager.primaryFill
+                                 : serverSideChip.enabled && (serverSideChip.hovered || serverSideChip.down) ? ThemeManager.surface2
+                                 : "transparent"
+                            border.width: ThemeManager.borderWidthPx
+                            border.color: serverSideChip.active ? ThemeManager.primary0 : ThemeManager.surface3
+
+                            Behavior on color { StyledColorAnimation {} }
+                            Behavior on border.color { StyledColorAnimation {} }
+                        }
+
+                        contentItem: Item
+                        {
+                            implicitWidth: serverSideContent.implicitWidth
+                            implicitHeight: serverSideContent.implicitHeight
+
+                            StyledRowLayout
+                            {
+                                id: serverSideContent
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                SvgIcon
+                                {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    size: 14
+                                    source: "../../rsc/icons/globe.svg"
+                                    color: serverSideChip.active ? ThemeManager.primary1
+                                         : serverSideChip.enabled && serverSideChip.hovered ? ThemeManager.contrast
+                                         : ThemeManager.contrastDull
+                                }
+
+                                StyledText
+                                {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: qsTr("Server-side")
+                                    font.pixelSize: 12
+                                    color: serverSideChip.active ? ThemeManager.primary1
+                                         : serverSideChip.enabled && serverSideChip.hovered ? ThemeManager.contrast
+                                         : ThemeManager.contrastDull
+                                }
+                            }
+                        }
+                    }
+
+                    StyledToolTip
+                    {
+                        objectName: "modsServerSideToolTip"
+                        visible: serverSideHover.hovered
+                        text: !serverSideChipWrap.modrinthSource ? qsTr("Server-side filtering is only available on Modrinth")
+                            : root._browser.serverSideOnly ? qsTr("Showing server-compatible %1 only").arg(root.contentPluralLower)
+                            : qsTr("Showing all %1 (including client-only)").arg(root.contentPluralLower)
+                    }
                 }
 
                 IconButton /* Hide Installed Chip */

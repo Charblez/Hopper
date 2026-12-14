@@ -210,6 +210,11 @@ QHash<int, QByteArray> ModBrowserModel::roleNames() const
             {DOWNLOADABLE_ROLE, "downloadable"}};
 }
 
+QString ModBrowserModel::modrinthSearchUrl(int arg_offset) const
+{
+    return mf_modrinthSearchUrl(arg_offset);
+}
+
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
@@ -223,6 +228,7 @@ bool ModBrowserModel::categoriesLoading() const { return m_categoriesLoading; }
 QStringList ModBrowserModel::selectedCategories() const { return m_selectedCategories; }
 QString ModBrowserModel::source() const { return m_source; }
 bool ModBrowserModel::modpacks() const { return m_modpacks; }
+bool ModBrowserModel::serverSideOnly() const { return m_serverSideOnly; }
 
 void ModBrowserModel::setServer(Server* argp_server)
 {
@@ -230,6 +236,11 @@ void ModBrowserModel::setServer(Server* argp_server)
 
     clear();
     mf_resetCategories();
+    if(!m_serverSideOnly)
+    {
+        m_serverSideOnly = true;
+        emit serverSideOnlyChanged();
+    }
     mp_server = argp_server;
     emit serverChanged();
 }
@@ -281,6 +292,17 @@ void ModBrowserModel::setModpacks(bool arg_modpacks)
     mf_resetCategories();
     m_modpacks = arg_modpacks;
     emit modpacksChanged();
+}
+
+void ModBrowserModel::setServerSideOnly(bool arg_serverSideOnly)
+{
+    if(arg_serverSideOnly == m_serverSideOnly) return;
+
+    m_serverSideOnly = arg_serverSideOnly;
+    emit serverSideOnlyChanged();
+
+    //Filter applies right away, starting again from the first page
+    if(mp_server) search();
 }
 
 //---------------------------------------------------------------------------
@@ -365,6 +387,11 @@ QString ModBrowserModel::mf_modrinthSearchUrl(int arg_offset) const
     const QString gameVersion = mp_server ? mp_server->versionInfo().version : QString();
     if(!gameVersion.isEmpty()) facetGroups << QString("[\"versions:%1\"]").arg(gameVersion);
 
+    //Exclude client-only mods and plugins when server-side filtering is enabled;
+    //modpacks skip this facet since the pack installer already filters out client-only files
+    if(m_serverSideOnly && !m_modpacks)
+        facetGroups << QStringLiteral("[\"server_side:required\",\"server_side:optional\"]");
+
     //One group per category, so results match all of them
     for(const QString& category : m_selectedCategories)
         facetGroups << QString("[\"categories:%1\"]").arg(category);
@@ -399,6 +426,9 @@ QString ModBrowserModel::mf_curseForgeSearchUrl(int arg_offset) const
     if(!m_selectedCategories.isEmpty())
         query.addQueryItem("categoryIds", "[" + m_selectedCategories.join(",") + "]");
 
+    //CurseForge API v1 /v1/mods/search has no server-side environment filter
+    //parameter (its "Server Utility" category is a narrow topic tag that would
+    //exclude regular gameplay mods), so m_serverSideOnly only applies to Modrinth.
     query.addQueryItem("sortField", "2");
     query.addQueryItem("sortOrder", "desc");
     query.addQueryItem("index", QString::number(arg_offset));

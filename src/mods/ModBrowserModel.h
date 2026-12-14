@@ -38,6 +38,7 @@ class ModBrowserModel : public QAbstractListModel
     Q_PROPERTY(QStringList selectedCategories READ selectedCategories WRITE setSelectedCategories NOTIFY selectedCategoriesChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool modpacks READ modpacks WRITE setModpacks NOTIFY modpacksChanged)
+    Q_PROPERTY(bool serverSideOnly READ serverSideOnly WRITE setServerSideOnly NOTIFY serverSideOnlyChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -89,6 +90,7 @@ public:
     int rowCount(const QModelIndex& arg_index = QModelIndex()) const override;
     QVariant data(const QModelIndex& arg_index, int arg_role) const override;
     QHash<int, QByteArray> roleNames() const override;
+    QString modrinthSearchUrl(int arg_offset = 0) const;
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -103,6 +105,7 @@ public:
     QStringList selectedCategories() const;
     QString source() const;
     bool modpacks() const;
+    bool serverSideOnly() const;
 
     void setServer(Server* argp_server);
     void setSearchText(const QString& arg_text);
@@ -111,6 +114,7 @@ public:
     //"modrinth" or "curseforge"; switching clears results and filters
     void setSource(const QString& arg_source);
     void setModpacks(bool arg_modpacks);
+    void setServerSideOnly(bool arg_serverSideOnly);
 
 private:
     //-----------------------------------------------------------------------
@@ -188,6 +192,7 @@ private:
     int m_searchGeneration = 0;
     QString m_source = QStringLiteral("modrinth");
     bool m_modpacks = false;
+    bool m_serverSideOnly = true;
 
 signals:
     //-----------------------------------------------------------------------
@@ -201,6 +206,7 @@ signals:
     void selectedCategoriesChanged();
     void sourceChanged();
     void modpacksChanged();
+    void serverSideOnlyChanged();
     void projectDetailsReady(const QString& arg_projectIdOrSlug, const QVariantMap& arg_details);
     void errorOccurred(const QString& arg_message);
 };
