@@ -31,7 +31,7 @@ jobs:
             qt_host: linux
             qt_arch: linux_gcc_64
           - name: macos
-            os: macos-14
+            os: macos-15
             qt_host: mac
             qt_arch: clang_64
 
@@ -98,14 +98,23 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $qtRoot = Join-Path "${{ github.workspace }}" ".qt"
-          $ifwBin = Get-ChildItem -Path (Join-Path $qtRoot "Tools\QtInstallerFramework") -Recurse -Filter "binarycreator.exe" -ErrorAction SilentlyContinue |
-            Select-Object -First 1 -ExpandProperty DirectoryName
+          $qtDir = if ($env:QT_ROOT_DIR) { $env:QT_ROOT_DIR } else { $env:Qt6_DIR }
+          if (-not $qtDir) {
+            throw "QT_ROOT_DIR / Qt6_DIR is not set"
+          }
+          $ifwCmd = Get-Command binarycreator.exe -ErrorAction SilentlyContinue
+          if ($ifwCmd) {
+            $ifwBin = Split-Path -Parent $ifwCmd.Source
+          } else {
+            $searchRoot = if ($env:IQTA_TOOLS) { $env:IQTA_TOOLS } else { Join-Path "${{ github.workspace }}" ".qt" }
+            $ifwBin = Get-ChildItem -Path $searchRoot -Recurse -Filter "binarycreator.exe" -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty DirectoryName
+          }
           if (-not $ifwBin) {
-            throw "binarycreator.exe not found under $qtRoot"
+            throw "binarycreator.exe not found in PATH or under ${{ github.workspace }}\.qt"
           }
           & .\installer\build-windows.ps1 `
-            -QtDir "$env:Qt6_DIR" `
+            -QtDir "$qtDir" `
             -QtIfwDir "$ifwBin" `
             -Version "${{ steps.version.outputs.version }}"
 
@@ -113,16 +122,24 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          QT_ROOT="${{ github.workspace }}/.qt"
-          BC_PATH="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1)"
+          QT_DIR="${QT_ROOT_DIR:-${Qt6_DIR:-}}"
+          if [[ -z "${QT_DIR}" ]]; then
+            echo "ERROR: QT_ROOT_DIR / Qt6_DIR is not set" >&2
+            exit 1
+          fi
+          BC_PATH="$(command -v binarycreator || true)"
+          if [[ -z "${BC_PATH}" ]]; then
+            SEARCH_ROOT="${IQTA_TOOLS:-${{ github.workspace }}/.qt}"
+            BC_PATH="$(find "${SEARCH_ROOT}" -type f -name binarycreator 2>/dev/null | head -n1 || true)"
+          fi
           IFW_BIN="${BC_PATH:+$(dirname "${BC_PATH}")}"
           if [[ -z "${IFW_BIN}" ]]; then
-            echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
+            echo "ERROR: binarycreator not found in PATH or under ${{ github.workspace }}/.qt" >&2
             exit 1
           fi
           chmod +x installer/build-linux.sh
           ./installer/build-linux.sh \
-            --qt-dir "${Qt6_DIR}" \
+            --qt-dir "${QT_DIR}" \
             --qtifw-dir "${IFW_BIN}" \
             --version "${{ steps.version.outputs.version }}"
 
@@ -130,16 +147,24 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          QT_ROOT="${{ github.workspace }}/.qt"
-          BC_PATH="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1)"
+          QT_DIR="${QT_ROOT_DIR:-${Qt6_DIR:-}}"
+          if [[ -z "${QT_DIR}" ]]; then
+            echo "ERROR: QT_ROOT_DIR / Qt6_DIR is not set" >&2
+            exit 1
+          fi
+          BC_PATH="$(command -v binarycreator || true)"
+          if [[ -z "${BC_PATH}" ]]; then
+            SEARCH_ROOT="${IQTA_TOOLS:-${{ github.workspace }}/.qt}"
+            BC_PATH="$(find "${SEARCH_ROOT}" -type f -name binarycreator 2>/dev/null | head -n1 || true)"
+          fi
           IFW_BIN="${BC_PATH:+$(dirname "${BC_PATH}")}"
           if [[ -z "${IFW_BIN}" ]]; then
-            echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
+            echo "ERROR: binarycreator not found in PATH or under ${{ github.workspace }}/.qt" >&2
             exit 1
           fi
           chmod +x installer/build-macos.sh
           ./installer/build-macos.sh \
-            --qt-dir "${Qt6_DIR}" \
+            --qt-dir "${QT_DIR}" \
             --qtifw-dir "${IFW_BIN}" \
             --version "${{ steps.version.outputs.version }}"
 
