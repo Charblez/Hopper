@@ -1,6 +1,14 @@
 # Build output
 build/
 build-*/
+build-release/
+
+# Qt Installer Framework generated / staged artifacts
+installer/packages/*/data/
+installer/repository/
+installer/output/
+installer/config/config.generated.xml
+Hopper-Setup-*
 
 # Qt Creator / IDE files
 .qtcreator/

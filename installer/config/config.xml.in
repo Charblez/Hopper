@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Installer>
+    <Name>Hopper</Name>
+    <Version>@VERSION@</Version>
+    <Title>Hopper Server Manager</Title>
+    <Publisher>Hopper Contributors</Publisher>
+
+    <InstallerApplicationIcon>hopper</InstallerApplicationIcon>
+    <InstallerWindowIcon>hopper-logo</InstallerWindowIcon>
+    <Logo>hopper-logo-64.png</Logo>
+
+    <StartMenuDir>Hopper</StartMenuDir>
+    <TargetDir>@TARGET_DIR@</TargetDir>
+@ADMIN_TARGET_DIR@
+    <MaintenanceToolName>HopperMaintenanceTool</MaintenanceToolName>
+
+    <RunProgram>@RUN_PROGRAM@</RunProgram>
+    <RunProgramDescription>Launch Hopper</RunProgramDescription>
+
+    <WizardStyle>Modern</WizardStyle>
+    <WizardShowPageList>false</WizardShowPageList>
+    <WizardDefaultWidth>680</WizardDefaultWidth>
+    <WizardDefaultHeight>460</WizardDefaultHeight>
+
+    <StyleSheet>hopper.qss</StyleSheet>
+    <TitleColor>#ff7a3d</TitleColor>
+    <ControlScript>controlscript.qs</ControlScript>
+
+    <SupportsModify>false</SupportsModify>
+    <AllowNonAsciiCharacters>true</AllowNonAsciiCharacters>
+@REMOTE_REPOSITORIES@</Installer>

@@ -1,0 +1,89 @@
+QWidget {
+    color: #f4f7f8;
+    background-color: #111315;
+    font-family: "Segoe UI", "SF Pro Text", "Ubuntu", "Cantarell", sans-serif;
+    font-size: 10pt;
+}
+
+QLabel {
+    background: transparent;
+}
+
+QLineEdit, QComboBox, QTreeView, QListView, QTextBrowser, QPlainTextEdit {
+    color: #f4f7f8;
+    background-color: #181c20;
+    border: 1px solid #2e363d;
+    border-radius: 6px;
+    padding: 6px;
+}
+
+QCheckBox, QRadioButton {
+    spacing: 8px;
+    background: transparent;
+}
+
+QPushButton {
+    color: #f4f7f8;
+    background-color: #22282d;
+    border: 1px solid #46535c;
+    border-radius: 6px;
+    padding: 7px 14px;
+    min-width: 72px;
+}
+
+QPushButton:hover {
+    background-color: #26313a;
+}
+
+QPushButton:pressed {
+    background-color: #304253;
+}
+
+QPushButton:default {
+    color: #ffffff;
+    background-color: #ff7a3d;
+    border-color: #ff9a5f;
+}
+
+QPushButton:default:hover {
+    background-color: #ff8c55;
+}
+
+QPushButton:disabled {
+    color: #7c8791;
+    background-color: #1a1f24;
+    border-color: #2b3238;
+}
+
+QProgressBar {
+    color: #f4f7f8;
+    background-color: #181c20;
+    border: 1px solid #2e363d;
+    border-radius: 5px;
+    text-align: center;
+}
+
+QProgressBar::chunk {
+    background-color: #ff7a3d;
+    border-radius: 4px;
+}
+
+QScrollBar:vertical {
+    background: #14181b;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #333c44;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #46535c;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}

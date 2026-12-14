@@ -1,0 +1,176 @@
+name: Release Installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Override release version (e.g. 0.2.0; defaults to tag or CMakeLists.txt)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Installer (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
+          - name: linux-x64
+            os: ubuntu-24.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+          - name: macos
+            os: macos-14
+            qt_host: mac
+            qt_arch: clang_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: version
+        shell: bash
+        run: |
+          if [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+          elif [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME}"
+          else
+            VER="$(sed -nE 's/^[[:space:]]*project\([[:space:]]*Hopper[[:space:]]+VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt | head -n1)"
+          fi
+          VER="${VER#v}"
+          echo "version=${VER}" >> "${GITHUB_OUTPUT}"
+          echo "Resolved release version: ${VER}"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build \
+            patchelf \
+            libgl1-mesa-dev \
+            libvulkan-dev \
+            libxkbcommon-dev \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-xinerama0 \
+            libxcb-xkb1 \
+            libxkbcommon-x11-0
+
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Qt 6 and Qt Installer Framework
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.9.1"
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          tools: "tools_ifw"
+          dir: "${{ github.workspace }}/.qt"
+          cache: true
+
+      - name: Build Windows QtIFW installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $qtRoot = Join-Path "${{ github.workspace }}" ".qt"
+          $ifwBin = Get-ChildItem -Path (Join-Path $qtRoot "Tools\QtInstallerFramework") -Recurse -Filter "binarycreator.exe" -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty DirectoryName
+          if (-not $ifwBin) {
+            throw "binarycreator.exe not found under $qtRoot"
+          }
+          & .\installer\build-windows.ps1 `
+            -QtDir "$env:Qt6_DIR" `
+            -QtIfwDir "$ifwBin" `
+            -Version "${{ steps.version.outputs.version }}"
+
+      - name: Build Linux QtIFW installer
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          QT_ROOT="${{ github.workspace }}/.qt"
+          IFW_BIN="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1 | xargs -r dirname)"
+          if [[ -z "${IFW_BIN}" ]]; then
+            echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
+            exit 1
+          fi
+          chmod +x installer/build-linux.sh
+          ./installer/build-linux.sh \
+            --qt-dir "${Qt6_DIR}" \
+            --qtifw-dir "${IFW_BIN}" \
+            --version "${{ steps.version.outputs.version }}"
+
+      - name: Build macOS QtIFW installer
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          QT_ROOT="${{ github.workspace }}/.qt"
+          IFW_BIN="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1 | xargs -r dirname)"
+          if [[ -z "${IFW_BIN}" ]]; then
+            echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
+            exit 1
+          fi
+          chmod +x installer/build-macos.sh
+          ./installer/build-macos.sh \
+            --qt-dir "${Qt6_DIR}" \
+            --qtifw-dir "${IFW_BIN}" \
+            --version "${{ steps.version.outputs.version }}"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hopper-installer-${{ matrix.name }}
+          path: installer/output/Hopper-Setup-*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: hopper-installer-*
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum Hopper-Setup-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/Hopper-Setup-*
+            release-assets/SHA256SUMS.txt

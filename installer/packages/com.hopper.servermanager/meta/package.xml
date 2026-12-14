@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package>
+    <DisplayName>Hopper Server Manager</DisplayName>
+    <Description>Lightweight native desktop manager for local Minecraft servers (open source under GPLv3).</Description>
+    <Version>0.1.0</Version>
+    <ReleaseDate>2026-12-14</ReleaseDate>
+    <Default>true</Default>
+    <ForcedInstallation>true</ForcedInstallation>
+    <Licenses>
+        <License name="GNU General Public License v3.0" file="LICENSE.txt"/>
+    </Licenses>
+    <Script>installscript.qs</Script>
+    <UserInterfaces>
+        <UserInterface>shortcutoptions.ui</UserInterface>
+    </UserInterfaces>
+</Package>
