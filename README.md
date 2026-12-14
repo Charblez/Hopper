@@ -59,7 +59,7 @@ Configure themes, your servers directory, system tray behavior, detached servers
 
 ### Prebuilt Installers (GitHub Releases)
 
-Download the latest installer for your operating system from the [GitHub Releases](../../releases) page (each release includes `SHA256SUMS.txt` for verification):
+Download the latest installer for your operating system from the [GitHub Releases](https://github.com/Charblez/Hopper/releases) page (each release includes `SHA256SUMS.txt` for verification):
 
 | Platform | Installer Artifact | Notes |
 | --- | --- | --- |
