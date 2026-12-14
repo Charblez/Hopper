@@ -249,14 +249,14 @@ INSTALLER_APP="${TMP_DMG_DIR}/Hopper-Setup-${VERSION}.app"
 INSTALLER_DMG="${OUTPUT_DIR}/Hopper-Setup-${VERSION}-macos.dmg"
 rm -f "${INSTALLER_DMG}"
 
-BC_ARGS=(--offline-only -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}")
 if [[ -n "${UPDATE_REPO_URL}" ]]; then
     REPO_DIR="${INSTALLER_DIR}/repository"
     rm -rf "${REPO_DIR}"
     "${REPOGEN}" -p "${PACKAGES_DIR}" "${REPO_DIR}"
-    BC_ARGS+=(--hybrid)
+    BC_ARGS=(--hybrid -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}" "${INSTALLER_APP}")
+else
+    BC_ARGS=(--offline-only -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}" "${INSTALLER_APP}")
 fi
-BC_ARGS+=("${INSTALLER_APP}")
 
 "${BINARYCREATOR}" "${BC_ARGS[@]}"
 

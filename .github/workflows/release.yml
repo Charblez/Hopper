@@ -114,7 +114,8 @@ jobs:
         shell: bash
         run: |
           QT_ROOT="${{ github.workspace }}/.qt"
-          IFW_BIN="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1 | xargs -r dirname)"
+          BC_PATH="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1)"
+          IFW_BIN="${BC_PATH:+$(dirname "${BC_PATH}")}"
           if [[ -z "${IFW_BIN}" ]]; then
             echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
             exit 1
@@ -130,7 +131,8 @@ jobs:
         shell: bash
         run: |
           QT_ROOT="${{ github.workspace }}/.qt"
-          IFW_BIN="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1 | xargs -r dirname)"
+          BC_PATH="$(find "${QT_ROOT}/Tools/QtInstallerFramework" -type f -name binarycreator 2>/dev/null | head -n1)"
+          IFW_BIN="${BC_PATH:+$(dirname "${BC_PATH}")}"
           if [[ -z "${IFW_BIN}" ]]; then
             echo "ERROR: binarycreator not found under ${QT_ROOT}" >&2
             exit 1

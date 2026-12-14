@@ -330,14 +330,14 @@ mkdir -p "${OUTPUT_DIR}"
 INSTALLER_OUT="${OUTPUT_DIR}/Hopper-Setup-${VERSION}-linux-${ARCH_LABEL}.run"
 rm -f "${INSTALLER_OUT}"
 
-BC_ARGS=(--offline-only -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}")
 if [[ -n "${UPDATE_REPO_URL}" ]]; then
     REPO_DIR="${INSTALLER_DIR}/repository"
     rm -rf "${REPO_DIR}"
     "${REPOGEN}" -p "${PACKAGES_DIR}" "${REPO_DIR}"
-    BC_ARGS+=(--hybrid)
+    BC_ARGS=(--hybrid -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}" "${INSTALLER_OUT}")
+else
+    BC_ARGS=(--offline-only -c "${GENERATED_CONFIG}" -p "${PACKAGES_DIR}" "${INSTALLER_OUT}")
 fi
-BC_ARGS+=("${INSTALLER_OUT}")
 
 "${BINARYCREATOR}" "${BC_ARGS[@]}"
 chmod +x "${INSTALLER_OUT}"

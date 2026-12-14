@@ -68,7 +68,7 @@ function Get-QtSearchRoots {
         $roots.Add($env:QT_ROOT_DIR)
     }
     if (-not [string]::IsNullOrWhiteSpace($QtDir)) {
-        # e.g. G:\Qt\6.9.1\mingw_64 -> G:\Qt
+        # e.g. C:\Qt\6.9.1\mingw_64 -> C:\Qt
         $parent1 = Split-Path -Parent $QtDir
         if ($parent1) {
             $parent2 = Split-Path -Parent $parent1
@@ -396,22 +396,27 @@ try {
         [System.IO.File]::WriteAllText($PackageXmlPath, $UpdatedPackageXml, (New-Object System.Text.UTF8Encoding($false)))
     }
 
-    $bcArgs = @(
-        "--offline-only",
-        "-c", $GeneratedConfig,
-        "-p", $PackagesDir
-    )
-
     if (-not [string]::IsNullOrWhiteSpace($UpdateRepoUrl)) {
         $RepoDir = Join-Path $InstallerDir "repository"
         if (Test-Path $RepoDir) {
             Remove-Item -Path $RepoDir -Recurse -Force
         }
         Invoke-Checked -FilePath $RepogenExe -Arguments @("-p", $PackagesDir, $RepoDir)
-        $bcArgs += "--hybrid"
+        $bcArgs = @(
+            "--hybrid",
+            "-c", $GeneratedConfig,
+            "-p", $PackagesDir,
+            $InstallerExe
+        )
+    } else {
+        $bcArgs = @(
+            "--offline-only",
+            "-c", $GeneratedConfig,
+            "-p", $PackagesDir,
+            $InstallerExe
+        )
     }
 
-    $bcArgs += $InstallerExe
     Invoke-Checked -FilePath $BinaryCreatorExe -Arguments $bcArgs
 } finally {
     if ($PackageXmlModified) {
