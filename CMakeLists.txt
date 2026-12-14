@@ -2,11 +2,18 @@ cmake_minimum_required(VERSION 3.16)
 
 project(Hopper VERSION 0.1.0 LANGUAGES CXX)
 
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick Network Sql Svg Widgets)
-# Qt's bundled zlib, for reading rotated .log.gz files
-find_package(Qt6ZlibPrivate REQUIRED)
+# Use Qt's bundled zlib where provided (e.g. Windows), otherwise system zlib (Linux/macOS)
+find_package(Qt6ZlibPrivate QUIET)
+if(TARGET Qt6::ZlibPrivate)
+    set(HOPPER_ZLIB_TARGET Qt6::ZlibPrivate)
+else()
+    find_package(ZLIB REQUIRED)
+    set(HOPPER_ZLIB_TARGET ZLIB::ZLIB)
+endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -434,7 +441,7 @@ target_link_libraries(appHopper PRIVATE
     Qt6::Sql
     Qt6::Svg
     Qt6::Widgets
-    Qt6::ZlibPrivate
+    ${HOPPER_ZLIB_TARGET}
 )
 
 
@@ -460,7 +467,7 @@ if(HOPPER_BUILD_TESTS)
             PREFIX /qt/qml/Hopper
             FILES ${qml_sources} ${resources} ${app_qml_dir}/qmldir
         )
-        target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets Qt6::ZlibPrivate Qt6::Test)
+        target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} Qt6::Test)
     endforeach()
     add_test(NAME sidebar COMMAND sideBarTests)
     add_test(NAME settings COMMAND settingsTests)
