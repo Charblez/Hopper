@@ -408,8 +408,9 @@ if(WIN32)
             DEPENDS
                 "${HOPPER_ICON_RESOURCE_DIR}/app_icon.rc"
                 "${HOPPER_ICON_RESOURCE_DIR}/hopper.ico"
+                "${HOPPER_ICON_RESOURCE_DIR}/hopper.manifest"
             WORKING_DIRECTORY "${HOPPER_ICON_RESOURCE_DIR}"
-            COMMENT "Compiling Windows application icon resource"
+            COMMENT "Compiling Windows application resources"
             VERBATIM
         )
         set_source_files_properties("${HOPPER_ICON_OBJ}" PROPERTIES
@@ -422,7 +423,10 @@ if(WIN32)
         set_source_files_properties(rsc/windows/app_icon.rc PROPERTIES
             OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/rsc/windows/hopper.ico"
         )
-        target_sources(appHopper PRIVATE rsc/windows/app_icon.rc)
+        target_sources(appHopper PRIVATE
+            rsc/windows/app_icon.rc
+            rsc/windows/hopper.manifest
+        )
         target_include_directories(appHopper PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/rsc/windows")
     endif()
 elseif(APPLE)

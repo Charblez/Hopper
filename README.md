@@ -67,7 +67,14 @@ Download the latest installer for your operating system from the [GitHub Release
 | **Linux (x64)** | `Hopper-Setup-<version>-linux-x64.run` | Make executable (`chmod +x`) and run |
 | **macOS** | `Hopper-Setup-<version>-macos.dmg` | Mount the disk image and run the installer app |
 
-> **Runtime requirement:** A compatible **Java** runtime (e.g. Java 21 for Minecraft 1.20.5+) is required to run Minecraft servers. Hopper automatically detects installed runtimes on startup.
+> [!NOTE]
+> **Windows SmartScreen & Defender:** Prebuilt Windows binaries are currently unsigned open-source builds, so Windows SmartScreen or Microsoft Defender may show a warning on first run (click **More info → Run anyway** in SmartScreen). You can verify the downloaded installer against `SHA256SUMS.txt` from the GitHub Release:
+>
+> ```powershell
+> Get-FileHash Hopper-Setup-*.exe -Algorithm SHA256
+> ```
+
+**Runtime requirement:** A compatible **Java** runtime (e.g. Java 21 for Minecraft 1.20.5+) is required to run Minecraft servers. Hopper automatically detects installed runtimes on startup.
 
 ### Building Installers Locally
 
