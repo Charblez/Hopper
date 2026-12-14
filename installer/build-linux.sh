@@ -200,7 +200,7 @@ deploy_qt_runtime_manual() {
     done
 
     # Copy QML modules used by Hopper
-    for qml_mod in QtCore QtQml QtQuick Qt Qt5Compat; do
+    for qml_mod in QML QtCore QtQml QtQuick Qt; do
         if [[ -d "${qt_qml_dir}/${qml_mod}" ]]; then
             cp -a "${qt_qml_dir}/${qml_mod}" "${PACKAGE_DATA_DIR}/qml/"
         fi
@@ -277,6 +277,35 @@ else
     echo "linuxdeployqt not found; bundling Qt 6 runtime libraries, plugins, and QML modules..."
     deploy_qt_runtime_manual
 fi
+
+# --- Verify deployed Qt plugins and every imported QML module ---
+python3 - "${REPO_ROOT}/qml" "${PACKAGE_DATA_DIR}" <<'PYEOF'
+import os, re, sys
+qml_src_root, data_dir = sys.argv[1:3]
+qml_deploy_root = os.path.join(data_dir, "qml")
+plugins_root = os.path.join(data_dir, "plugins")
+
+for cat in ("platforms", "sqldrivers", "imageformats", "tls"):
+    p = os.path.join(plugins_root, cat)
+    if not os.path.isdir(p) or not any(os.scandir(p)):
+        sys.exit(f"ERROR: Deployment verification failed: missing Qt plugin category '{cat}' in {plugins_root}")
+
+modules = set()
+pat = re.compile(r"^\s*import\s+([A-Za-z][A-Za-z0-9_.]*)")
+for root, _, files in os.walk(qml_src_root):
+    for fn in files:
+        if fn.endswith(".qml"):
+            with open(os.path.join(root, fn), "r", encoding="utf-8") as f:
+                for line in f:
+                    m = pat.match(line)
+                    if m and m.group(1) not in ("Hopper", "QML"):
+                        modules.add(m.group(1))
+
+missing = [mod for mod in sorted(modules) if not os.path.isfile(os.path.join(qml_deploy_root, *mod.split("."), "qmldir"))]
+if missing:
+    sys.exit(f"ERROR: Deployment verification failed: missing QML module(s) in {qml_deploy_root}: {', '.join(missing)}")
+print(f"Verified {len(modules)} QML module(s) and core Qt plugins.")
+PYEOF
 
 # --- Step 3: Render QtIFW config & sync package metadata ---
 echo ""

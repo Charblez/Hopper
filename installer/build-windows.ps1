@@ -347,7 +347,66 @@ if ($IsMinGw) {
             Copy-Item -Path $srcDll -Destination $dstDll -Force
         }
     }
+} else {
+    # Prefer app-local MSVC CRT DLLs over an unexecuted vc_redist installer so Hopper runs on fresh Windows machines
+    $crtDir = ""
+    if (-not [string]::IsNullOrWhiteSpace($env:VCToolsRedistDir) -and (Test-Path $env:VCToolsRedistDir)) {
+        $crtDir = Get-ChildItem -Path (Join-Path $env:VCToolsRedistDir "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+    if ($crtDir -and (Test-Path $crtDir)) {
+        $copiedCrt = 0
+        foreach ($dllFile in (Get-ChildItem -Path $crtDir -File -Filter "*.dll" -ErrorAction SilentlyContinue)) {
+            Copy-Item -Path $dllFile.FullName -Destination (Join-Path $PackageDataDir $dllFile.Name) -Force
+            $copiedCrt++
+        }
+        if ($copiedCrt -gt 0) {
+            Write-Host "Bundled $copiedCrt app-local MSVC CRT DLL(s) from $crtDir" -ForegroundColor DarkGray
+            Get-ChildItem -Path $PackageDataDir -File -Filter "vc_redist*.exe" -ErrorAction SilentlyContinue |
+                Remove-Item -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
+
+# --- Verify deployed Qt plugins and every imported QML module ---
+$requiredPlugins = @(
+    "platforms\qwindows.dll",
+    "sqldrivers\qsqlite.dll",
+    "imageformats\qsvg.dll",
+    "tls\qschannelbackend.dll"
+)
+foreach ($relPlugin in $requiredPlugins) {
+    $pluginPath = Join-Path $PackageDataDir $relPlugin
+    if (-not (Test-Path $pluginPath)) {
+        throw "Deployment verification failed: required Qt plugin missing: '$relPlugin'"
+    }
+}
+
+$deployedQmlRoot = Join-Path $PackageDataDir "qml"
+$importedModules = New-Object System.Collections.Generic.HashSet[string]
+foreach ($qmlFile in (Get-ChildItem -Path (Join-Path $RepoRoot "qml") -Recurse -File -Filter "*.qml")) {
+    foreach ($line in (Get-Content -Path $qmlFile.FullName)) {
+        if ($line -match '^\s*import\s+([A-Za-z][A-Za-z0-9_.]*)') {
+            $mod = $Matches[1]
+            if ($mod -ne "Hopper" -and $mod -ne "QML") {
+                [void]$importedModules.Add($mod)
+            }
+        }
+    }
+}
+$missingQmlModules = New-Object System.Collections.Generic.List[string]
+foreach ($mod in ($importedModules | Sort-Object)) {
+    $modDir = Join-Path $deployedQmlRoot ($mod -replace '\.', '\')
+    $qmldirFile = Join-Path $modDir "qmldir"
+    if (-not (Test-Path $qmldirFile)) {
+        $missingQmlModules.Add($mod)
+    }
+}
+if ($missingQmlModules.Count -gt 0) {
+    throw "Deployment verification failed: missing QML module(s) in '$deployedQmlRoot': $($missingQmlModules -join ', ')"
+}
+Write-Host "Verified $($importedModules.Count) QML module(s) and $($requiredPlugins.Count) core Qt plugin(s)." -ForegroundColor Green
 
 # --- Step 3: Render QtIFW config & sync package metadata ---
 Write-Host "`n[3/4] Rendering QtIFW configuration..." -ForegroundColor Cyan

@@ -10,7 +10,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 
 //---------------------------------------------------------------------------
 // QML Definition

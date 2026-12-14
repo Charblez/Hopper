@@ -189,6 +189,35 @@ fi
 
 "${MACDEPLOYQT}" "${STAGED_APP}" -qmldir="${REPO_ROOT}/qml" -always-overwrite
 
+# --- Verify deployed Qt plugins and every imported QML module ---
+python3 - "${REPO_ROOT}/qml" "${STAGED_APP}" <<'PYEOF'
+import os, re, sys
+qml_src_root, app_bundle = sys.argv[1:3]
+qml_deploy_root = os.path.join(app_bundle, "Contents", "Resources", "qml")
+plugins_root = os.path.join(app_bundle, "Contents", "PlugIns")
+
+for cat in ("platforms", "sqldrivers", "imageformats"):
+    p = os.path.join(plugins_root, cat)
+    if not os.path.isdir(p) or not any(os.scandir(p)):
+        sys.exit(f"ERROR: Deployment verification failed: missing Qt plugin category '{cat}' in {plugins_root}")
+
+modules = set()
+pat = re.compile(r"^\s*import\s+([A-Za-z][A-Za-z0-9_.]*)")
+for root, _, files in os.walk(qml_src_root):
+    for fn in files:
+        if fn.endswith(".qml"):
+            with open(os.path.join(root, fn), "r", encoding="utf-8") as f:
+                for line in f:
+                    m = pat.match(line)
+                    if m and m.group(1) not in ("Hopper", "QML"):
+                        modules.add(m.group(1))
+
+missing = [mod for mod in sorted(modules) if not os.path.isfile(os.path.join(qml_deploy_root, *mod.split("."), "qmldir"))]
+if missing:
+    sys.exit(f"ERROR: Deployment verification failed: missing QML module(s) in {qml_deploy_root}: {', '.join(missing)}")
+print(f"Verified {len(modules)} QML module(s) and core Qt plugins.")
+PYEOF
+
 # Re-sign bundle (ad-hoc by default) so Apple Silicon runs cleanly after macdeployqt edits frameworks
 if command -v codesign >/dev/null 2>&1; then
     codesign --force --deep --sign "${CODESIGN_IDENTITY}" "${STAGED_APP}"

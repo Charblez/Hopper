@@ -32,6 +32,11 @@ ApplicationWindow
         active: Bootstrapper.ready
         asynchronous: true
         source: "AppContent.qml"
+        onStatusChanged:
+        {
+            if (status === Loader.Error)
+                console.error("Failed to load application interface:", source)
+        }
     }
 
     LoadingPage
