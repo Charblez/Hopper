@@ -2,7 +2,7 @@
 <Package>
     <DisplayName>Hopper Server Manager</DisplayName>
     <Description>Lightweight native desktop manager for local Minecraft servers (open source under GPLv3).</Description>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <ReleaseDate>2026-12-14</ReleaseDate>
     <Default>true</Default>
     <ForcedInstallation>true</ForcedInstallation>
