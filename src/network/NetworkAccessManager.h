@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QHash>
+#include <QPair>
 #include <QVector>
 #include <QNetworkAccessManager>
 #include <QTimer>
@@ -55,6 +56,19 @@ public:
                             QIODevice* argp_device = nullptr,
                             int arg_priority = NetworkTicket::ePriority::NORMAL);
     NetworkBatch* whenAll(const QList<NetworkTicket*>& arg_tickets);
+
+    //Extra request headers (e.g. API keys), which are never logged
+    using HeaderList = QList<QPair<QByteArray, QByteArray>>;
+    NetworkTicket* fetchDataWithHeaders(const QString& arg_url,
+                                        const HeaderList& arg_headers,
+                                        QIODevice* argp_device = nullptr,
+                                        int arg_priority = NetworkTicket::ePriority::NORMAL);
+
+    //POST with a JSON body and content type
+    NetworkTicket* sendJson(const QString& arg_url,
+                            const QByteArray& arg_json,
+                            const HeaderList& arg_headers,
+                            int arg_priority = NetworkTicket::ePriority::NORMAL);
 
 
     //-----------------------------------------------------------------------

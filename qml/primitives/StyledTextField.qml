@@ -58,6 +58,7 @@ Rectangle
     property alias readOnly: tf.readOnly
     property alias cursorPosition: tf.cursorPosition
     property alias maximumLength: tf.maximumLength
+    property alias echoMode: tf.echoMode
     readonly property bool acceptableInput: tf.acceptableInput
     readonly property bool editing: tf.activeFocus
 

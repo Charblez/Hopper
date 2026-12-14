@@ -53,6 +53,9 @@ void ServerProcessHandler::start()
     if(m_server.status() == Server::STOPPED || m_server.status() == Server::CRASHED)
     {
         m_stopRequested = false;
+        m_stdoutLineBuffer.clear();
+        m_playerTracker.clear();
+        m_server.setOnlinePlayers({});
         //Announcement + handling
         qCDebug(SERVER) << "Server starting:" << m_server.name();
         m_server.setStatus(Server::STARTING);
@@ -182,25 +185,37 @@ void ServerProcessHandler::ms_onProcessError()
 
 void ServerProcessHandler::ms_onProcessReadyReadStandardOutput()
 {
-    QByteArray data = m_process->readAllStandardOutput();
-    if(m_server.status() == Server::STARTING)
-    {
-        QTextStream stream(data);
+    const QByteArray data = m_process->readAllStandardOutput();
+    if(data.isEmpty()) return;
 
-        while(!stream.atEnd())
-        {
-            QString line = stream.readLine().trimmed();
-            if(line.contains("Done (") && line.contains(")! For help, type"))
-            {
-                //Announcement + handling
-                qCDebug(SERVER) << "Server started:" << m_server.name();
-                m_server.setStatus(Server::RUNNING);
-                emit serverStarted();
-            }
-        }
+    m_stdoutLineBuffer += m_stdoutDecoder(data);
+    qsizetype newline = m_stdoutLineBuffer.indexOf('\n');
+    while(newline >= 0)
+    {
+        QString line = m_stdoutLineBuffer.left(newline);
+        m_stdoutLineBuffer.remove(0, newline + 1);
+        if(line.endsWith('\r')) line.chop(1);
+        mf_processStdoutLine(line);
+        newline = m_stdoutLineBuffer.indexOf('\n');
     }
 
     emit stdOutReady(data);
+}
+
+void ServerProcessHandler::mf_processStdoutLine(const QString& arg_line)
+{
+    const QString trimmed = arg_line.trimmed();
+    if(m_server.status() == Server::STARTING
+       && trimmed.contains("Done (") && trimmed.contains(")! For help, type"))
+    {
+        //Announcement + handling
+        qCDebug(SERVER) << "Server started:" << m_server.name();
+        m_server.setStatus(Server::RUNNING);
+        emit serverStarted();
+    }
+
+    if(m_playerTracker.processLine(trimmed))
+        m_server.setOnlinePlayers(m_playerTracker.onlinePlayers());
 }
 
 void ServerProcessHandler::ms_onProcessReadyReadStandardError()

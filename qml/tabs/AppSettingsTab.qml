@@ -13,6 +13,7 @@ SettingsTabFrame {
            || detach.checked !== settings.detachServersOnClose
            || startup.checked !== settings.launchOnSystemBoot
            || Number(lines.text) !== settings.consoleLinesBufferLimit
+           || curseForgeKey.text.trim() !== settings.curseForgeApiKey
     valid: serversDir.text.trim().length > 0 && lines.acceptableInput && themeCombo.currentIndex >= 0
     validationMessage: qsTr("Choose a theme and directory, and enter a console limit from 10 to 100,000 lines.")
 
@@ -23,6 +24,7 @@ SettingsTabFrame {
         detach.checked = settings.detachServersOnClose
         startup.checked = settings.launchOnSystemBoot
         lines.text = settings.consoleLinesBufferLimit
+        curseForgeKey.text = settings.curseForgeApiKey
     }
     Component.onCompleted: restore()
     Connections {
@@ -45,7 +47,8 @@ SettingsTabFrame {
         if(commit(settings, {
             activeTheme: themeCombo.currentValue, serversDir: serversDir.text.trim(),
             minimizeToTray: tray.checked, detachServersOnClose: detach.checked,
-            launchOnSystemBoot: startup.checked, consoleLinesBufferLimit: Number(lines.text)
+            launchOnSystemBoot: startup.checked, consoleLinesBufferLimit: Number(lines.text),
+            curseForgeApiKey: curseForgeKey.text.trim()
         }, function() { return SettingsManager.saveAppSettings() })) restore()
         else ThemeManager.loadTheme(previousTheme)
     }
@@ -105,6 +108,17 @@ SettingsTabFrame {
             objectName: "settingsConsoleLimit"
             Layout.fillWidth: true
             validator: IntValidator { bottom: 10; top: 100000 }
+        }
+    }
+    SettingsField {
+        label: qsTr("CurseForge API key")
+        tooltip: qsTr("From console.curseforge.com")
+        StyledTextField {
+            id: curseForgeKey
+            objectName: "settingsCurseForgeKey"
+            Layout.fillWidth: true
+            echoMode: TextInput.Password
+            placeholderText: qsTr("Optional")
         }
     }
 }

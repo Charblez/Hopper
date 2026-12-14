@@ -84,6 +84,13 @@ void ServerPropertiesModel::revert()
     emit dirtyChanged();
 }
 
+void ServerPropertiesModel::revertKey(const QString& arg_key)
+{
+    const int row = mf_row(arg_key);
+    if(row < 0 || !m_edits.contains(arg_key)) return;
+    setValue(arg_key, m_rows[row].savedValue);
+}
+
 void ServerPropertiesModel::reload()
 {
     QList<ServerPropertiesFile::Entry> entries;

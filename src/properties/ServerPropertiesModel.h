@@ -63,6 +63,7 @@ public:
     Q_INVOKABLE void setValue(const QString& arg_key, const QString& arg_value);
     Q_INVOKABLE bool save();
     Q_INVOKABLE void revert();
+    Q_INVOKABLE void revertKey(const QString& arg_key);
     Q_INVOKABLE void reload();
 
     //-----------------------------------------------------------------------

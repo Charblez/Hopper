@@ -21,6 +21,7 @@ ContainerRect
     //-----------------------------------------------------------------------
     property string title
     property color titleColor: ThemeManager.contrast
+    property string iconSource: ""     //Optional icon before the title
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -45,12 +46,23 @@ ContainerRect
         anchors.margins: ThemeManager.contentSpacingPx * 2
         spacing: ThemeManager.contentSpacingPx * 1.5
 
-        StyledText /* Title */
+        StyledRowLayout /* Title Row */
         {
-            text: root.title
-            color: root.titleColor
-            font.pixelSize: 17
-            font.weight: Font.DemiBold
+            SvgIcon /* Title Icon */
+            {
+                visible: root.iconSource.length > 0
+                size: 18
+                color: ThemeManager.contrastDull
+                source: root.iconSource
+            }
+
+            StyledText /* Title */
+            {
+                text: root.title
+                color: root.titleColor
+                font.pixelSize: 17
+                font.weight: Font.DemiBold
+            }
         }
 
         Separator {}

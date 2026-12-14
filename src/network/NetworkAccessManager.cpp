@@ -70,6 +70,31 @@ NetworkBatch* NetworkAccessManager::whenAll(const QList<NetworkTicket*> &arg_tic
     return new NetworkBatch(arg_tickets, this);
 }
 
+NetworkTicket* NetworkAccessManager::fetchDataWithHeaders(const QString& arg_url,
+                                                          const HeaderList& arg_headers,
+                                                          QIODevice* argp_device,
+                                                          int arg_priority)
+{
+    QNetworkRequest request{QUrl(arg_url)};
+    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
+    request.setTransferTimeout(std::chrono::milliseconds(5000));
+    for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
+    return mf_makeTicket(request, false, QByteArray(), argp_device, arg_priority);
+}
+
+NetworkTicket* NetworkAccessManager::sendJson(const QString& arg_url,
+                                              const QByteArray& arg_json,
+                                              const HeaderList& arg_headers,
+                                              int arg_priority)
+{
+    QNetworkRequest request{QUrl(arg_url)};
+    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/json"));
+    request.setTransferTimeout(std::chrono::milliseconds(5000));
+    for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
+    return mf_makeTicket(request, /*isPost*/true, arg_json, nullptr, arg_priority);
+}
+
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------

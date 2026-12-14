@@ -24,6 +24,7 @@ StyledColumnLayout
     property string serverName
     property url iconSource
     property string maxPlayers: "20"
+    property bool showPreview: true
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -85,6 +86,7 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     MotdPreview
     {
+        visible: root.showPreview
         motd: root.motd
         serverName: root.serverName
         iconSource: root.iconSource

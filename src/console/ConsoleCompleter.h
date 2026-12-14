@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: ConsoleCompleter.h
 // Author: Charles Bassani
-// Description: Suggests console commands for one server, using generated
-//              command data when available
+// Description: Suggests console commands, parameters, connected & known
+//              offline players, and live parameter hints for one server
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -10,6 +10,8 @@
 #include <QObject>
 #include <QPointer>
 #include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include "../server/Server.h"
 
@@ -24,6 +26,7 @@ class ConsoleCompleter : public QObject
     Q_OBJECT
     Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
     Q_PROPERTY(QStringList onlinePlayers READ onlinePlayers WRITE setOnlinePlayers NOTIFY onlinePlayersChanged)
+    Q_PROPERTY(QStringList offlinePlayers READ offlinePlayers NOTIFY offlinePlayersChanged)
     Q_PROPERTY(bool ready READ ready NOTIFY stateChanged)
     Q_PROPERTY(bool generating READ generating NOTIFY stateChanged)
 
@@ -37,13 +40,20 @@ public:
     // Invokable Functions
     //-----------------------------------------------------------------------
     Q_INVOKABLE QStringList suggestions(const QString& arg_input) const;
-    Q_INVOKABLE QString complete(const QString& arg_input, const QString& arg_completion) const;
+    Q_INVOKABLE QVariantList suggestItems(const QString& arg_input) const;
+    Q_INVOKABLE QVariantMap parameterHint(const QString& arg_input) const;
+    Q_INVOKABLE QString complete(const QString& arg_input,
+                                 const QString& arg_completion,
+                                 bool arg_appendSpace = true) const;
+    Q_INVOKABLE QString ghostSuffix(const QString& arg_input, const QString& arg_suggestion) const;
+    Q_INVOKABLE void refreshKnownPlayers();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
     Server* server() const;
     QStringList onlinePlayers() const;
+    QStringList offlinePlayers() const;
     bool ready() const;
     bool generating() const;
 
@@ -55,12 +65,16 @@ private:
     // Private Functions
     //-----------------------------------------------------------------------
     QString mf_version() const;
+    void mf_syncOnlinePlayers();
+    void mf_reloadKnownPlayers();
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<Server> mp_server;
     QStringList m_onlinePlayers;
+    QStringList m_offlinePlayers;
+    bool m_manualOnlineOverride = false;
 
 signals:
     //-----------------------------------------------------------------------
@@ -68,5 +82,6 @@ signals:
     //-----------------------------------------------------------------------
     void serverChanged();
     void onlinePlayersChanged();
+    void offlinePlayersChanged();
     void stateChanged();
 };

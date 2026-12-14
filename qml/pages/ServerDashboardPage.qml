@@ -18,6 +18,13 @@ Item
     property bool shareAddressPublic: ServerManager.serverAddressIsPublic(server.id)
     property bool copied: false
 
+    readonly property color _gradPrimary: root.server.iconPrimaryColor.valid
+                                          ? root.server.iconPrimaryColor
+                                          : ThemeManager.primary0
+    readonly property color _gradSecondary: root.server.iconSecondaryColor.valid
+                                            ? root.server.iconSecondaryColor
+                                            : ThemeManager.primary1
+
     Timer { id: copiedTimer; interval: 1800; onTriggered: root.copied = false }
 
     Connections
@@ -42,9 +49,13 @@ Item
         {
             id: header
             Layout.fillWidth: true
-            implicitHeight: 154
+            //Info section: 104px icon + 16px top/bottom/left margins = exact equal spacing on all 3 sides
+            //Tab bar section sits below it inside the same card, so the gradient runs behind the switcher
+            readonly property int infoHeight: 136
+            readonly property int tabBarHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
+            implicitHeight: infoHeight + tabBarHeight
 
-            Item /* Decoration, clipped to the rounded corners */
+            Item /* Icon-extracted gradient background, clipped to rounded corners */
             {
                 anchors.fill: parent
                 layer.enabled: true
@@ -57,27 +68,38 @@ Item
                     autoPaddingEnabled: false
                 }
 
-                Rectangle
+                Rectangle /* Horizontal ambient wash from extracted icon colors */
                 {
-                    width: parent.width * 0.46
-                    height: parent.height * 2
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    rotation: -12
-                    color: ThemeManager.primaryFill
-                    opacity: 0.7
+                    anchors.fill: parent
+                    gradient: Gradient
+                    {
+                        orientation: Gradient.Horizontal
+                        GradientStop
+                        {
+                            position: 0.0
+                            color: Qt.rgba(root._gradPrimary.r, root._gradPrimary.g, root._gradPrimary.b, 0.24)
+                        }
+                        GradientStop
+                        {
+                            position: 0.45
+                            color: Qt.rgba(root._gradPrimary.r, root._gradPrimary.g, root._gradPrimary.b, 0.11)
+                        }
+                        GradientStop
+                        {
+                            position: 1.0
+                            color: Qt.rgba(root._gradSecondary.r, root._gradSecondary.g, root._gradSecondary.b, 0.26)
+                        }
+                    }
                 }
-                Rectangle
+
+                Rectangle /* Subtle vertical sheen for depth */
                 {
-                    width: 180
-                    height: 180
-                    radius: 90
-                    anchors.right: parent.right
-                    anchors.rightMargin: -70
-                    anchors.top: parent.top
-                    anchors.topMargin: -95
-                    color: ThemeManager.primary0
-                    opacity: 0.10
+                    anchors.fill: parent
+                    gradient: Gradient
+                    {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.04) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.16) }
+                    }
                 }
             }
 
@@ -91,7 +113,7 @@ Item
                 layer.smooth: true
             }
 
-            Rectangle /* Border above the decoration */
+            Rectangle /* Border above the gradient */
             {
                 anchors.fill: parent
                 radius: header.radius
@@ -102,14 +124,18 @@ Item
 
             StyledRowLayout
             {
-                anchors.fill: parent
-                anchors.margins: ThemeManager.contentSpacingPx * 2
-                spacing: ThemeManager.contentSpacingPx * 2
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 16
+                height: header.infoHeight - 32
+                spacing: 18
 
                 ServerIcon
                 {
                     Layout.preferredWidth: 104
                     Layout.preferredHeight: 104
+                    Layout.alignment: Qt.AlignVCenter
                     radius: ThemeManager.outerRadiusPx
                     source: root.server.iconPath
                     serverName: root.server.name
@@ -117,18 +143,57 @@ Item
                     borderWidth: 2
                 }
 
-                StyledColumnLayout
+                StyledColumnLayout /* Equally spaced title, flavor/version, and address */
                 {
                     Layout.fillWidth: true
-                    spacing: 4
+                    Layout.fillHeight: true
+                    Layout.topMargin: 2
+                    Layout.bottomMargin: 2
+                    spacing: 0
 
-                    StyledText /* Name */
+                    StyledRowLayout /* Name & Favorite */
                     {
                         Layout.fillWidth: true
-                        text: root.server.name
-                        font.pixelSize: 27
-                        font.weight: Font.DemiBold
+                        spacing: 8
+
+                        StyledText
+                        {
+                            Layout.maximumWidth: Math.max(120, header.width - 340)
+                            text: root.server.name
+                            font.pixelSize: 26
+                            font.weight: Font.DemiBold
+                        }
+
+                        StyledCheckBox /* Favorite Toggle */
+                        {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            iconSource: "../../rsc/icons/star.svg"
+                            iconSize: 18
+                            backgroundColor: "transparent"
+                            backgroundColorHovered: ThemeManager.surface2
+                            backgroundColorChecked: "transparent"
+                            borderWidth: 0
+                            iconColor: checked ? ThemeManager.warning : ThemeManager.contrastDull
+                            iconColorHovered: checked ? ThemeManager.warning : ThemeManager.contrast
+                            checked: root.server.favorited
+                            onClicked:
+                            {
+                                root.server.favorited = checked
+                                ServerManager.updateServerMetadata(root.server.id)
+                            }
+
+                            StyledToolTip
+                            {
+                                visible: parent.hovered
+                                text: root.server.favorited ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                            }
+                        }
+
+                        HorizontalSpacer {}
                     }
+
+                    VerticalSpacer {}
 
                     StyledText /* Flavor & Version */
                     {
@@ -140,19 +205,34 @@ Item
                         color: ThemeManager.contrastDull
                     }
 
+                    VerticalSpacer {}
+
                     StyledRowLayout /* Address */
                     {
-                        spacing: 6
+                        spacing: 8
 
-                        StyledText
+                        Rectangle
                         {
-                            text: root.shareAddressPublic ? qsTr("Public") : qsTr("LAN")
-                            color: root.shareAddressPublic ? ThemeManager.good : ThemeManager.contrastDull
+                            implicitWidth: addrBadgeText.implicitWidth + 14
+                            implicitHeight: 22
+                            radius: 7
+                            color: root.shareAddressPublic ? ThemeManager.goodFill : ThemeManager.surface2
+
+                            StyledText
+                            {
+                                id: addrBadgeText
+                                anchors.centerIn: parent
+                                text: root.shareAddressPublic ? qsTr("Public") : qsTr("LAN")
+                                font.pixelSize: 12
+                                color: root.shareAddressPublic ? ThemeManager.good : ThemeManager.contrastDull
+                            }
                         }
 
                         StyledText
                         {
                             text: root.shareAddress.length ? root.shareAddress : qsTr("Address unavailable")
+                            font.family: root.shareAddress.length ? ThemeManager.monoFont : ThemeManager.font
+                            font.pixelSize: 13
                             color: root.shareAddress.length ? ThemeManager.contrast : ThemeManager.contrastDull
                         }
 
@@ -181,12 +261,13 @@ Item
 
                 StyledColumnLayout /* Start/Stop & Status */
                 {
+                    Layout.alignment: Qt.AlignVCenter
                     spacing: ThemeManager.contentSpacingPx
 
                     StartStopButton
                     {
                         Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: ThemeManager.fieldHeightPx * 1.8
+                        implicitWidth: ThemeManager.fieldHeightPx * 1.75
                         implicitHeight: implicitWidth
                         stoppable: root.server.status === Server.RUNNING
                                    || root.server.status === Server.STARTING
@@ -204,28 +285,41 @@ Item
                     }
                 }
             }
-        }
 
-        ContainerRect
-        {
-            Layout.fillWidth: true
-            implicitHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
-            StyledRowLayout
+            Item /* Tab switcher, merged into the header card */
             {
-                anchors.centerIn: parent
-                ButtonGroup { id: tabGroup }
-                Repeater
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: header.tabBarHeight
+
+                StyledRowLayout
                 {
-                    model: root._tabs
-                    TabSelectorRadioButton
+                    anchors.centerIn: parent
+                    ButtonGroup { id: tabGroup }
+                    Repeater
                     {
-                        required property var modelData
-                        required property int index
-                        objectName: "dashboardTab" + modelData.name
-                        text: modelData.name
-                        checked: tabStack.currentIndex === index
-                        ButtonGroup.group: tabGroup
-                        onClicked: tabStack.currentIndex = index
+                        model: root._tabs
+                        TabSelectorRadioButton
+                        {
+                            required property var modelData
+                            required property int index
+                            objectName: "dashboardTab" + modelData.name
+                            text: modelData.name
+                            iconSource: modelData.icon
+                            iconSize: 16
+                            //Translucent states so the header gradient shows through
+                            backgroundColor: "transparent"
+                            //Only the accent bar marks the selected tab; text brightens on hover
+                            backgroundColorHovered: "transparent"
+                            backgroundColorSelected: "transparent"
+                            borderColor: "transparent"
+                            borderColorHovered: "transparent"
+                            borderColorSelected: "transparent"
+                            checked: tabStack.currentIndex === index
+                            ButtonGroup.group: tabGroup
+                            onClicked: tabStack.currentIndex = index
+                        }
                     }
                 }
             }
@@ -244,8 +338,10 @@ Item
                 objectName: "dashboardTabStack"
                 anchors.fill: parent
 
-                //A centered column reads as page content under the fixed header
-                readonly property real sideInset: Math.max(0, Math.min(100, (parent.width - 640) / 2))
+                //General, Console, Properties and Mods share the same centred 1040px column; other tabs stay comfortably centered
+                readonly property real sideInset: (root._tabs[tabStack.currentIndex] && root._tabs[tabStack.currentIndex].wide)
+                                                  ? Math.max(0, (parent.width - 1040) / 2)
+                                                  : Math.max(0, Math.min(100, (parent.width - 640) / 2))
                 anchors.leftMargin: sideInset
                 anchors.rightMargin: sideInset
 
@@ -274,17 +370,28 @@ Item
         }
     }
 
-    readonly property var _tabs: [
-        { name: qsTr("General"), component: generalTab },
-        { name: qsTr("Console"), component: consoleTab },
-        { name: qsTr("Properties"), component: propertiesTab },
-        { name: qsTr("Files"), component: filesTab },
-        { name: qsTr("Logs"), component: logsTab }
-    ]
+    //Mods or Plugins only for flavors that load add-ons; built here so the
+    //tab buttons and the stack share the same indices
+    readonly property string _contentDir: root.server.flavorInfo.contentDirName
+    readonly property var _tabs:
+    {
+        let tabs = [
+            { name: qsTr("General"), icon: "../../rsc/icons/home.svg", component: generalTab, wide: true },
+            { name: qsTr("Console"), icon: "../../rsc/icons/terminal.svg", component: consoleTab, wide: true },
+            { name: qsTr("Properties"), icon: "../../rsc/icons/sliders.svg", component: propertiesTab, wide: true },
+            { name: qsTr("Files"), icon: "../../rsc/icons/folder.svg", component: filesTab, wide: false }
+        ]
+        if(_contentDir.length > 0)
+        {
+            tabs.push({ name: _contentDir === "plugins" ? qsTr("Plugins") : qsTr("Mods"),
+                        icon: "../../rsc/icons/puzzle.svg", component: modsTab, wide: true })
+        }
+        return tabs
+    }
 
     Component { id: generalTab; ServerInfoTab { server: root.server } }
     Component { id: consoleTab; ServerConsoleTab { server: root.server } }
     Component { id: propertiesTab; ServerPropertiesTab { server: root.server } }
     Component { id: filesTab; ServerFilesTab { server: root.server } }
-    Component { id: logsTab; ServerLogsTab { server: root.server } }
+    Component { id: modsTab; ServerModsTab { server: root.server } }
 }

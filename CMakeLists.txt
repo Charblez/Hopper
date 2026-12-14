@@ -38,6 +38,8 @@ set(sources
         src/core/HomePageSettings.h
         src/core/NetworkSettings.h
         src/core/JsonUtils.h
+        src/core/NotificationManager.h
+        src/core/NotificationManager.cpp
     #theme
         src/theme/JsonThemeHandler.h
         src/theme/JsonThemeHandler.cpp
@@ -58,6 +60,8 @@ set(sources
         src/server/JsonServerMetadataHandler.cpp
         src/server/ServerProcessHandler.h
         src/server/ServerProcessHandler.cpp
+        src/server/ServerPlayerTracker.h
+        src/server/ServerPlayerTracker.cpp
         src/server/ServerManager.h
         src/server/ServerManager.cpp
         src/server/ServerListModel.h
@@ -160,6 +164,18 @@ set(sources
     #files
         src/files/ServerFileLocationsModel.h
         src/files/ServerFileLocationsModel.cpp
+    #mods
+        src/mods/ModrinthApi.h
+        src/mods/CurseForgeApi.h
+        src/mods/CurseForgeApi.cpp
+        src/mods/ZipArchive.h
+        src/mods/ZipArchive.cpp
+        src/mods/InstalledModsModel.h
+        src/mods/InstalledModsModel.cpp
+        src/mods/ModBrowserModel.h
+        src/mods/ModBrowserModel.cpp
+        src/mods/ModManager.h
+        src/mods/ModManager.cpp
     #logs
         src/logs/LogFileReader.h
         src/logs/LogFileReader.cpp
@@ -176,6 +192,10 @@ set(sources
         src/console/CommandDataManager.cpp
         src/console/ConsoleCompleter.h
         src/console/ConsoleCompleter.cpp
+        src/console/ConsoleDocument.h
+        src/console/ConsoleDocument.cpp
+        src/console/ConsoleSyntaxHighlighter.h
+        src/console/ConsoleSyntaxHighlighter.cpp
     #tests
         tests/Tests.h
     #qrc
@@ -217,6 +237,8 @@ set(qml_sources
         qml/popups/NewServerPopup.qml
         qml/popups/SignEulaPopup.qml
         qml/popups/HomePageSortPopup.qml
+        qml/popups/ModConflictPopup.qml
+        qml/popups/ModpackPopup.qml
     #widgets
         qml/widgets/FlavorRadioButton.qml
         qml/widgets/VersionComboItem.qml
@@ -235,11 +257,19 @@ set(qml_sources
         qml/widgets/JavaRuntimePicker.qml
         qml/widgets/TabHeader.qml
         qml/widgets/FeedbackBanner.qml
+        qml/widgets/NotificationOverlay.qml
         qml/widgets/DashboardCard.qml
         qml/widgets/PropertyEditorRow.qml
         qml/widgets/MotdPreview.qml
         qml/widgets/MotdEditor.qml
         qml/widgets/LogTextView.qml
+        qml/widgets/ConsoleSuggestionPopup.qml
+        qml/widgets/LevelFilterButton.qml
+        qml/widgets/ModBrowserCard.qml
+        qml/widgets/InstalledModRow.qml
+        qml/widgets/ModDownloadProgress.qml
+        qml/widgets/IconButton.qml
+        qml/widgets/CategoryFilterButton.qml
     #tabs
         qml/tabs/AppSettingsTab.qml
         qml/tabs/DefaultsSettingsTab.qml
@@ -248,7 +278,7 @@ set(qml_sources
         qml/tabs/ServerInfoTab.qml
         qml/tabs/ServerPropertiesTab.qml
         qml/tabs/ServerFilesTab.qml
-        qml/tabs/ServerLogsTab.qml
+        qml/tabs/ServerModsTab.qml
 )
 
 set(resources
@@ -268,6 +298,38 @@ set(resources
         rsc/icons/window.svg
         rsc/icons/sliders.svg
         rsc/icons/globe.svg
+        rsc/icons/edit.svg
+        rsc/icons/image.svg
+        rsc/icons/gamepad.svg
+        rsc/icons/shield.svg
+        rsc/icons/users.svg
+        rsc/icons/lock.svg
+        rsc/icons/calendar.svg
+        rsc/icons/cpu.svg
+        rsc/icons/plug.svg
+        rsc/icons/refresh.svg
+        rsc/icons/trash.svg
+        rsc/icons/alert.svg
+        rsc/icons/mc_dirt.svg
+        rsc/icons/add.svg
+        rsc/icons/book.svg
+        rsc/icons/undo.svg
+        rsc/icons/upArrow.svg
+        rsc/icons/folder.svg
+        rsc/icons/terminal.svg
+        rsc/icons/fileText.svg
+        rsc/icons/enter.svg
+        rsc/icons/box.svg
+        rsc/icons/boxChecked.svg
+        rsc/icons/puzzle.svg
+        rsc/icons/download.svg
+        rsc/icons/plus.svg
+        rsc/icons/externalLink.svg
+        rsc/icons/filter.svg
+        rsc/icons/eyeOff.svg
+        rsc/icons/tag.svg
+        rsc/icons/arrowUpCircle.svg
+        rsc/icons/layers.svg
 )
 
 qt_add_executable(appHopper

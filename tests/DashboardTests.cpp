@@ -214,9 +214,11 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(propertiesTab, "revert"));
         QVERIFY(!propertiesTab->property("dirty").toBool());
 
-        //Logs: newest file first, levels filter
-        openTab("Logs");
-        auto* logsTab = findObject(page.data(), "serverLogsTab");
+        //Files: log viewer shows the newest file, levels filter
+        openTab("Files");
+        auto* filesTab = findObject(page.data(), "serverFilesTab");
+        QVERIFY(filesTab);
+        auto* logsTab = findObject(filesTab, "serverLogsTab");
         QVERIFY(logsTab);
         auto* logOutput = findObject(logsTab, "logTextViewOutput");
         QVERIFY(logOutput);
@@ -258,14 +260,34 @@ private slots:
         auto* field = qobject_cast<QQuickItem*>(findObject(tab.data(), "consoleCommandField"));
         QVERIFY(field && field->property("enabled").toBool());
         field->forceActiveFocus();
+        auto* popup = findObject(tab.data(), "consoleSuggestions");
+        QVERIFY(popup);
+        //Must start typing first before initial autofill opens
+        QVERIFY(!popup->property("opened").toBool());
+
         for(const char key : QByteArray("wea")) QTest::keyClick(&window, key);
         QTRY_VERIFY(tab->property("_suggestions").toStringList().contains("weather"));
-        auto* popup = findObject(tab.data(), "consoleSuggestions");
         QTRY_VERIFY(popup->property("opened").toBool());
         capture(window, "console-suggestions");
 
+        //Accepting advances into the parameter slot and shows general options immediately
         QTest::keyClick(&window, Qt::Key_Tab);
         QCOMPARE(field->property("text").toString(), QString("weather "));
+        QTRY_COMPARE(tab->property("_suggestions").toStringList(), QStringList({"clear", "rain", "thunder"}));
+        QTRY_VERIFY(popup->property("opened").toBool());
+
+        //Connected players and offline known players appear automatically for player parameters
+        writeFile(m_server->serverDir().filePath("usercache.json"), R"([{"name":"Herobrine","uuid":"1"}])");
+        m_server->setOnlinePlayers({"Steve"});
+        field->setProperty("text", "kick ");
+        QTRY_VERIFY(tab->property("_suggestions").toStringList().contains("Steve"));
+        const QStringList kickSuggestions = tab->property("_suggestions").toStringList();
+        QCOMPARE(kickSuggestions.first(), QString("Steve"));
+        QVERIFY(kickSuggestions.contains("Herobrine"));
+        QVERIFY(kickSuggestions.contains("@a"));
+        QVERIFY(!kickSuggestions.contains("@e"));
+
+        m_server->setOnlinePlayers({});
         m_server->setStatus(Server::STOPPED);
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
@@ -307,6 +329,80 @@ private slots:
         QTRY_VERIFY(secondaryCombo->isVisible());
         popup->setProperty("_advancedSectionOpen", true);
         capture(window, "new-server-paper");
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
+    }
+
+    void modsTab()
+    {
+        //The add-on tab follows the flavor: Plugins for Paper, Mods for Fabric, none for Vanilla
+        QSignalSpy warnings(&m_engine, &QQmlEngine::warnings);
+        const FlavorInfo original = m_server->flavorInfo();
+        QQmlComponent component(&m_engine, QUrl("qrc:/qt/qml/Hopper/qml/pages/ServerDashboardPage.qml"));
+
+        const auto createPage = [&](FlavorInfo::eFlavors flavor) {
+            FlavorInfo info = original;
+            info.flavor = flavor;
+            m_server->setFlavorInfo(info);
+            return component.createWithInitialProperties({{"server", QVariant::fromValue(m_server)}});
+        };
+
+        {
+            QScopedPointer<QObject> page(createPage(FlavorInfo::FABRIC));
+            QVERIFY2(page, qPrintable(component.errorString()));
+            QVERIFY(findObject(page.data(), "dashboardTabMods"));
+            QVERIFY(!findObject(page.data(), "dashboardTabPlugins"));
+        }
+        {
+            QScopedPointer<QObject> page(createPage(FlavorInfo::VANILLA));
+            QVERIFY2(page, qPrintable(component.errorString()));
+            QVERIFY(!findObject(page.data(), "dashboardTabMods"));
+            QVERIFY(!findObject(page.data(), "dashboardTabPlugins"));
+            QVERIFY(findObject(page.data(), "dashboardTabFiles"));
+        }
+
+        //A managed plugin with complete metadata, so nothing is looked up online
+        const QDir plugins(m_server->serverDir().filePath("plugins"));
+        const QString jarName = "LuckPerms-Bukkit-5.4.102.jar";
+        writeFile(plugins.filePath(jarName), "jar");
+        writeFile(plugins.filePath(".hopper_mods.json"), QJsonDocument(QJsonObject{{"files", QJsonObject{
+            {jarName, QJsonObject{{"projectId", "Vebnzrzj"}, {"versionId", "v1"}, {"name", "LuckPerms"},
+                                  {"version", "5.4.102"}, {"author", "Luck"}, {"slug", "luckperms"},
+                                  {"description", "A permissions plugin"},
+                                  {"iconUrl", "qrc:/qt/qml/Hopper/rsc/icons/puzzle.svg"}}}}}}).toJson());
+
+        QScopedPointer<QObject> page(createPage(FlavorInfo::PAPER));
+        QVERIFY2(page, qPrintable(component.errorString()));
+        QVERIFY(!findObject(page.data(), "dashboardTabMods"));
+
+        QQuickWindow window;
+        window.resize(1100, 780);
+        auto* item = qobject_cast<QQuickItem*>(page.data());
+        item->setParentItem(window.contentItem());
+        item->setSize(window.size());
+        window.show();
+
+        QObject* pluginsButton = findObject(page.data(), "dashboardTabPlugins");
+        QVERIFY(pluginsButton);
+        QMetaObject::invokeMethod(pluginsButton, "click");
+        QTest::qWait(150);
+        QVERIFY(findObject(page.data(), "serverModsTab"));
+        capture(window, "dashboard-plugins");
+
+        //Installed plugins can be disabled and enabled again
+        QObject* manager = findObject(page.data(), "modManager");
+        QVERIFY(manager);
+        auto* installed = manager->property("installedModel").value<QObject*>();
+        QVERIFY(installed);
+        QTRY_COMPARE(installed->property("totalCount").toInt(), 1);
+        QVERIFY(QMetaObject::invokeMethod(manager, "setModEnabled", Q_ARG(QString, jarName), Q_ARG(bool, false)));
+        QVERIFY(QFile::exists(plugins.filePath(jarName + ".disabled")));
+        QCOMPARE(installed->property("totalCount").toInt(), 1);
+        QVERIFY(QMetaObject::invokeMethod(manager, "setModEnabled", Q_ARG(QString, jarName + ".disabled"), Q_ARG(bool, true)));
+        QVERIFY(QFile::exists(plugins.filePath(jarName)));
+
+        page.reset();
+        m_server->setFlavorInfo(original);
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
     }

@@ -29,4 +29,9 @@ Item
         anchors.bottom: parent.bottom
         stackView: stackView
     }
+
+    NotificationOverlay
+    {
+        anchors.fill: parent
+    }
 }

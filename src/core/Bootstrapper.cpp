@@ -8,6 +8,7 @@
 //---------------------------------------------------------------------------
 
 #include "../core/FileSystemStager.h"
+#include "../core/NotificationManager.h"
 #include "../core/SettingsManager.h"
 
 #include "../theme/ThemeManager.h"
@@ -31,10 +32,14 @@
 
 #include "../files/ServerFileLocationsModel.h"
 
+#include "../mods/ModManager.h"
+
 #include "../logs/ServerLogFilesModel.h"
 #include "../logs/ServerLogDocument.h"
 
 #include "../console/ConsoleCompleter.h"
+#include "../console/ConsoleDocument.h"
+#include "../console/ConsoleSyntaxHighlighter.h"
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
@@ -164,6 +169,8 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterUncreatableType<HomePageSettings>("Hopper", 1, 0, "HomePageSettings", "");
     qmlRegisterUncreatableType<NetworkSettings>("Hopper", 1, 0, "NetworkSettings", "");
     qmlRegisterUncreatableType<JavaRuntimeListModel>("Hopper", 1, 0, "JavaRuntimeListModel", "");
+    qmlRegisterUncreatableType<ModBrowserModel>("Hopper", 1, 0, "ModBrowserModel", "");
+    qmlRegisterUncreatableType<InstalledModsModel>("Hopper", 1, 0, "InstalledModsModel", "");
 
     //Singletons
     qmlRegisterSingletonInstance("Hopper", 1, 0, "SettingsManager", &SettingsManager::instance());
@@ -174,6 +181,7 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "ServerManager", &ServerManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "JavaRuntimeManager", &JavaRuntimeManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "MotdFormatter", &MotdFormatter::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "NotificationManager", &NotificationManager::instance());
 
     //Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
@@ -183,7 +191,10 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterType<ServerPropertiesModel>("Hopper", 1, 0, "ServerPropertiesModel");
     qmlRegisterType<ServerPropertiesFilterProxyModel>("Hopper", 1, 0, "ServerPropertiesFilterProxyModel");
     qmlRegisterType<ServerFileLocationsModel>("Hopper", 1, 0, "ServerFileLocationsModel");
+    qmlRegisterType<ModManager>("Hopper", 1, 0, "ModManager");
     qmlRegisterType<ServerLogFilesModel>("Hopper", 1, 0, "ServerLogFilesModel");
     qmlRegisterType<ServerLogDocument>("Hopper", 1, 0, "ServerLogDocument");
     qmlRegisterType<ConsoleCompleter>("Hopper", 1, 0, "ConsoleCompleter");
+    qmlRegisterType<ConsoleDocument>("Hopper", 1, 0, "ConsoleDocument");
+    qmlRegisterType<ConsoleSyntaxHighlighter>("Hopper", 1, 0, "ConsoleSyntaxHighlighter");
 }

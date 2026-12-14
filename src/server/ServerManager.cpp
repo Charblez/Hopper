@@ -366,7 +366,9 @@ void ServerManager::writeToProcess(const QString &arg_id, const QString &arg_lin
 {
     if(m_processHandlerLUT.contains(arg_id))
     {
-        m_processHandlerLUT[arg_id]->writeLine(arg_line);
+        const QString trimmed = arg_line.trimmed();
+        if(!trimmed.isEmpty() && m_processHandlerLUT[arg_id]->writeLine(trimmed))
+            appendConsole(arg_id, (QStringLiteral("> ") + trimmed + '\n').toUtf8(), false);
     }
 }
 
@@ -516,6 +518,16 @@ QString ServerManager::consoleText(const QString& id) const
 {
     const auto buffer = m_consoleBuffers.value(id);
     return buffer ? buffer->text() : QString();
+}
+
+void ServerManager::clearConsole(const QString& arg_id)
+{
+    auto it = m_consoleBuffers.find(arg_id);
+    if(it != m_consoleBuffers.end() && it.value())
+    {
+        it.value()->clear();
+        emit consoleChanged(arg_id);
+    }
 }
 
 //---------------------------------------------------------------------------

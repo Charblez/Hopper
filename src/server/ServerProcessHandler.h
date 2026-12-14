@@ -8,9 +8,11 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QStringDecoder>
 #include <memory>
 
 #include "../server/Server.h"
+#include "../server/ServerPlayerTracker.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -45,6 +47,11 @@ private:
     std::unique_ptr<QProcess> m_process = std::make_unique<QProcess>();
     Server& m_server;
     bool m_stopRequested = false;
+    QStringDecoder m_stdoutDecoder{QStringDecoder::Utf8};
+    QString m_stdoutLineBuffer;
+    ServerPlayerTracker m_playerTracker;
+
+    void mf_processStdoutLine(const QString& arg_line);
 
 private slots:
     //-----------------------------------------------------------------------

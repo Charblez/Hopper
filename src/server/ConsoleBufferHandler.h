@@ -12,6 +12,7 @@ public:
         trim();
     }
     void setLimit(int limit) { m_limit = limit; trim(); }
+    void clear() { m_text.clear(); }
     QString text() const { return m_text; }
 private:
     void trim()

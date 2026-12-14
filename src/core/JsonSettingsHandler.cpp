@@ -35,6 +35,9 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
     arg_settings.setLaunchOnSystemBoot(obj.value("launch_on_system_boot").toBool());
     arg_settings.setConsoleLinesBufferLimit(obj.value("console_lines_buffer_limit").toInt());
 
+    //Optional, so settings files written before it existed still load
+    arg_settings.setCurseForgeApiKey(obj.value("curseforge_api_key").toString());
+
     qCDebug(FS) << "Loaded app_settings.json";
     return true;
 }
@@ -61,6 +64,7 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
     obj.insert("detach_server_on_close", arg_settings.detachServersOnClose());
     obj.insert("launch_on_system_boot", arg_settings.launchOnSystemBoot());
     obj.insert("console_lines_buffer_limit", arg_settings.consoleLinesBufferLimit());
+    obj.insert("curseforge_api_key", arg_settings.curseForgeApiKey());
 
     doc.setObject(obj);
 

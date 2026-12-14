@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: SettingsPageSelectorRadioButton.qml
+// Filename: TabSelectorRadioButton.qml
 // Author: Charles Bassani
-// Description: Radio button for changing settings pages
+// Description: Radio button for switching between tabs
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -72,6 +72,7 @@ RadioButton
         {
             id: icon
 
+            size: root.iconSize
             visible: root.iconSource !== ""
             source: root.iconSource
             color: !root.enabled ? root.contentColorDisabled :
@@ -126,4 +127,5 @@ RadioButton
     property color borderColorDisabled: borderColor
 
     property string iconSource: ""
+    property int iconSize: 18
 }

@@ -97,14 +97,22 @@ StyledColumnLayout
             id: searchField
             Layout.fillWidth: true
             iconSourceEmpty: "../../rsc/icons/search.svg"
-            placeholderText: qsTr("Search log")
+            placeholderText: qsTr("Search")
         }
 
-        StyledButton
+        StyledButton /* Open Logs Folder */
         {
-            text: qsTr("Open folder")
+            implicitWidth: ThemeManager.fieldHeightPx
             secondary: true
+            iconSource: "../../rsc/icons/folder.svg"
+            iconSize: 16
             onClicked: locationsModel.open("logs")
+
+            StyledToolTip
+            {
+                visible: parent.hovered
+                text: qsTr("Open logs folder")
+            }
         }
     }
 
@@ -131,7 +139,21 @@ StyledColumnLayout
                   : (logDocument.shownLines === logDocument.totalLines
                      ? qsTr("%1 lines").arg(logDocument.totalLines)
                      : qsTr("%1 of %2 lines").arg(logDocument.shownLines).arg(logDocument.totalLines))
-                    + (logDocument.truncated ? qsTr(" (most recent part)") : "")
+        }
+
+        SvgIcon /* Truncated Notice */
+        {
+            size: 14
+            source: logDocument.truncated ? "../../rsc/icons/alert.svg" : ""
+            color: ThemeManager.warning
+
+            HoverHandler { id: truncatedHover }
+
+            StyledToolTip
+            {
+                visible: truncatedHover.hovered
+                text: qsTr("Showing the most recent part only")
+            }
         }
     }
 
@@ -140,9 +162,9 @@ StyledColumnLayout
         Layout.fillWidth: true
         Layout.fillHeight: true
         text: logDocument.text
-        placeholderText: filesModel.count === 0 ? qsTr("No logs yet. They appear after the server's first start.")
+        placeholderText: filesModel.count === 0 ? qsTr("No logs yet")
                          : logDocument.errorText.length > 0 ? logDocument.errorText
-                         : logDocument.totalLines > 0 ? qsTr("No lines match these filters.")
-                         : qsTr("This log is empty.")
+                         : logDocument.totalLines > 0 ? qsTr("No matching lines")
+                         : qsTr("Empty log")
     }
 }

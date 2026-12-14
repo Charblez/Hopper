@@ -24,6 +24,7 @@ class AppSettings : public QObject
     Q_PROPERTY(bool detachServersOnClose READ detachServersOnClose WRITE setDetachServersOnClose NOTIFY detachServersOnCloseChanged)
     Q_PROPERTY(bool launchOnSystemBoot READ launchOnSystemBoot WRITE setLaunchOnSystemBoot NOTIFY launchOnSystemBootChanged)
     Q_PROPERTY(int consoleLinesBufferLimit READ consoleLinesBufferLimit WRITE setConsoleLinesBufferLimit NOTIFY consoleLinesBufferLimitChanged)
+    Q_PROPERTY(QString curseForgeApiKey READ curseForgeApiKey WRITE setCurseForgeApiKey NOTIFY curseForgeApiKeyChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -35,6 +36,7 @@ public:
     bool detachServersOnClose() const { return m_detachServersOnClose; }
     bool launchOnSystemBoot() const { return m_launchOnSystemBoot; }
     int consoleLinesBufferLimit() const { return m_consoleLinesBufferLimit; }
+    QString curseForgeApiKey() const { return m_curseForgeApiKey; }
 
     void setActiveTheme(const QString& arg_theme)
     {
@@ -91,6 +93,17 @@ public:
         }
     }
 
+    //Personal key from console.curseforge.com; never logged
+    void setCurseForgeApiKey(const QString& arg_key)
+    {
+        const QString key = arg_key.trimmed();
+        if(key != m_curseForgeApiKey)
+        {
+            m_curseForgeApiKey = key;
+            emit curseForgeApiKeyChanged();
+        }
+    }
+
 private:
     //-----------------------------------------------------------------------
     // Private Variables
@@ -101,6 +114,7 @@ private:
     bool m_detachServersOnClose = false;
     bool m_launchOnSystemBoot = false;
     int m_consoleLinesBufferLimit = 1000;
+    QString m_curseForgeApiKey;
 
 signals:
     //-----------------------------------------------------------------------
@@ -112,4 +126,5 @@ signals:
     void detachServersOnCloseChanged();
     void launchOnSystemBootChanged();
     void consoleLinesBufferLimitChanged();
+    void curseForgeApiKeyChanged();
 };

@@ -6,6 +6,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QColor>
 #include <QDir>
 #include <QObject>
 #include <QString>
@@ -38,8 +39,12 @@ class Server : public QObject
     Q_PROPERTY(eServerStatus status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool hasIcon READ hasIcon NOTIFY hasIconChanged)
     Q_PROPERTY(QUrl iconPath READ iconPath NOTIFY iconChanged)
+    Q_PROPERTY(QColor iconPrimaryColor READ iconPrimaryColor NOTIFY iconChanged)
+    Q_PROPERTY(QColor iconSecondaryColor READ iconSecondaryColor NOTIFY iconChanged)
     Q_PROPERTY(bool favorited READ favorited WRITE setFavorited NOTIFY favoritedChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+    Q_PROPERTY(QStringList onlinePlayers READ onlinePlayers NOTIFY onlinePlayersChanged)
+    Q_PROPERTY(int onlinePlayerCount READ onlinePlayerCount NOTIFY onlinePlayersChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -80,8 +85,12 @@ public:
     eServerStatus status() const;
     bool hasIcon() const;
     QUrl iconPath() const;
+    QColor iconPrimaryColor() const;
+    QColor iconSecondaryColor() const;
     bool favorited() const;
     QString statusMessage() const;
+    QStringList onlinePlayers() const;
+    int onlinePlayerCount() const;
 
     void setName(const QString& arg_name);
     void setCreatedAt(const QDateTime& arg_at);
@@ -99,6 +108,7 @@ public:
 
     //Detail for the current status, such as installer progress
     void setStatusMessage(const QString& arg_message);
+    void setOnlinePlayers(const QStringList& arg_players);
 
 private:
     //-----------------------------------------------------------------------
@@ -117,8 +127,14 @@ private:
     eServerStatus m_status = NONE;
     bool m_hasIcon = false;
     quint64 m_iconRevision = 0;
+    mutable bool m_iconColorsDirty = true;
+    mutable QColor m_iconPrimaryColor;
+    mutable QColor m_iconSecondaryColor;
     bool m_favorited = false;
     QString m_statusMessage;
+    QStringList m_onlinePlayers;
+
+    void mf_extractIconColors() const;
 
 signals:
     //-----------------------------------------------------------------------
@@ -138,4 +154,5 @@ signals:
     void iconChanged();
     void favoritedChanged();
     void statusMessageChanged();
+    void onlinePlayersChanged();
 };

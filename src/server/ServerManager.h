@@ -75,6 +75,7 @@ public:
     Q_INVOKABLE void stopServer(const QString& arg_id);
     Q_INVOKABLE void writeToProcess(const QString& arg_id, const QString& arg_line);
     Q_INVOKABLE QString consoleText(const QString& id) const;
+    Q_INVOKABLE void clearConsole(const QString& arg_id);
     Q_INVOKABLE bool canChangeServersDirectory() const;
     Q_INVOKABLE int serverPort(const QString& arg_id) const;
     Q_INVOKABLE QString serverAddress(const QString& arg_id) const;

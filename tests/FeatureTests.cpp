@@ -9,6 +9,8 @@
 
 #include "src/console/CommandDataGenerator.h"
 #include "src/console/CommandTree.h"
+#include "src/console/ConsoleDocument.h"
+#include "src/server/ServerPlayerTracker.h"
 #include "src/database/DatabaseManager.h"
 #include "src/flavor/FlavorRegistry.h"
 #include "src/fabric/FabricManifestHandler.h"
@@ -358,6 +360,80 @@ private slots:
         QCOMPARE(CommandTree::fallbackSuggestions("weat"), QStringList({"weather"}));
         QVERIFY(CommandTree::fallbackSuggestions("say ").isEmpty());
         QVERIFY(!tree.load("not json", {}));
+
+        //Built-in fallback offers general options immediately when a param starts
+        QCOMPARE(CommandTree::fallbackSuggestions("weather "), QStringList({"clear", "rain", "thunder"}));
+        QCOMPARE(CommandTree::fallbackSuggestions("gamemode "), QStringList({"survival", "creative", "adventure", "spectator"}));
+        QCOMPARE(CommandTree::fallbackSuggestions("give Steve minecraft:diamond "), QStringList({"1", "16", "64"}));
+
+        //Online players rank ahead of offline known players and selectors; player-only omits @e
+        const auto kickRich = CommandTree::fallbackTree().suggestRich("kick ", {"Steve"}, {"Alex", "Steve"});
+        QVERIFY(kickRich.size() >= 3);
+        QCOMPARE(kickRich[0].text, QString("Steve"));
+        QCOMPARE(kickRich[0].kind, QString("player"));
+        QCOMPARE(kickRich[1].text, QString("Alex"));
+        QCOMPARE(kickRich[1].kind, QString("offline"));
+        QStringList kickNames;
+        for(const auto& item : kickRich) kickNames << item.text;
+        QVERIFY(kickNames.contains("@a"));
+        QVERIFY(!kickNames.contains("@e"));
+
+        //Modern minecraft:resource registry parser + parameter hints + ghost suffix
+        const QByteArray modernCommands = R"({"type":"root","children":{
+            "effect":{"type":"literal","children":{"give":{"type":"literal","children":{
+                "targets":{"type":"argument","parser":"minecraft:entity","properties":{"amount":"multiple","type":"entities"},
+                    "children":{"effect":{"type":"argument","parser":"minecraft:resource","properties":{"registry":"minecraft:mob_effect"}}}}}}}}}})";
+        const QByteArray modernRegistries = R"({"minecraft:mob_effect":{"entries":{"minecraft:speed":{},"minecraft:night_vision":{}}}})";
+        CommandTree modernTree;
+        QVERIFY(modernTree.load(modernCommands, modernRegistries));
+        QCOMPARE(modernTree.suggest("effect give Steve "), QStringList({"minecraft:speed", "minecraft:night_vision"}));
+
+        const auto hint = CommandTree::fallbackTree().parameterHint("give Steve ");
+        QCOMPARE(hint.command, QString("give"));
+        QCOMPARE(hint.activeName, QString("<item>"));
+        QCOMPARE(CommandTree::ghostSuffix("gamemode cr", "creative"), QString("eative"));
+        QCOMPARE(CommandTree::ghostSuffix("gamemode ", "creative"), QString());
+    }
+
+    void playerTrackerAndConsoleDocument()
+    {
+        ServerPlayerTracker tracker;
+        QVERIFY(tracker.processLine("\x1b[32m[12:00:00] [Server thread/INFO]: Steve joined the game\x1b[0m"));
+        QCOMPARE(tracker.onlinePlayers(), QStringList({"Steve"}));
+        QVERIFY(tracker.processLine("[12:00:05 INFO]: Alex (formerly known as OldAlex) joined the game"));
+        QCOMPARE(tracker.onlinePlayers(), QStringList({"Steve", "Alex"}));
+        QVERIFY(!tracker.processLine("[12:00:06 INFO]: <Steve> hello world"));
+        QVERIFY(tracker.processLine("[12:00:10] [Server thread/INFO]: Steve left the game"));
+        QCOMPARE(tracker.onlinePlayers(), QStringList({"Alex"}));
+        QVERIFY(tracker.processLine("[12:00:15] [Server thread/INFO]: There are 2 of a max of 20 players online: Alex (00000000-0000-0000-0000-000000000001), Notch"));
+        QCOMPARE(tracker.onlinePlayers(), QStringList({"Alex", "Notch"}));
+
+        QTemporaryDir directory;
+        const QDir dir(directory.path());
+        writeFile(dir.filePath("usercache.json"), R"([{"name":"Notch","uuid":"1"},{"name":"Herobrine","uuid":"2"}])");
+        writeFile(dir.filePath("ops.json"), R"([{"name":"Alex","uuid":"3"},{"name":"notch","uuid":"1"}])");
+        QCOMPARE(ServerPlayerTracker::knownPlayers(dir), QStringList({"Alex", "Herobrine", "Notch"}));
+
+        ConsoleDocument doc;
+        doc.setSourceText("\x1b[36m[12:00:00] [Server thread/INFO]: Ready\x1b[0m\n"
+                          "> list\n"
+                          "[12:00:01] [Server thread/WARN]: Slow tick\n"
+                          "[12:00:02] [Server thread/ERROR]: Boom\n"
+                          "\tat net.mc.Main(Main.java:1)\n");
+        QCOMPARE(doc.totalLines(), 5);
+        QCOMPARE(doc.warnCount(), 1);
+        QCOMPARE(doc.errorCount(), 1);
+        QVERIFY(!doc.text().contains("\x1b"));
+
+        doc.setLevels(ConsoleDocument::LEVEL_ERROR);
+        QCOMPARE(doc.shownLines(), 2);
+        QVERIFY(doc.text().contains("Boom"));
+        QVERIFY(doc.text().contains("Main.java:1"));
+
+        doc.setLevels(ConsoleDocument::LEVEL_ALL);
+        doc.setSearchText("slow");
+        QCOMPARE(doc.matchCount(), 1);
+        QCOMPARE(doc.shownLines(), 1);
     }
 
     void logReading()
