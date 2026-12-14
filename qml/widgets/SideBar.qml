@@ -56,6 +56,59 @@ Rectangle
         ButtonGroup { id: sideBarButtonGroup }
 
         //-------------------------------------------------------------------
+        // App Brand Header
+        //-------------------------------------------------------------------
+        Item
+        {
+            id: brandHeader
+            Layout.fillWidth: true
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
+            implicitHeight: 36
+
+            Image
+            {
+                id: brandLogo
+                width: 30
+                height: 30
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                anchors.leftMargin: root.collapsed ? (parent.width - width) / 2
+                                                   : ThemeManager.contentSpacingPx
+                source: "../../rsc/icons/hopper.svg"
+                sourceSize.width: 60
+                sourceSize.height: 60
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+
+                Behavior on anchors.leftMargin { StyledNumberAnimation {} }
+            }
+
+            StyledText
+            {
+                id: brandTitle
+                text: qsTr("Hopper")
+                font.pixelSize: 17
+                font.weight: Font.DemiBold
+                color: ThemeManager.contrast
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: brandLogo.right
+                anchors.leftMargin: ThemeManager.contentSpacingPx
+                anchors.right: parent.right
+                elide: Text.ElideRight
+                opacity: root.collapsed ? 0.0 : 1.0
+
+                Behavior on opacity { StyledNumberAnimation {} }
+            }
+        }
+
+        Separator
+        {
+            Layout.fillWidth: true
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
+        }
+
+        //-------------------------------------------------------------------
         // Page Buttons
         //-------------------------------------------------------------------
         PageSelectorRadioButton

@@ -23,7 +23,7 @@ Button
     property bool secondary: false
 
     property color backgroundColor: secondary ? ThemeManager.surface2 : ThemeManager.primary0
-    property color backgroundColorHovered: secondary ? ThemeManager.surface2 : ThemeManager.primary1
+    property color backgroundColorHovered: secondary ? ThemeManager.surface3 : ThemeManager.primary1
     property color backgroundColorClicked: backgroundColor
     property color backgroundColorDisabled: ThemeManager.surface2
 

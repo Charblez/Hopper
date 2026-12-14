@@ -330,6 +330,8 @@ set(resources
         rsc/icons/tag.svg
         rsc/icons/arrowUpCircle.svg
         rsc/icons/layers.svg
+        rsc/icons/hopper.png
+        rsc/icons/hopper.svg
 )
 
 qt_add_executable(appHopper
@@ -349,12 +351,30 @@ qt_add_qml_module(appHopper
 # If you are developing for iOS or macOS you should consider setting an
 # explicit, fixed bundle identifier manually though.
 set_target_properties(appHopper PROPERTIES
-#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appHopper
+    MACOSX_BUNDLE_GUI_IDENTIFIER com.hopper.servermanager
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
+
+if(WIN32)
+    enable_language(RC)
+    set_source_files_properties(rsc/windows/app_icon.rc PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/rsc/windows/hopper.ico"
+    )
+    target_sources(appHopper PRIVATE rsc/windows/app_icon.rc)
+    target_include_directories(appHopper PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/rsc/windows")
+elseif(APPLE)
+    set(APP_ICON_MACOS "${CMAKE_CURRENT_SOURCE_DIR}/rsc/macos/hopper.icns")
+    set_source_files_properties("${APP_ICON_MACOS}" PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources"
+    )
+    target_sources(appHopper PRIVATE "${APP_ICON_MACOS}")
+    set_target_properties(appHopper PROPERTIES
+        MACOSX_BUNDLE_ICON_FILE "hopper.icns"
+    )
+endif()
 
 target_link_libraries(appHopper PRIVATE
     Qt6::Quick

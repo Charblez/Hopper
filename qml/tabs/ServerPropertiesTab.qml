@@ -347,7 +347,7 @@ StyledColumnLayout
             implicitHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx * 2
             height: implicitHeight
             radius: ThemeManager.outerRadiusPx
-            color: ThemeManager.surface2
+            color: ThemeManager.surface1
             border.color: accent
             border.width: ThemeManager.borderWidthPx
 

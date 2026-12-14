@@ -1169,7 +1169,7 @@ Item
             visible: root._hasUnsavedChanges || motdProperties.errorText.length > 0
             implicitHeight: visible ? saveBarRow.implicitHeight + ThemeManager.contentSpacingPx * 2 : 0
             radius: ThemeManager.outerRadiusPx
-            color: ThemeManager.surface2
+            color: ThemeManager.surface1
             border.color: (!root._canSaveAll || motdProperties.errorText.length > 0)
                           ? ThemeManager.bad : ThemeManager.primary0
             border.width: ThemeManager.borderWidthPx

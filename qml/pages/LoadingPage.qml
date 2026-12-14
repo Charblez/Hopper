@@ -20,6 +20,19 @@ Rectangle
         width: Math.min(360, parent.width - 64)
         spacing: 20
 
+        Image
+        {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 72
+            Layout.preferredHeight: 72
+            source: "../../rsc/icons/hopper.svg"
+            sourceSize.width: 144
+            sourceSize.height: 144
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+        }
+
         Text
         {
             Layout.fillWidth: true

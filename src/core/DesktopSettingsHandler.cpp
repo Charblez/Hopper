@@ -8,18 +8,27 @@
 #include <QWindow>
 
 DesktopSettingsHandler::DesktopSettingsHandler(QObject* parent) : QObject(parent) {}
-DesktopSettingsHandler::~DesktopSettingsHandler() { delete m_menu; }
+DesktopSettingsHandler::~DesktopSettingsHandler()
+{
+    if(m_tray) m_tray->hide();
+    delete m_menu;
+}
 
 void DesktopSettingsHandler::attachWindow(QWindow* window)
 {
     m_window = window;
     if(m_tray || !qobject_cast<QApplication*>(QCoreApplication::instance())) return;
-    m_tray = new QSystemTrayIcon(QIcon(":/qt/qml/Hopper/rsc/icons/settings.svg"), this);
+    QIcon trayIcon(QStringLiteral(":/qt/qml/Hopper/rsc/icons/hopper.png"));
+    if(trayIcon.isNull()) trayIcon = QApplication::windowIcon();
+    m_tray = new QSystemTrayIcon(trayIcon, this);
     m_tray->setToolTip(tr("Hopper Server Manager"));
     m_menu = new QMenu;
     auto restore = [this]() {
         if(!m_window) return;
-        m_window->showNormal();
+        if(m_window->windowStates() & Qt::WindowMinimized)
+            m_window->showNormal();
+        else
+            m_window->show();
         m_window->raise();
         m_window->requestActivate();
         m_tray->hide();
@@ -28,6 +37,7 @@ void DesktopSettingsHandler::attachWindow(QWindow* window)
     m_menu->addSeparator();
     m_menu->addAction(tr("Quit Hopper"), this, [this]() {
         m_quitting = true;
+        if(m_tray) m_tray->hide();
         QCoreApplication::quit();
     });
     m_tray->setContextMenu(m_menu);
