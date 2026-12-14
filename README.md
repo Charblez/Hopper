@@ -1,50 +1,143 @@
-# Hopper
+<div align="center">
+  <img src="rsc/icons/hopper.png" alt="Hopper Logo" width="96" height="96" />
+  <h1>Hopper</h1>
+  <p><strong>A fast, native C++ &amp; Qt 6 desktop manager for local Minecraft servers.</strong></p>
 
-A fast, native **C++ / Qt 6** desktop manager for local Minecraft servers.
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPLv3" /></a>
+    <img src="https://img.shields.io/badge/Qt-6.9%2B-41CD52.svg" alt="Qt 6.9+" />
+    <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg" alt="Platforms: Windows, Linux, macOS" />
+  </p>
+</div>
 
-Hopper gives you a clean, lightweight interface for creating, configuring, and running local Minecraft servers without Docker setups or heavy web panels.
+Hopper gives you a clean, lightweight native interface for creating, configuring, modding, and running local Minecraft servers—without Docker setups or heavy web panels.
 
-## Features
+---
 
-- **7 Server Flavors** — Vanilla, Paper, Purpur, Spigot (BuildTools), Fabric, Forge, and NeoForge, with automatic version manifest syncing and verified JAR downloads.
-- **Java Runtime Discovery** — Detects installed Java runtimes on your machine and flags version incompatibilities for the chosen Minecraft version.
-- **Server Dashboard**
-  - **General** — Live Minecraft server-list MOTD preview & color-code editor, server icon/name management, Java/memory configuration, UPnP port forwarding, and world reset / server deletion with confirmation safeguards.
-  - **Console** — Interactive server console with command suggestions generated from Minecraft's own command tree.
-  - **Properties** — Searchable, categorized `server.properties` editor with typed inputs, descriptions, staging/revert, and external-change detection.
-  - **Files** — Quick-access shortcuts to server folders (`world`, `mods`/`plugins`, `logs`, `config`, etc.).
-  - **Logs** — Browse and filter both active `.log` and rotated `.log.gz` files by severity level.
-- **Networking & Desktop Integration** — Automatic UPnP port mapping, one-click LAN/Public share address copying, system tray minimize, optional detached servers on quit, and launch-at-sign-in (Windows).
-- **Custom JSON Themes** — Themeable UI via JSON theme files managed by `ThemeManager`.
+## Key Features
 
-## Requirements
+- **7 Server Flavors** — Create and run **Vanilla**, **Fabric**, **Forge**, **NeoForge**, **Paper**, **Spigot** (BuildTools), and **Purpur** servers with automatic version manifest syncing and verified JAR downloads.
+- **Integrated Mod & Plugin Browser** — Browse and install mods, plugins, and modpacks directly from **Modrinth** and **CurseForge** (with an optional user-provided API key), featuring default-on **Server-side** filtering, category filters, automatic dependency resolution, update checks, and conflict review.
+- **Live Syntax-Highlighted Console** — Colorized log stream (`INFO`, `WARN`, `ERROR`, stack traces, player join/leave events, echoed commands) with search, severity filtering, command history, and parameter-aware autocomplete built from Minecraft's own command tree.
+- **Visual MOTD & `server.properties` Editor** — Edit two-line MOTDs with a color/formatting palette and live Minecraft server-list preview, plus a searchable, categorized `server.properties` editor with typed inputs, staged save/revert, and external-change detection.
+- **File & Log Browser** — One-click shortcuts to server folders (`world`, `mods`/`plugins`, `logs`, `config`, etc.) and built-in inspection of both active `.log` and rotated `.log.gz` files.
+- **Automatic Java Discovery** — Detects installed Java runtimes, flags version incompatibilities per Minecraft release, and provides per-server heap (`-Xms`/`-Xmx`) sliders, presets, and custom JVM flags.
+- **Networking & Desktop Integration** — Automatic UPnP port forwarding, one-click LAN/Public share address copying, close-to-system-tray with a native tray menu, optional detached servers on quit, launch-at-sign-in (Windows), and customizable JSON themes.
 
-- **Qt 6.8+** (`Quick`, `Network`, `Sql`, `Svg`, `Widgets`, `ZlibPrivate`; `Test` if building tests)
-- **CMake 3.16+** and a **C++17/20** compiler (MinGW, MSVC, GCC, or Clang)
-- **Java** (required at runtime to run Minecraft servers)
+---
 
-## Building
+## Screenshots
+
+### Server Dashboard & MOTD Editor
+Manage server identity, live Minecraft server-list MOTD previews, status overview, Java runtime & memory allocation, UPnP port forwarding, and staged save/revert controls from one unified dashboard.
+
+![Hopper Server Dashboard](docs/screenshots/dashboard-info.png)
+
+### Interactive Console & Command Autocomplete
+Syntax-highlighted server output with warning/error badges, live search, and smart parameter-aware command suggestions.
+
+![Hopper Live Console](docs/screenshots/console.png)
+
+### Mod & Plugin Browser
+Search and install compatible mods, plugins, and modpacks from Modrinth and CurseForge with **Server-side** filtering enabled by default.
+
+![Hopper Mod Browser](docs/screenshots/mods-browser.png)
+
+### Categorized `server.properties` Editor
+Browse and filter grouped server properties with typed controls, inline change indicators, and staged **Revert** / **Save** actions.
+
+![Hopper Server Properties](docs/screenshots/properties.png)
+
+### Application Settings
+Configure themes, your servers directory, system tray behavior, detached servers on quit, console history retention, and your optional CurseForge API key.
+
+![Hopper Settings](docs/screenshots/settings.png)
+
+---
+
+## Installation
+
+### Prebuilt Installers (GitHub Releases)
+
+Download the latest installer for your operating system from the [GitHub Releases](../../releases) page (each release includes `SHA256SUMS.txt` for verification):
+
+| Platform | Installer Artifact | Notes |
+| --- | --- | --- |
+| **Windows (x64)** | `Hopper-Setup-<version>-windows-x64.exe` | Qt Installer Framework graphical installer |
+| **Linux (x64)** | `Hopper-Setup-<version>-linux-x64.run` | Make executable (`chmod +x`) and run |
+| **macOS** | `Hopper-Setup-<version>-macos.dmg` | Mount the disk image and run the installer app |
+
+> **Runtime requirement:** A compatible **Java** runtime (e.g. Java 21 for Minecraft 1.20.5+) is required to run Minecraft servers. Hopper automatically detects installed runtimes on startup.
+
+### Building Installers Locally
+
+Cross-platform installer build scripts powered by the **Qt Installer Framework (QtIFW)** are included in [`installer/`](installer/):
+
+- **Windows (PowerShell):**
+  ```powershell
+  .\installer\build-windows.ps1
+  # Or pass explicit paths:
+  .\installer\build-windows.ps1 -QtDir "C:\Qt\6.9.1\mingw_64" -QtIfwDir "C:\Qt\Tools\QtInstallerFramework\4.10\bin"
+  ```
+- **Linux (Bash):**
+  ```sh
+  ./installer/build-linux.sh --qt-dir /path/to/Qt/6.9.1/gcc_64 --qtifw-dir /path/to/QtIFW/bin
+  ```
+- **macOS (Bash):**
+  ```sh
+  ./installer/build-macos.sh --qt-dir /path/to/Qt/6.9.1/macos --qtifw-dir /path/to/QtIFW/bin
+  ```
+
+Generated installers are placed in `installer/output/`.
+
+---
+
+## Building from Source
+
+### Prerequisites
+
+- **Qt 6.9+** (minimum `6.8` in `CMakeLists.txt`; releases target `6.9.1`) with `Quick`, `Network`, `Sql`, `Svg`, `Widgets`, and `ZlibPrivate` (plus `Test` when building tests)
+- **CMake 3.16+** and **Ninja** (recommended)
+- A **C++17 / C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
+- **Java** (at runtime for launching Minecraft servers)
+
+### Configure & Build
 
 ```sh
-cmake -S . -B build -DCMAKE_PREFIX_PATH="/path/to/Qt/6.x/kit"
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="/path/to/Qt/6.9.x/kit"
 cmake --build build
 ```
 
 ### Running Tests
 
-Configure with `-DHOPPER_BUILD_TESTS=ON` (see [tests/README.md](tests/README.md) for full details and live-API test flags):
+Configure with `-DHOPPER_BUILD_TESTS=ON` and run the suite via `ctest` (see [tests/README.md](tests/README.md) for full details, offscreen/native rendering notes, and optional live-API flags):
 
 ```sh
-cmake -S . -B build-tests -DHOPPER_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="/path/to/Qt/6.x/kit"
+cmake -S . -B build-tests -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_PREFIX_PATH="/path/to/Qt/6.9.x/kit" \
+  -DHOPPER_BUILD_TESTS=ON
 cmake --build build-tests
 ctest --test-dir build-tests --output-on-failure
 ```
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome!
+
+1. Fork the repository and create a feature branch from `main`.
+2. Build with `-DHOPPER_BUILD_TESTS=ON` and ensure all `ctest` targets pass cleanly with zero QML warnings.
+3. Open a pull request describing your changes and testing steps.
 
 ## License
 
 Hopper is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE).
 
-GPLv3 is chosen intentionally so Hopper can be **statically linked** against open-source Qt 6 and distributed as standalone binaries while keeping the full source openly available.
+GPLv3 is chosen intentionally so Hopper can be linked against open-source Qt 6 and distributed as standalone installers while keeping the full source openly available.
 
 ---
 
