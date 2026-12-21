@@ -4,12 +4,16 @@
 // Description: Confirms installing a modpack into the server, and afterwards
 //              lists files the author only lets CurseForge distribute
 //---------------------------------------------------------------------------
+pragma ComponentBehavior: Bound
+
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+
+import "../widgets/mods/ModProject.js" as ModProject
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -89,6 +93,7 @@ StyledPopup
                 Layout.fillWidth: true
                 text: root._confirming ? qsTr("Install %1?").arg(root._title)
                                        : qsTr("%1 installed").arg(root._title)
+                textFormat: Text.PlainText
                 font.pixelSize: 18
             }
 
@@ -157,6 +162,7 @@ StyledPopup
                     {
                         Layout.fillWidth: true
                         text: String(blockedRow.modelData.name || "")
+                        textFormat: Text.PlainText
                     }
 
                     IconButton
@@ -164,7 +170,7 @@ StyledPopup
                         enabled: String(blockedRow.modelData.url || "").length > 0
                         iconSource: "../../rsc/icons/externalLink.svg"
                         toolTipText: qsTr("Open on CurseForge")
-                        onClicked: Qt.openUrlExternally(String(blockedRow.modelData.url))
+                        onClicked: ModProject.openUrl(blockedRow.modelData.url)
                     }
                 }
             }

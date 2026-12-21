@@ -4,6 +4,8 @@
 // Description: Compact category filter button with a popover of checkable
 //              category rows, grouped by header, and a selection badge
 //---------------------------------------------------------------------------
+pragma ComponentBehavior: Bound
+
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
