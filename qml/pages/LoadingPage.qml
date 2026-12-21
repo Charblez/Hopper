@@ -1,5 +1,6 @@
 //---------------------------------------------------------------------------
 // Filename: LoadingPage.qml
+// Author: Charles Bassani
 // Description: Self-contained startup UI; must not access managers being loaded.
 //---------------------------------------------------------------------------
 import QtQuick

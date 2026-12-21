@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: SettingsTabFrame.qml
+// Author: Charles Bassani
+// Description: Settings tab layout with staged Revert / Save handling
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Controls.Basic

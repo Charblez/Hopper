@@ -7,8 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -51,7 +49,7 @@ StyledPopup
 
         SectionHeader
         {
-            text: `Sign EULA (${_server?.name ?? ""})`
+            text: `Sign EULA (${root._server?.name ?? ""})`
             font.pixelSize: 20
             leftBarOn: false
             rightBarOn: false
@@ -101,13 +99,13 @@ StyledPopup
             StyledButton
             {
                 text: "Sign"
-                enabled: iAgreeCB.checked && _server !== null
+                enabled: iAgreeCB.checked && root._server !== null
 
                 onClicked:
                 {
-                    if(_server?.id !== undefined)
+                    if(root._server?.id !== undefined)
                     {
-                        ServerManager.signServerEULA(_server.id)
+                        ServerManager.signServerEULA(root._server.id)
                         root.close()
                     }
                 }

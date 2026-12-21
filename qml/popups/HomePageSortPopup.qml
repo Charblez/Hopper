@@ -8,9 +8,7 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
-import QtQuick.Dialogs
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -48,24 +46,24 @@ StyledPopup
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Small"
-                checked: _settings.cardSize === HomePageSettings.SMALL
-                onClicked: _settings.cardSize = HomePageSettings.SMALL
+                checked: root._settings.cardSize === HomePageSettings.SMALL
+                onClicked: root._settings.cardSize = HomePageSettings.SMALL
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Medium"
-                checked: _settings.cardSize === HomePageSettings.MEDIUM
-                onClicked: _settings.cardSize = HomePageSettings.MEDIUM
+                checked: root._settings.cardSize === HomePageSettings.MEDIUM
+                onClicked: root._settings.cardSize = HomePageSettings.MEDIUM
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: cardSizeButtonGroup
                 text: "Large"
-                checked: _settings.cardSize === HomePageSettings.LARGE
-                onClicked: _settings.cardSize = HomePageSettings.LARGE
+                checked: root._settings.cardSize === HomePageSettings.LARGE
+                onClicked: root._settings.cardSize = HomePageSettings.LARGE
             }
         }
 
@@ -83,24 +81,24 @@ StyledPopup
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Alphabetical"
-                checked: _settings.sortMode === HomePageSettings.ALPHABETICAL
-                onClicked: _settings.sortMode = HomePageSettings.ALPHABETICAL
+                checked: root._settings.sortMode === HomePageSettings.ALPHABETICAL
+                onClicked: root._settings.sortMode = HomePageSettings.ALPHABETICAL
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Version"
-                checked: _settings.sortMode === HomePageSettings.VERSION
-                onClicked: _settings.sortMode = HomePageSettings.VERSION
+                checked: root._settings.sortMode === HomePageSettings.VERSION
+                onClicked: root._settings.sortMode = HomePageSettings.VERSION
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortModeButtonGroup
                 text: "Flavor"
-                checked: _settings.sortMode === HomePageSettings.FLAVOR
-                onClicked: _settings.sortMode = HomePageSettings.FLAVOR
+                checked: root._settings.sortMode === HomePageSettings.FLAVOR
+                onClicked: root._settings.sortMode = HomePageSettings.FLAVOR
             }
         }
 
@@ -118,16 +116,16 @@ StyledPopup
             {
                 ButtonGroup.group: sortOrderButtonGroup
                 text: "Ascending"
-                checked: _settings.sortDirection === HomePageSettings.ASCENDING
-                onClicked: _settings.sortDirection = HomePageSettings.ASCENDING
+                checked: root._settings.sortDirection === HomePageSettings.ASCENDING
+                onClicked: root._settings.sortDirection = HomePageSettings.ASCENDING
             }
 
             SortOptionsRadioButton
             {
                 ButtonGroup.group: sortOrderButtonGroup
                 text: "Descending"
-                checked: _settings.sortDirection === HomePageSettings.DESCENDING
-                onClicked: _settings.sortDirection = HomePageSettings.DESCENDING
+                checked: root._settings.sortDirection === HomePageSettings.DESCENDING
+                onClicked: root._settings.sortDirection = HomePageSettings.DESCENDING
             }
         }
     }

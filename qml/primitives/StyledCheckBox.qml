@@ -8,8 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -19,8 +17,6 @@ CheckBox
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property int transitionTime: ThemeManager.transitionTime
-
     property color backgroundColor: ThemeManager.surface2
     property color backgroundColorHovered: backgroundColor
     property color backgroundColorChecked: ThemeManager.primaryFill
@@ -43,7 +39,6 @@ CheckBox
     property alias radius: checkboxBackground.radius
     property alias iconSize: icon.size
     property alias iconSource: icon.source
-    property alias iconRotation: icon.rotation
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -86,5 +81,5 @@ CheckBox
                : root.hovered ? root.iconColorHovered
                : root.iconColor
         source: "../../rsc/icons/check.svg"
-    }    
+    }
 }

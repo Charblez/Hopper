@@ -1,6 +1,10 @@
+//---------------------------------------------------------------------------
+// Filename: AppSettingsTab.qml
+// Author: Charles Bassani
+// Description: Stages and saves the app settings
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 

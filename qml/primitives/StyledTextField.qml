@@ -8,7 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -21,7 +20,6 @@ Rectangle
     //-----------------------------------------------------------------------
     property string iconSourceFilled: "../../rsc/icons/cross.svg"
     property string iconSourceEmpty: "../../rsc/icons/cross.svg"
-    property int transitionTime: ThemeManager.transitionTime
 
     property color backgroundColor: ThemeManager.surface2
     property color backgroundColorHovered: backgroundColor

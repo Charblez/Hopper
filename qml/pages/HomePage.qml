@@ -8,7 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -158,7 +157,7 @@ Item
                     id: serverGridView
 
                     readonly property int columns: Math.floor((parent.width + ThemeManager.contentSpacingPx) / cellWidth)
-                    readonly property int cardWidth: _homePageSettings.cardSize
+                    readonly property int cardWidth: root._homePageSettings.cardSize
 
                     clip: true
                     Layout.alignment: Qt.AlignHCenter
@@ -184,7 +183,7 @@ Item
                         required property Server modelData
 
                         server: modelData
-                        size: _homePageSettings.cardSize
+                        size: root._homePageSettings.cardSize
                         opacity: 0
 
                         SequentialAnimation on opacity
