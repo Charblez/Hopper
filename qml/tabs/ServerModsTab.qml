@@ -182,7 +182,7 @@ Item
     //-----------------------------------------------------------------------
     // Unsupported Flavor
     //-----------------------------------------------------------------------
-    ModEmptyState
+    EmptyState
     {
         anchors.centerIn: parent
         visible: !root.modsSupported

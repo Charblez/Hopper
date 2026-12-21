@@ -29,8 +29,32 @@ namespace
         return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
     }
 
+    //Says and writes what a real server would for one player
+    int runPlayerServer()
+    {
+        const QString prefix = "[12:00:00] [Server thread/INFO]: ";
+        QTextStream output(stdout);
+        output << "Done (0.1s)! For help, type \"help\"\n"
+               << prefix << "UUID of player Steve is 069a79f4-44e9-4726-a5be-fca90e38aaf5\n"
+               << prefix << "Steve joined the game\n" << prefix << "<Steve> hello\n" << Qt::flush;
+        QTextStream input(stdin);
+        while(!input.atEnd())
+        {
+            const QString line = input.readLine();
+            if(line == "stop") return 0;
+            if(line == "join") output << prefix << "Steve joined the game\n" << Qt::flush;
+            if(line.startsWith("kick Steve")) output << prefix << "Steve left the game\n" << Qt::flush;
+            if(line == "op Steve"
+               && !writeInWorkingDirectory("ops.json", "[{\"uuid\":\"069a79f4-44e9-4726-a5be-fca90e38aaf5\","
+                                                       "\"name\":\"Steve\",\"level\":4}]")) return 1;
+        }
+        return 1;
+    }
+
     int runServerStandIn(const QStringList& arguments)
     {
+        if(arguments.contains("--player-server")) return runPlayerServer();
+
         if(arguments.contains("--wait-for-stop"))
         {
             QTextStream output(stdout);

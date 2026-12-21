@@ -13,6 +13,7 @@ qt_add_executable(sideBarTests ${test_sources}
 qt_add_executable(settingsTests ${test_sources}
     tests/SettingsTests.cpp
     tests/settings/DesktopIntegrationTests.cpp
+    tests/settings/PlayerCommandTests.cpp
     tests/settings/ServerProcessTests.cpp
     tests/settings/ServerSafetyTests.cpp
     tests/settings/SettingsPageTests.cpp
@@ -28,6 +29,7 @@ qt_add_executable(featureTests ${test_sources}
     tests/features/FlavorTests.cpp
     tests/features/LaunchTests.cpp
     tests/features/LiveTests.cpp
+    tests/features/PlayerDataTests.cpp
     tests/features/PropertiesTests.cpp
     tests/features/ZipArchiveTests.cpp
     tests/support/StaticHttpServer.cpp
@@ -42,6 +44,7 @@ qt_add_executable(dashboardTests ${test_sources}
     tests/dashboard/DashboardTabsTests.cpp
     tests/dashboard/ModsTests.cpp
     tests/dashboard/NewServerPopupTests.cpp
+    tests/dashboard/PlayersTabTests.cpp
     tests/dashboard/StyleTests.cpp
     tests/support/DashboardFixture.cpp
     tests/support/QmlTestUtils.cpp

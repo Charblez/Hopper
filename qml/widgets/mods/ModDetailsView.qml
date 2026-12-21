@@ -217,7 +217,7 @@ StyledColumnLayout
             }
         }
 
-        ModEmptyState /* Loading, Offline & Empty States */
+        EmptyState /* Loading, Offline & Empty States */
         {
             anchors.centerIn: parent
             visible: root._html.length === 0

@@ -13,6 +13,7 @@
 #include "tests/features/FlavorTests.h"
 #include "tests/features/LaunchTests.h"
 #include "tests/features/LiveTests.h"
+#include "tests/features/PlayerDataTests.h"
 #include "tests/features/PropertiesTests.h"
 #include "tests/features/ZipArchiveTests.h"
 #include "tests/support/TestRunner.h"
@@ -32,6 +33,7 @@ int main(int argc, char** argv)
     ConsoleLogTests consoleLogTests;
     ZipArchiveTests zipArchiveTests;
     LiveTests liveTests;
+    PlayerDataTests playerDataTests;
     DownloadTests downloadTests;
     return runTestClasses({&flavorTests,
                            &launchTests,
@@ -40,5 +42,6 @@ int main(int argc, char** argv)
                            &consoleLogTests,
                            &zipArchiveTests,
                            &liveTests,
+                           &playerDataTests,
                            &downloadTests}, argc, argv);
 }

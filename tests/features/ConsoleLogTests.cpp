@@ -11,6 +11,7 @@
 #include "src/console/ConsoleDocument.h"
 #include "src/logs/LogFileReader.h"
 #include "src/logs/ServerLogDocument.h"
+#include "src/players/PlayerLogLine.h"
 #include "src/server/ServerPlayerTracker.h"
 #include "tests/support/TestFiles.h"
 
@@ -20,14 +21,14 @@
 void ConsoleLogTests::playerTrackerAndConsoleDocument()
 {
     ServerPlayerTracker tracker;
-    QVERIFY(tracker.processLine("\x1b[32m[12:00:00] [Server thread/INFO]: Steve joined the game\x1b[0m"));
+    QVERIFY(tracker.processLine(PlayerLogLine::parse("\x1b[32m[12:00:00] [Server thread/INFO]: Steve joined the game\x1b[0m")));
     QCOMPARE(tracker.onlinePlayers(), QStringList({"Steve"}));
-    QVERIFY(tracker.processLine("[12:00:05 INFO]: Alex (formerly known as OldAlex) joined the game"));
+    QVERIFY(tracker.processLine(PlayerLogLine::parse("[12:00:05 INFO]: Alex (formerly known as OldAlex) joined the game")));
     QCOMPARE(tracker.onlinePlayers(), QStringList({"Steve", "Alex"}));
-    QVERIFY(!tracker.processLine("[12:00:06 INFO]: <Steve> hello world"));
-    QVERIFY(tracker.processLine("[12:00:10] [Server thread/INFO]: Steve left the game"));
+    QVERIFY(!tracker.processLine(PlayerLogLine::parse("[12:00:06 INFO]: <Steve> hello world")));
+    QVERIFY(tracker.processLine(PlayerLogLine::parse("[12:00:10] [Server thread/INFO]: Steve left the game")));
     QCOMPARE(tracker.onlinePlayers(), QStringList({"Alex"}));
-    QVERIFY(tracker.processLine("[12:00:15] [Server thread/INFO]: There are 2 of a max of 20 players online: Alex (00000000-0000-0000-0000-000000000001), Notch"));
+    QVERIFY(tracker.processLine(PlayerLogLine::parse("[12:00:15] [Server thread/INFO]: There are 2 of a max of 20 players online: Alex (00000000-0000-0000-0000-000000000001), Notch")));
     QCOMPARE(tracker.onlinePlayers(), QStringList({"Alex", "Notch"}));
 
     QTemporaryDir directory;

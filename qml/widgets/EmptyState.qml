@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: ModEmptyState.qml
+// Filename: EmptyState.qml
 // Author: Charles Bassani
 // Description: One 28px icon and one line, like the console's empty states
 //---------------------------------------------------------------------------

@@ -42,6 +42,7 @@ set(qml_sources
         qml/popups/ModConflictPopup.qml
         qml/popups/ModpackPopup.qml
         qml/popups/UnsavedChangesPopup.qml
+        qml/popups/PlayerActionPopup.qml
     #widgets
         qml/widgets/FlavorPicker.qml
         qml/widgets/VersionComboItem.qml
@@ -103,14 +104,23 @@ set(qml_sources
         qml/widgets/mods/ModCrumbSeparator.qml
         qml/widgets/mods/ModDetailsHeader.qml
         qml/widgets/mods/ModDetailsView.qml
-        qml/widgets/mods/ModEmptyState.qml
+        qml/widgets/EmptyState.qml
         qml/widgets/mods/ModHtml.js
         qml/widgets/mods/ModInstalledView.qml
         qml/widgets/mods/ModInstaller.qml
-        qml/widgets/mods/ModListView.qml
+        qml/widgets/RowListView.qml
         qml/widgets/mods/ModProject.js
         qml/widgets/mods/ModSegmentButton.qml
         qml/widgets/mods/ModServerSideChip.qml
+    #players
+        qml/widgets/players/PlayerActions.qml
+        qml/widgets/players/PlayerChat.qml
+        qml/widgets/players/PlayerDetailsPanel.qml
+        qml/widgets/players/PlayerFilterRow.qml
+        qml/widgets/players/PlayerHead.qml
+        qml/widgets/players/PlayerRow.qml
+        qml/widgets/players/PlayerSkinView.qml
+        qml/widgets/players/PlayerText.js
     #tabs
         qml/tabs/AppSettingsTab.qml
         qml/tabs/DefaultsSettingsTab.qml
@@ -120,6 +130,7 @@ set(qml_sources
         qml/tabs/ServerPropertiesTab.qml
         qml/tabs/ServerFilesTab.qml
         qml/tabs/ServerModsTab.qml
+        qml/tabs/ServerPlayersTab.qml
 )
 
 set(resources
@@ -149,6 +160,9 @@ set(resources
         rsc/icons/gamepad.svg
         rsc/icons/shield.svg
         rsc/icons/users.svg
+        rsc/icons/userCheck.svg
+        rsc/icons/ban.svg
+        rsc/icons/logOut.svg
         rsc/icons/lock.svg
         rsc/icons/calendar.svg
         rsc/icons/cpu.svg

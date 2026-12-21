@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ModListView.qml
+// Filename: RowListView.qml
 // Author: Charles Bassani
-// Description: Scrolling list of mods; rows slide in when added and make room
+// Description: Scrolling list; rows slide in when added and make room
 //              for the scroll bar
 //---------------------------------------------------------------------------
 import Hopper 1.0
@@ -18,7 +18,7 @@ ListView
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    readonly property real rowWidth: width - (contentHeight > height ? 12 : 0)
+    readonly property real rowWidth: width - (scrollBar.size < 1.0 ? 12 : 0)
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -31,7 +31,7 @@ ListView
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    ScrollBar.vertical: ScrollBar { id: scrollBar; policy: ScrollBar.AsNeeded }
 
     add: Transition
     {

@@ -45,6 +45,7 @@ private:
     // Private Functions
     //-----------------------------------------------------------------------
     void mf_processStdoutLine(const QString& arg_line);
+    void mf_clearPlayers();
 
     //-----------------------------------------------------------------------
     // Private Variables

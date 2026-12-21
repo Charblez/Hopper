@@ -146,7 +146,7 @@ StyledColumnLayout
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        ModListView
+        RowListView
         {
             id: resultList
             objectName: "modsBrowserList"
@@ -209,7 +209,7 @@ StyledColumnLayout
             }
         }
 
-        ModEmptyState /* Empty, Loading & Offline States */
+        EmptyState /* Empty, Loading & Offline States */
         {
             readonly property bool _allHidden: filterBar.hideInstalled && resultList.count > 0
 

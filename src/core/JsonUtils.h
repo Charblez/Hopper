@@ -6,6 +6,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QStringList>
@@ -21,6 +22,7 @@ public:
     //-----------------------------------------------------------------------
     static QStringList stringListFromValue(const QJsonValue& arg_value);
 
-    //Replaces the file atomically, so a failed write keeps the old contents
+    //Both replace the file atomically, so a failed write keeps the old contents
     static bool writeObject(const QString& arg_path, const QJsonObject& arg_object, QString* argp_error = nullptr);
+    static bool writeArray(const QString& arg_path, const QJsonArray& arg_array, QString* argp_error = nullptr);
 };

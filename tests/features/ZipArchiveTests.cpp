@@ -210,6 +210,7 @@ void ZipArchiveTests::packsCannotReplaceHoppersFiles_data()
     QTest::newRow("dot segment") << "./metadata.json" << true;
     QTest::newRow("backslash dot segment") << ".\\metadata.json" << true;
     QTest::newRow("double slash") << ".//metadata.json" << true;
+    QTest::newRow("player history") << "Hopper_Players.json" << true;
     QTest::newRow("config") << "config/metadata.json" << false;
     QTest::newRow("mod") << "mods/a.jar" << false;
 }

@@ -13,6 +13,7 @@
 #include "ModSidecar.h"
 #include "ZipArchive.h"
 #include "../core/Logging.h"
+#include "../players/PlayerHistory.h"
 
 //---------------------------------------------------------------------------
 // Helpers
@@ -91,6 +92,7 @@ bool ModpackFiles::isProtectedPath(const QString& arg_relativePath)
     path = QDir::cleanPath(path);
 
     return path.compare("metadata.json", Qt::CaseInsensitive) == 0
+           || path.compare(QString::fromLatin1(PlayerHistory::FILE_NAME), Qt::CaseInsensitive) == 0
            || path.startsWith(QString::fromLatin1(TEMP_DIR_NAME) + '/', Qt::CaseInsensitive)
            || QFileInfo(path).fileName().compare(QString::fromLatin1(ModSidecar::FILE_NAME), Qt::CaseInsensitive) == 0;
 }

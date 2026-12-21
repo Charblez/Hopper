@@ -11,6 +11,8 @@
 #include <array>
 #include <cmath>
 
+#include "src/players/PlayerActivity.h"
+
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
@@ -19,6 +21,7 @@ Server::Server(QObject *argp_parent)
 {
     //Ensure each server has a uuid
     m_id = QUuid::createUuid();
+    mp_playerActivity = new PlayerActivity(*this);
 }
 
 //---------------------------------------------------------------------------
@@ -62,6 +65,7 @@ bool Server::favorited() const { return m_favorited; }
 QString Server::statusMessage() const { return m_statusMessage; }
 QStringList Server::onlinePlayers() const { return m_onlinePlayers; }
 int Server::onlinePlayerCount() const { return m_onlinePlayers.size(); }
+PlayerActivity* Server::playerActivity() const { return mp_playerActivity; }
 
 void Server::setName(const QString &arg_name)
 {

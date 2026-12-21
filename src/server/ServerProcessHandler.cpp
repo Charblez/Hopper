@@ -8,6 +8,8 @@
 #include <QTimer>
 
 #include "src/core/Logging.h"
+#include "src/players/PlayerActivity.h"
+#include "src/players/PlayerLogLine.h"
 #include "src/server/ServerLaunchResolver.h"
 
 //---------------------------------------------------------------------------
@@ -44,8 +46,7 @@ void ServerProcessHandler::start()
     {
         m_stopRequested = false;
         m_stdoutLineBuffer.clear();
-        m_playerTracker.clear();
-        m_server.setOnlinePlayers({});
+        mf_clearPlayers();
         //Announcement + handling
         qCDebug(SERVER) << "Server starting:" << m_server.name();
         m_server.setStatus(Server::STARTING);
@@ -141,6 +142,7 @@ void ServerProcessHandler::detachOnExit()
     // reclaims the wrapper's handles/pipes when Hopper exits. Java survives EOF
     // on stdin and continues writing its own logs/latest.log.
     m_process->disconnect();
+    m_server.playerActivity()->endSessions();
     (void)m_process.release();
 }
 
@@ -159,8 +161,16 @@ void ServerProcessHandler::mf_processStdoutLine(const QString& arg_line)
         emit serverStarted();
     }
 
-    if(m_playerTracker.processLine(trimmed))
+    const PlayerLogLine playerLine = PlayerLogLine::parse(trimmed);
+    m_server.playerActivity()->processLine(playerLine);
+    if(m_playerTracker.processLine(playerLine))
         m_server.setOnlinePlayers(m_playerTracker.onlinePlayers());
+}
+
+void ServerProcessHandler::mf_clearPlayers()
+{
+    m_playerTracker.clear();
+    m_server.setOnlinePlayers({});
 }
 
 //---------------------------------------------------------------------------
@@ -171,6 +181,7 @@ void ServerProcessHandler::ms_onProcessFinished(int arg_returnCode, QProcess::Ex
     // Preserve final diagnostics before the manager schedules our deletion.
     ms_onProcessReadyReadStandardOutput();
     ms_onProcessReadyReadStandardError();
+    mf_clearPlayers();    //A crash leaves no "left the game" behind
     if(m_server.status() == Server::CRASHED) return;
     if(arg_error != QProcess::NormalExit || arg_returnCode != 0
        || m_server.status() == Server::STARTING)

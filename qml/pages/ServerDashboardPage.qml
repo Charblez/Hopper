@@ -34,6 +34,7 @@ Item
         let tabs = [
             { name: qsTr("General"), icon: "../../rsc/icons/home.svg", component: generalTab },
             { name: qsTr("Console"), icon: "../../rsc/icons/terminal.svg", component: consoleTab },
+            { name: qsTr("Players"), icon: "../../rsc/icons/users.svg", component: playersTab },
             { name: qsTr("Properties"), icon: "../../rsc/icons/sliders.svg", component: propertiesTab },
             { name: qsTr("Files"), icon: "../../rsc/icons/folder.svg", component: filesTab }
         ]
@@ -179,6 +180,7 @@ Item
 
     Component { id: consoleTab; ServerConsoleTab { server: root.server } }
     Component { id: propertiesTab; ServerPropertiesTab { propertiesModel: serverProperties } }
+    Component { id: playersTab; ServerPlayersTab { server: root.server } }
     Component { id: filesTab; ServerFilesTab { server: root.server } }
     Component { id: modsTab; ServerModsTab { server: root.server } }
 }

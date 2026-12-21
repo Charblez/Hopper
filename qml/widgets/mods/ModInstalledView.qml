@@ -121,7 +121,7 @@ StyledColumnLayout
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        ModListView
+        RowListView
         {
             id: modList
             objectName: "modsInstalledList"
@@ -177,7 +177,7 @@ StyledColumnLayout
             }
         }
 
-        ModEmptyState /* Empty State */
+        EmptyState /* Empty State */
         {
             anchors.centerIn: parent
             visible: modList.count === 0

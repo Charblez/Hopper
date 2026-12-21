@@ -41,6 +41,30 @@ set(sources
         src/theme/Theme.h
         src/theme/ThemeManager.h
         src/theme/ThemeManager.cpp
+    #players
+        src/players/PlayerActivity.h
+        src/players/PlayerActivity.cpp
+        src/players/PlayerCommands.h
+        src/players/PlayerCommands.cpp
+        src/players/PlayerFilterProxyModel.h
+        src/players/PlayerFilterProxyModel.cpp
+        src/players/PlayerHistory.h
+        src/players/PlayerHistory.cpp
+        src/players/PlayerIdentity.h
+        src/players/PlayerIdentity.cpp
+        src/players/PlayerListFile.h
+        src/players/PlayerListFile.cpp
+        src/players/PlayerListModel.h
+        src/players/PlayerListModel.cpp
+        src/players/PlayerLogLine.h
+        src/players/PlayerLogLine.cpp
+        src/players/PlayerManager.h
+        src/players/PlayerManager.cpp
+        src/players/PlayerManager_Actions.cpp
+        src/players/PlayerRecord.h
+        src/players/PlayerRecord.cpp
+        src/players/PlayerSkins.h
+        src/players/PlayerSkins.cpp
     #server
         src/server/Server.h
         src/server/ServerCreationHandler.h

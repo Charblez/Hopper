@@ -19,6 +19,11 @@
 #include "../version/VersionInfo.h"
 
 //---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class PlayerActivity;
+
+//---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
 class Server : public QObject
@@ -92,6 +97,7 @@ public:
     QString statusMessage() const;
     QStringList onlinePlayers() const;
     int onlinePlayerCount() const;
+    PlayerActivity* playerActivity() const;
 
     void setName(const QString& arg_name);
     void setCreatedAt(const QDateTime& arg_at);
@@ -139,6 +145,7 @@ private:
     bool m_favorited = false;
     QString m_statusMessage;
     QStringList m_onlinePlayers;
+    PlayerActivity* mp_playerActivity = nullptr;
 
 signals:
     //-----------------------------------------------------------------------

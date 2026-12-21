@@ -65,6 +65,8 @@ theme persistence, and preservation of the server model when unrelated settings
 are saved. It also checks bounded UTF-8 console history, JVM argument ordering,
 stopping a starting process, and a child process surviving its parent's exit.
 The process tests use a short-lived test executable, never a real Java server.
+`PlayerCommandTests` starts that executable as a server that answers player
+commands, and checks that changes are only reported once its files show them.
 Its server safety tests create, cancel, delete and reset servers in a temporary
 folder and check that no other server's files are touched.
 Set `HOPPER_TEST_SCREENSHOT_DIR` to capture the App and Network tabs.
@@ -97,7 +99,7 @@ version mapping, launch targets for jar, args-file and legacy Forge servers,
 Java version requirements, server.properties escaping and round trips, the
 properties model's staging and external-change handling, MOTD formatting,
 command suggestions (including malformed command data and ranking), plain and
-gzipped log reading, zip archives with unsafe paths or damaged entries, and
+gzipped log reading, player lists, history and skins, zip archives with unsafe paths or damaged entries, and
 download integrity checks against a local HTTP server.
 
 Set `HOPPER_TEST_LIVE=1` to also run `liveFlavors` and `liveCommandData`, which
@@ -110,12 +112,23 @@ and take several minutes. Spigot's BuildTools run is skipped unless
 The `dashboard` test loads every server dashboard tab and the New Server popup
 against a fixture Paper server, failing on any QML warning. It checks that
 properties decode, save, and keep drafts across tab switches; that logs load;
-that the console offers suggestions; and that every flavor is offered. Network
+that the console offers suggestions; that every flavor is offered; and that the
+Players tab filters, asks before a ban and edits the stopped server's files.
+`StyleTests` checks that Inter is bundled and that QML files use the shared text
+styles. Network
 access is blocked through an unreachable proxy. Its servers live in a real
 temporary folder because Windows can virtualize test-mode app data for packaged
 parent processes, which makes atomic saves there fail. Set
 `HOPPER_TEST_SCREENSHOT_DIR` (and `QT_QPA_FONTDIR`, for readable text on the
 offscreen platform) to capture each tab.
+
+The offscreen platform draws no icons, blur or gradients. On Linux without a
+display, xvfb and Mesa's software OpenGL draw them:
+
+```sh
+HOPPER_TEST_SCREENSHOT_DIR=/tmp/shots QT_QPA_PLATFORM=xcb QT_QUICK_BACKEND=rhi \
+QSG_RHI_BACKEND=opengl LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a dashboardTests
+```
 
 The `app_startup` test runs the real `appHopper --check-startup`, which loads the
 main window and exits before reading settings or servers. The other tests bundle

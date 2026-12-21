@@ -35,6 +35,9 @@
 
 #include "../mods/ModManager.h"
 
+#include "../players/PlayerFilterProxyModel.h"
+#include "../players/PlayerManager.h"
+
 #include "../logs/ServerLogFilesModel.h"
 #include "../logs/ServerLogDocument.h"
 
@@ -175,6 +178,7 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterUncreatableType<JavaRuntimeListModel>("Hopper", 1, 0, "JavaRuntimeListModel", "");
     qmlRegisterUncreatableType<ModBrowserModel>("Hopper", 1, 0, "ModBrowserModel", "");
     qmlRegisterUncreatableType<InstalledModsModel>("Hopper", 1, 0, "InstalledModsModel", "");
+    qmlRegisterUncreatableType<PlayerListModel>("Hopper", 1, 0, "PlayerListModel", "");
 
     //Singletons
     qmlRegisterSingletonInstance("Hopper", 1, 0, "SettingsManager", &SettingsManager::instance());
@@ -196,6 +200,8 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterType<ServerPropertiesFilterProxyModel>("Hopper", 1, 0, "ServerPropertiesFilterProxyModel");
     qmlRegisterType<ServerFileLocationsModel>("Hopper", 1, 0, "ServerFileLocationsModel");
     qmlRegisterType<ModManager>("Hopper", 1, 0, "ModManager");
+    qmlRegisterType<PlayerManager>("Hopper", 1, 0, "PlayerManager");
+    qmlRegisterType<PlayerFilterProxyModel>("Hopper", 1, 0, "PlayerFilterProxyModel");
     qmlRegisterType<ServerLogFilesModel>("Hopper", 1, 0, "ServerLogFilesModel");
     qmlRegisterType<ServerLogDocument>("Hopper", 1, 0, "ServerLogDocument");
     qmlRegisterType<ConsoleCompleter>("Hopper", 1, 0, "ConsoleCompleter");

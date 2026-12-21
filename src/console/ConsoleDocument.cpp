@@ -11,7 +11,7 @@
 #include "src/logs/LogLines.h"
 #include "src/logs/ServerLogDocument.h"
 #include "src/server/ServerManager.h"
-#include "src/server/ServerPlayerTracker.h"
+#include "src/players/PlayerLogLine.h"
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -59,7 +59,7 @@ void ConsoleDocument::setSourceText(const QString& arg_rawText)
 
     if(!arg_rawText.isEmpty())
     {
-        m_lines = LogLines::split(ServerPlayerTracker::stripFormatting(arg_rawText));
+        m_lines = LogLines::split(PlayerLogLine::stripFormatting(arg_rawText));
 
         int activeLevel = LEVEL_INFO;
         for(const QString& line : std::as_const(m_lines))
