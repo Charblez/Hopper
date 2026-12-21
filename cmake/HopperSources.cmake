@@ -176,15 +176,51 @@ set(sources
         src/files/ServerFileLocationsModel.h
         src/files/ServerFileLocationsModel.cpp
     #mods
+        src/mods/ModSource.h
+        src/mods/ModSource.cpp
         src/mods/ModrinthApi.h
+        src/mods/ModrinthApi.cpp
         src/mods/CurseForgeApi.h
         src/mods/CurseForgeApi.cpp
+        src/mods/ModSidecar.h
+        src/mods/ModSidecar.cpp
         src/mods/ZipArchive.h
         src/mods/ZipArchive.cpp
+        src/mods/InstalledMod.h
+        src/mods/InstalledMod.cpp
         src/mods/InstalledModsModel.h
         src/mods/InstalledModsModel.cpp
+        src/mods/ModHit.h
+        src/mods/ModHit.cpp
+        src/mods/ModSearchQuery.h
+        src/mods/ModSearchQuery.cpp
+        src/mods/ModBrowserReplies.h
+        src/mods/ModBrowserReplies.cpp
+        src/mods/ModSearchLoader.h
+        src/mods/ModSearchLoader.cpp
+        src/mods/ModCategoryLoader.h
+        src/mods/ModCategoryLoader.cpp
+        src/mods/ModDetailsLoader.h
+        src/mods/ModDetailsLoader.cpp
         src/mods/ModBrowserModel.h
         src/mods/ModBrowserModel.cpp
+        src/mods/ModInstallTasks.h
+        src/mods/ModInstallTasks.cpp
+        src/mods/ModFileDownloader.h
+        src/mods/ModFileDownloader.cpp
+        src/mods/ModpackFiles.h
+        src/mods/ModpackFiles.cpp
+        src/mods/ModpackManifest.h
+        src/mods/ModpackManifest.cpp
+        src/mods/ModpackReplies.h
+        src/mods/ModpackReplies.cpp
+        src/mods/ModInstaller.h
+        src/mods/ModInstaller.cpp
+        src/mods/ModInstaller_Modpack.cpp
+        src/mods/ModUpdateChecker.h
+        src/mods/ModUpdateChecker.cpp
+        src/mods/ModMetadataEnricher.h
+        src/mods/ModMetadataEnricher.cpp
         src/mods/ModManager.h
         src/mods/ModManager.cpp
     #logs
