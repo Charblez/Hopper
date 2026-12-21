@@ -7,6 +7,7 @@
 
 #include <QDir>
 #include <QLocale>
+#include <algorithm>
 
 #include "src/server/Server.h"
 

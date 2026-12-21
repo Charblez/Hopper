@@ -166,6 +166,8 @@ set(sources
     #logs
         src/logs/LogFileReader.h
         src/logs/LogFileReader.cpp
+        src/logs/LogLines.h
+        src/logs/LogLines.cpp
         src/logs/ServerLogFilesModel.h
         src/logs/ServerLogFilesModel.cpp
         src/logs/ServerLogDocument.h
@@ -173,6 +175,14 @@ set(sources
     #console
         src/console/CommandTree.h
         src/console/CommandTree.cpp
+        src/console/CommandArguments.h
+        src/console/CommandArguments.cpp
+        src/console/CommandMetadata.h
+        src/console/CommandMetadata.cpp
+        src/console/FallbackCommands.h
+        src/console/FallbackCommands.cpp
+        src/console/SuggestionRanking.h
+        src/console/SuggestionRanking.cpp
         src/console/CommandDataGenerator.h
         src/console/CommandDataGenerator.cpp
         src/console/CommandDataManager.h

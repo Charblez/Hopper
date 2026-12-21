@@ -8,6 +8,7 @@
 #include <QFileInfo>
 
 #include "src/logs/LogFileReader.h"
+#include "src/logs/LogLines.h"
 
 //---------------------------------------------------------------------------
 // Macros
@@ -44,14 +45,12 @@ void ServerLogDocument::reload()
         const LogFileReader::Result result = LogFileReader::readTail(m_filePath, LOG_TAIL_BYTES);
         m_truncated = result.truncated;
         m_errorText = result.error;
-        m_lines = result.text.split('\n');
-        if(!m_lines.isEmpty() && m_lines.last().isEmpty()) m_lines.removeLast();
+        m_lines = LogLines::split(result.text);
 
         //Stack traces and wrapped output belong to the line above them
         int level = LEVEL_INFO;
-        for(QString& line : m_lines)
+        for(const QString& line : std::as_const(m_lines))
         {
-            if(line.endsWith('\r')) line.chop(1);
             const int own = levelOf(line);
             if(own != 0) level = own;
             m_lineLevels.append(level);
@@ -119,14 +118,7 @@ void ServerLogDocument::setSearchText(const QString& arg_text)
 //---------------------------------------------------------------------------
 void ServerLogDocument::mf_applyFilter()
 {
-    QStringList shown;
-    for(qsizetype i = 0; i < m_lines.size(); ++i)
-    {
-        if(!(m_lineLevels[i] & m_levels)) continue;
-        if(!m_searchText.isEmpty() && !m_lines[i].contains(m_searchText, Qt::CaseInsensitive)) continue;
-        shown.append(m_lines[i]);
-    }
-
+    const QStringList shown = LogLines::filter(m_lines, m_lineLevels, m_levels, m_searchText);
     m_shownLines = shown.size();
     m_text = shown.join('\n');
     emit textChanged();
