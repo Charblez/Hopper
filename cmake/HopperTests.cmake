@@ -7,9 +7,41 @@ set(test_sources ${sources})
 list(REMOVE_ITEM test_sources src/core/main.cpp)
 qt_add_executable(bootstrapTests ${test_sources} tests/BootstrapperTests.cpp)
 qt_add_executable(sideBarTests ${test_sources} tests/SideBarTests.cpp)
-qt_add_executable(settingsTests ${test_sources} tests/SettingsTests.cpp)
-qt_add_executable(featureTests ${test_sources} tests/FeatureTests.cpp)
-qt_add_executable(dashboardTests ${test_sources} tests/DashboardTests.cpp)
+qt_add_executable(settingsTests ${test_sources}
+    tests/SettingsTests.cpp
+    tests/settings/DesktopIntegrationTests.cpp
+    tests/settings/ServerProcessTests.cpp
+    tests/settings/SettingsPageTests.cpp
+    tests/support/FakeJava.cpp
+    tests/support/TestRunner.cpp
+)
+qt_add_executable(featureTests ${test_sources}
+    tests/FeatureTests.cpp
+    tests/features/CommandTreeTests.cpp
+    tests/features/ConsoleLogTests.cpp
+    tests/features/DownloadTests.cpp
+    tests/features/FlavorTests.cpp
+    tests/features/LaunchTests.cpp
+    tests/features/LiveTests.cpp
+    tests/features/PropertiesTests.cpp
+    tests/features/ZipArchiveTests.cpp
+    tests/support/StaticHttpServer.cpp
+    tests/support/TestFiles.cpp
+    tests/support/TestRunner.cpp
+    tests/support/VersionLists.cpp
+    tests/support/ZipBuilder.cpp
+)
+qt_add_executable(dashboardTests ${test_sources}
+    tests/DashboardTests.cpp
+    tests/dashboard/ConsoleTabTests.cpp
+    tests/dashboard/DashboardTabsTests.cpp
+    tests/dashboard/ModsTests.cpp
+    tests/dashboard/NewServerPopupTests.cpp
+    tests/support/DashboardFixture.cpp
+    tests/support/QmlTestUtils.cpp
+    tests/support/TestFiles.cpp
+    tests/support/TestRunner.cpp
+)
 # Reuse the app's module description without generating a second Hopper
 # module (which would overwrite the app's generated registration resources).
 get_target_property(app_qml_dir appHopper QT_QML_MODULE_OUTPUT_DIRECTORY)
