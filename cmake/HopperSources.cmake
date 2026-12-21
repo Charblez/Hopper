@@ -346,6 +346,22 @@ set(qml_sources
         qml/widgets/ModDownloadProgress.qml
         qml/widgets/IconButton.qml
         qml/widgets/CategoryFilterButton.qml
+        qml/widgets/mods/ModBrowserFilterBar.qml
+        qml/widgets/mods/ModBrowserView.qml
+        qml/widgets/mods/ModCategoryChips.qml
+        qml/widgets/mods/ModCountBadge.qml
+        qml/widgets/mods/ModCrumb.qml
+        qml/widgets/mods/ModCrumbSeparator.qml
+        qml/widgets/mods/ModDetailsHeader.qml
+        qml/widgets/mods/ModDetailsView.qml
+        qml/widgets/mods/ModEmptyState.qml
+        qml/widgets/mods/ModHtml.js
+        qml/widgets/mods/ModInstalledView.qml
+        qml/widgets/mods/ModInstaller.qml
+        qml/widgets/mods/ModListView.qml
+        qml/widgets/mods/ModProject.js
+        qml/widgets/mods/ModSegmentButton.qml
+        qml/widgets/mods/ModServerSideChip.qml
     #tabs
         qml/tabs/AppSettingsTab.qml
         qml/tabs/DefaultsSettingsTab.qml

@@ -4,6 +4,8 @@
 // Description: Steps through colliding mods or plugins, keeping one of each
 //              group and disabling or deleting the rest
 //---------------------------------------------------------------------------
+pragma ComponentBehavior: Bound
+
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
@@ -219,6 +221,7 @@ StyledPopup
                             Layout.fillWidth: true
                             text: memberRow.modelData.displayName
                                   + (memberRow.modelData.enabled ? "" : "  •  " + qsTr("disabled"))
+                            textFormat: Text.PlainText
                         }
 
                         StyledText
@@ -226,6 +229,7 @@ StyledPopup
                             Layout.fillWidth: true
                             text: (memberRow.modelData.version.length > 0 ? memberRow.modelData.version + "  •  " : "")
                                   + memberRow.modelData.fileName
+                            textFormat: Text.PlainText
                             color: ThemeManager.contrastDull
                             font.pixelSize: 11
                             elide: Text.ElideMiddle

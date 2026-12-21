@@ -129,6 +129,7 @@ Rectangle
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth
                     text: root.displayName
+                    textFormat: Text.PlainText
                     color: root.modEnabled ? ThemeManager.contrast : ThemeManager.contrastDull
                     font.pixelSize: 14
                 }
@@ -182,6 +183,7 @@ Rectangle
             {
                 Layout.fillWidth: true
                 text: root.summaryText()
+                textFormat: Text.PlainText
                 color: ThemeManager.contrastDull
                 font.pixelSize: 12
             }

@@ -7,8 +7,9 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
+
+import "mods/ModProject.js" as ModProject
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -29,7 +30,6 @@ Rectangle
     //False when the author only allows downloads from their project page
     property bool downloadable: true
     property string downloadToolTip: qsTr("Download")
-    property string blockedToolTip: qsTr("The author requires downloading from CurseForge")
 
     //-----------------------------------------------------------------------
     // Signals
@@ -37,16 +37,6 @@ Rectangle
     signal detailsRequested()
     signal downloadRequested()
     signal openPageRequested()
-
-    //-----------------------------------------------------------------------
-    // Functions
-    //-----------------------------------------------------------------------
-    function formatDownloads(count)
-    {
-        if(count >= 1000000) return (count / 1000000).toFixed(1) + "M"
-        if(count >= 1000) return (count / 1000).toFixed(1) + "K"
-        return Math.floor(Math.max(0, count)).toString()
-    }
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -107,6 +97,7 @@ Rectangle
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth
                     text: root.title
+                    textFormat: Text.PlainText
                     font.pixelSize: 14
                 }
 
@@ -114,6 +105,7 @@ Rectangle
                 {
                     Layout.fillWidth: true
                     text: root.author.length > 0 ? qsTr("by %1").arg(root.author) : ""
+                    textFormat: Text.PlainText
                     color: ThemeManager.contrastDull
                     font.pixelSize: 12
                 }
@@ -123,6 +115,7 @@ Rectangle
             {
                 Layout.fillWidth: true
                 text: root.description
+                textFormat: Text.PlainText
                 color: ThemeManager.contrastDull
                 font.pixelSize: 12
                 font.weight: Font.Normal
@@ -147,7 +140,7 @@ Rectangle
                 {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: 8
-                    text: root.formatDownloads(root.downloads)
+                    text: ModProject.formatDownloads(root.downloads)
                     color: ThemeManager.contrastDull
                     font.pixelSize: 11
                 }
@@ -166,6 +159,7 @@ Rectangle
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
                     text: root.categories
+                    textFormat: Text.PlainText
                     color: ThemeManager.contrastDull
                     font.pixelSize: 11
                 }
@@ -181,7 +175,7 @@ Rectangle
             implicitHeight: 36
             iconSource: root.downloadable ? "../../rsc/icons/download.svg" : "../../rsc/icons/externalLink.svg"
             iconColor: cardHover.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
-            toolTipText: root.downloadable ? root.downloadToolTip : root.blockedToolTip
+            toolTipText: root.downloadable ? root.downloadToolTip : qsTr("The author requires downloading from CurseForge")
             onClicked: root.downloadable ? root.downloadRequested() : root.openPageRequested()
         }
 
