@@ -78,8 +78,7 @@ StyledPopup
             StyledText
             {
                 text: root._isDelete ? qsTr("Delete server?") : qsTr("Reset world?")
-                font.pixelSize: 20
-                font.weight: Font.DemiBold
+                font: ThemeManager.headingFont
             }
         }
 

@@ -39,7 +39,8 @@ Rectangle
             Layout.fillWidth: true
             text: qsTr("Hopper")
             color: "#f4f7f8"
-            font.pixelSize: 30
+            font.family: "Inter"
+            font.pixelSize: 24
             font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
         }
@@ -49,7 +50,8 @@ Rectangle
             Layout.fillWidth: true
             text: root.statusText
             color: "#8b9692"
-            font.pixelSize: 14
+            font.family: "Inter"
+            font.pixelSize: 13
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             Accessible.role: Accessible.StaticText
@@ -93,7 +95,8 @@ Rectangle
             visible: root.errorText.length > 0
             text: root.errorText
             color: "#ee6666"
-            font.pixelSize: 14
+            font.family: "Inter"
+            font.pixelSize: 13
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
         }

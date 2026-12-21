@@ -54,7 +54,6 @@ StyledRowLayout
     {
         Layout.preferredHeight: serverNameColumn.implicitHeight
         Layout.preferredWidth: serverNameColumn.implicitHeight
-        font.pixelSize: 24
 
         borderWidth: 2
         blur: iconHoverHandler.hovered

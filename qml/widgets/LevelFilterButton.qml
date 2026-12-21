@@ -67,8 +67,7 @@ StyledButton
             id: badgeLabel
             anchors.centerIn: parent
             text: parent.count > 999 ? "999+" : String(parent.count)
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
+            font: ThemeManager.captionFont
             color: parent.textColor
         }
     }
@@ -129,7 +128,7 @@ StyledButton
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 text: levelRow.labelText
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 color: levelRow.active ? ThemeManager.contrast : ThemeManager.contrastDull
             }
 

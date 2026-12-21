@@ -17,6 +17,6 @@ StyledText
     // Property Setup
     //-----------------------------------------------------------------------
     text: "›"
-    font.pixelSize: 15
+    font: ThemeManager.subheadingFont
     color: ThemeManager.contrastDull
 }

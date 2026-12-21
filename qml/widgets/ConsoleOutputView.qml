@@ -114,8 +114,7 @@ ContainerRect
             color: ThemeManager.contrast
             selectionColor: ThemeManager.primary0
             selectedTextColor: ThemeManager.contrast
-            font.family: ThemeManager.monoFont
-            font.pixelSize: 12
+            font: ThemeManager.consoleFont
             padding: ThemeManager.contentSpacingPx * 2
             background: null
 
@@ -198,8 +197,7 @@ ContainerRect
         {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
+            font: ThemeManager.subheadingFont
             color: ThemeManager.contrast
             text: root.document.totalLines > 0 ? qsTr("No matching lines")
                 : !root.offline ? qsTr("Waiting for output…")

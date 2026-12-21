@@ -89,7 +89,7 @@ StyledColumnLayout
         StyledText
         {
             visible: searchField.text.length > 0
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
             color: ThemeManager.contrastDull
             text: qsTr("%1 matches").arg(consoleDoc.matchCount)
         }

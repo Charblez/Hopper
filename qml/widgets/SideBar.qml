@@ -87,8 +87,7 @@ Rectangle
             {
                 id: brandTitle
                 text: qsTr("Hopper")
-                font.pixelSize: 17
-                font.weight: Font.DemiBold
+                font: ThemeManager.subheadingFont
                 color: ThemeManager.contrast
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: brandLogo.right
@@ -171,7 +170,7 @@ Rectangle
                     text: root.collapsed ? "" : "Recent"
                     textColor: ThemeManager.contrastDull
                     barColor: ThemeManager.surface2
-                    font.pixelSize: 10
+                    font: ThemeManager.captionFont
                 }
 
                 Loader
@@ -207,7 +206,7 @@ Rectangle
             leftBarOn: false
             text: root.collapsed ? "" : "Favorites"
             textColor: ThemeManager.contrastDull
-            font.pixelSize: 10
+            font: ThemeManager.captionFont
         }
 
         ServerListProxyModel

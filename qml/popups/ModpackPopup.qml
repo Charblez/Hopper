@@ -94,7 +94,7 @@ StyledPopup
                 text: root._confirming ? qsTr("Install %1?").arg(root._title)
                                        : qsTr("%1 installed").arg(root._title)
                 textFormat: Text.PlainText
-                font.pixelSize: 18
+                font: ThemeManager.headingFont
             }
 
             StyledButton
@@ -114,7 +114,7 @@ StyledPopup
                   ? qsTr("Adds mods and overwrites config files in this server's folder. The server must be stopped.")
                   : qsTr("Download these from CurseForge into the mods folder:")
             color: ThemeManager.contrastDull
-            font.weight: Font.Normal
+            font: ThemeManager.bodyFont
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }

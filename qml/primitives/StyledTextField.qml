@@ -118,9 +118,7 @@ Rectangle
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            font.family: ThemeManager.font
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            font: ThemeManager.bodyFont
 
             color: !root.enabled ? root.textColorDisabled
                     : tf.activeFocus ? root.textColorEditing

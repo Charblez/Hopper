@@ -57,7 +57,7 @@ ItemDelegate
                 Layout.fillWidth: true
                 text: root.text
                 color: root.textColor
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
             }
 
             StyledText /* Item Detail */
@@ -65,7 +65,7 @@ ItemDelegate
                 Layout.maximumWidth: root.width / 2
                 text: root.detail
                 color: root.detailColor
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
             }
         }
     }

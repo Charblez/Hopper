@@ -108,7 +108,7 @@ Item
                 {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 13
+                    font: ThemeManager.bodyFont
                     text: toastCard.message
                     textFormat: Text.PlainText
                     color: ThemeManager.contrast

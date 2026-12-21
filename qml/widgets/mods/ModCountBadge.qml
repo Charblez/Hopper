@@ -37,7 +37,7 @@ Rectangle
         id: badgeLabel
         anchors.centerIn: parent
         text: String(root.count)
-        font.pixelSize: 11
+        font: ThemeManager.captionFont
         color: ThemeManager.contrastDull
     }
 }

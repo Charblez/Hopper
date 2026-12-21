@@ -41,7 +41,7 @@ Item
             StyledText
             {
                 text: "Settings"
-                font.pixelSize: 26
+                font: ThemeManager.titleFont
                 Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             }
 

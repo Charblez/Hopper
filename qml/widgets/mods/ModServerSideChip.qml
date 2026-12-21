@@ -102,7 +102,7 @@ Item
                 {
                     Layout.alignment: Qt.AlignVCenter
                     text: qsTr("Server-side")
-                    font.pixelSize: 12
+                    font: ThemeManager.captionFont
                     color: serverSideChip.active ? ThemeManager.primary1
                          : serverSideChip.enabled && serverSideChip.hovered ? ThemeManager.contrast
                          : ThemeManager.contrastDull

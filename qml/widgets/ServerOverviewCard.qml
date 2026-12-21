@@ -35,7 +35,6 @@ DashboardCard
     //-----------------------------------------------------------------------
     id: root
     title: qsTr("Overview")
-    titlePixelSize: 16
     iconSource: "../../rsc/icons/home.svg"
 
     //-----------------------------------------------------------------------
@@ -95,7 +94,6 @@ DashboardCard
             value: root.propertiesModel.count > 0
                    ? (root.propertiesModel.value("level-name") || "world")
                    : "—"
-            monospace: true
         }
 
         StatItem

@@ -59,8 +59,7 @@ Rectangle
         {
             text: qsTr("Danger zone")
             color: ThemeManager.bad
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
+            font: ThemeManager.subheadingFont
         }
 
         HorizontalSpacer {}

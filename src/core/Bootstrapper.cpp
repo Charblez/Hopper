@@ -11,6 +11,7 @@
 #include "../core/NotificationManager.h"
 #include "../core/SettingsManager.h"
 
+#include "../theme/BundledFonts.h"
 #include "../theme/ThemeManager.h"
 
 #include "../network/NetworkConnectionManager.h"
@@ -158,6 +159,9 @@ void Bootstrapper::mf_finish(const QString& arg_error)
 
 void Bootstrapper::registerQmlTypes()
 {
+    //The first page loads right after this, so its font has to be there already
+    BundledFonts::install();
+
     qmlRegisterSingletonInstance("Hopper", 1, 0, "Bootstrapper", this);
 
     //Uncreatable Types

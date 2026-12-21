@@ -169,7 +169,7 @@ StyledColumnLayout
             {
                 visible: text.length > 0
                 color: ThemeManager.contrastDull
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 text: logDocument.totalLines === 0 ? ""
                       : (logDocument.shownLines === logDocument.totalLines
                          ? qsTr("%1 lines").arg(logDocument.totalLines)

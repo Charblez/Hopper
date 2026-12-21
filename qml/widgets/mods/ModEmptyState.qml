@@ -61,8 +61,7 @@ ColumnLayout
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         text: root.message
-        font.pixelSize: 15
-        font.weight: Font.DemiBold
+        font: ThemeManager.subheadingFont
         color: ThemeManager.contrast
     }
 }

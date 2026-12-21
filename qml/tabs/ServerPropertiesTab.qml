@@ -276,7 +276,7 @@ StyledColumnLayout
             {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: 15
+                font: ThemeManager.subheadingFont
                 color: ThemeManager.contrast
                 text: qsTr("No server.properties yet")
             }

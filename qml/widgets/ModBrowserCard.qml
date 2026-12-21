@@ -78,7 +78,6 @@ Rectangle
             Layout.alignment: Qt.AlignVCenter
             source: root.iconUrl
             serverName: root.title
-            font.pixelSize: 20
         }
 
         StyledColumnLayout /* Title, Description & Stats */
@@ -98,7 +97,7 @@ Rectangle
                     Layout.maximumWidth: implicitWidth
                     text: root.title
                     textFormat: Text.PlainText
-                    font.pixelSize: 14
+                    font: ThemeManager.subheadingFont
                 }
 
                 StyledText /* Author */
@@ -107,7 +106,7 @@ Rectangle
                     text: root.author.length > 0 ? qsTr("by %1").arg(root.author) : ""
                     textFormat: Text.PlainText
                     color: ThemeManager.contrastDull
-                    font.pixelSize: 12
+                    font: ThemeManager.captionFont
                 }
             }
 
@@ -117,8 +116,7 @@ Rectangle
                 text: root.description
                 textFormat: Text.PlainText
                 color: ThemeManager.contrastDull
-                font.pixelSize: 12
-                font.weight: Font.Normal
+                font: ThemeManager.captionFont
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
             }
@@ -142,7 +140,7 @@ Rectangle
                     Layout.rightMargin: 8
                     text: ModProject.formatDownloads(root.downloads)
                     color: ThemeManager.contrastDull
-                    font.pixelSize: 11
+                    font: ThemeManager.captionFont
                 }
 
                 SvgIcon
@@ -161,7 +159,7 @@ Rectangle
                     text: root.categories
                     textFormat: Text.PlainText
                     color: ThemeManager.contrastDull
-                    font.pixelSize: 11
+                    font: ThemeManager.captionFont
                 }
             }
         }

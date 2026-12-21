@@ -44,7 +44,6 @@ DashboardCard
     //-----------------------------------------------------------------------
     id: root
     title: qsTr("Server list")
-    titlePixelSize: 16
     iconSource: "../../rsc/icons/window.svg"
 
     //-----------------------------------------------------------------------

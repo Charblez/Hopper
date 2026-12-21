@@ -34,6 +34,8 @@ set(sources
         src/core/NotificationManager.h
         src/core/NotificationManager.cpp
     #theme
+        src/theme/BundledFonts.h
+        src/theme/BundledFonts.cpp
         src/theme/JsonThemeHandler.h
         src/theme/JsonThemeHandler.cpp
         src/theme/Theme.h

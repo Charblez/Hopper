@@ -76,7 +76,7 @@ Item
             StyledText /* Home Text */
             {
                 text: "Home"
-                font.pixelSize: 26
+                font: ThemeManager.titleFont
                 Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             }
 
@@ -112,7 +112,7 @@ Item
                 visible: ServerManager.totalServers === 0
                 anchors.centerIn: serverDisplay
                 color: ThemeManager.contrastDull
-                font.pixelSize: 20
+                font: ThemeManager.headingFont
             }
 
             StyledColumnLayout /* Server List Content */

@@ -47,7 +47,7 @@ Button
     contentItem: StyledText
     {
         text: root.text
-        font.pixelSize: 12
+        font: ThemeManager.captionFont
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         color: root.selected ? ThemeManager.primary1

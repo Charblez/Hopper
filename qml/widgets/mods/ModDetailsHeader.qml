@@ -72,7 +72,6 @@ StyledRowLayout
         Layout.alignment: Qt.AlignTop
         source: String(root.project.iconUrl || "")
         serverName: root.title
-        font.pixelSize: 20
     }
 
     StyledColumnLayout /* Title, Author & Meta */
@@ -92,7 +91,7 @@ StyledRowLayout
                 Layout.maximumWidth: implicitWidth
                 text: root.title
                 textFormat: Text.PlainText
-                font.pixelSize: 18
+                font: ThemeManager.headingFont
             }
 
             Rectangle /* Installed Badge */
@@ -109,7 +108,7 @@ StyledRowLayout
                     id: installedLabel
                     anchors.centerIn: parent
                     text: qsTr("Installed")
-                    font.pixelSize: 11
+                    font: ThemeManager.captionFont
                     color: ThemeManager.good
                 }
             }
@@ -123,7 +122,7 @@ StyledRowLayout
             text: root.project.author ? qsTr("by %1").arg(root.project.author) : ""
             textFormat: Text.PlainText
             color: ThemeManager.contrastDull
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
         }
 
         StyledText /* Version, Categories & Downloads */
@@ -132,7 +131,7 @@ StyledRowLayout
             text: root._metaText()
             textFormat: Text.PlainText
             color: ThemeManager.contrastDull
-            font.pixelSize: 11
+            font: ThemeManager.captionFont
             wrapMode: Text.WordWrap
             maximumLineCount: 2
         }
@@ -143,8 +142,7 @@ StyledRowLayout
             text: root.installed && root.project.fileName ? root.project.fileName : ""
             textFormat: Text.PlainText
             color: ThemeManager.contrastDull
-            font.pixelSize: 11
-            font.family: ThemeManager.monoFont
+            font: ThemeManager.captionFont
             elide: Text.ElideMiddle
         }
     }

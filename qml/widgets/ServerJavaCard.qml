@@ -58,7 +58,6 @@ DashboardCard
     //-----------------------------------------------------------------------
     id: root
     title: qsTr("Java & memory")
-    titlePixelSize: 16
     iconSource: "../../rsc/icons/cpu.svg"
     Component.onCompleted: restore()
 
@@ -78,7 +77,7 @@ DashboardCard
             StyledText
             {
                 text: qsTr("Runtime")
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 color: ThemeManager.contrastDull
             }
 
@@ -93,7 +92,7 @@ DashboardCard
                 {
                     id: compatLabel
                     anchors.centerIn: parent
-                    font.pixelSize: 11
+                    font: ThemeManager.captionFont
                     text: javaPicker.hasIssue ? qsTr("Check runtime") : qsTr("Compatible")
                     color: javaPicker.hasIssue ? ThemeManager.warning : ThemeManager.good
                 }
@@ -138,7 +137,7 @@ DashboardCard
             StyledText
             {
                 text: qsTr("JVM arguments")
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 color: ThemeManager.contrastDull
             }
 

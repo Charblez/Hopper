@@ -34,8 +34,7 @@ StyledColumnLayout
     StyledText /* Title */
     {
         text: root.title
-        font.pixelSize: 24
-        font.weight: Font.DemiBold
+        font: ThemeManager.titleFont
     }
 
     StyledText /* Description */

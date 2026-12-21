@@ -70,7 +70,7 @@ StyledColumnLayout
         StyledText
         {
             text: qsTr("Memory")
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
             color: ThemeManager.contrastDull
 
             HoverHandler { id: memoryLabelHover }
@@ -132,7 +132,7 @@ StyledColumnLayout
         {
             Layout.fillWidth: true
             spacing: 2
-            StyledText { text: qsTr("Min (MB)"); font.pixelSize: 11; color: ThemeManager.contrastDull }
+            StyledText { text: qsTr("Min (MB)"); font: ThemeManager.captionFont; color: ThemeManager.contrastDull }
             StyledTextField
             {
                 id: xmsField
@@ -147,7 +147,7 @@ StyledColumnLayout
         {
             Layout.fillWidth: true
             spacing: 2
-            StyledText { text: qsTr("Max (MB)"); font.pixelSize: 11; color: ThemeManager.contrastDull }
+            StyledText { text: qsTr("Max (MB)"); font: ThemeManager.captionFont; color: ThemeManager.contrastDull }
             StyledTextField
             {
                 id: xmxField

@@ -50,7 +50,7 @@ StyledPopup
         SectionHeader
         {
             text: `Sign EULA (${root._server?.name ?? ""})`
-            font.pixelSize: 20
+            font: ThemeManager.headingFont
             leftBarOn: false
             rightBarOn: false
         }

@@ -248,9 +248,7 @@ ContainerRect
                 rightPadding: 0
                 verticalAlignment: TextInput.AlignVCenter
                 //Placeholder text uses the regular UI font; typed commands stay monospace
-                font.family: text.length > 0 ? ThemeManager.monoFont : ThemeManager.font
-                font.pixelSize: 13
-                font.weight: text.length > 0 ? Font.DemiBold : Font.Normal
+                font: text.length > 0 ? ThemeManager.consoleFont : ThemeManager.bodyFont
                 color: root.running ? ThemeManager.contrast : ThemeManager.contrastDull
                 selectionColor: ThemeManager.primary0
                 selectedTextColor: ThemeManager.contrast

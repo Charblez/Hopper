@@ -48,8 +48,7 @@ Rectangle
     {
         id: statusText
         anchors.centerIn: parent
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
+        font: ThemeManager.captionFont
         text: getStatusTheme(status).text
         color: getStatusTheme(status).color
     }

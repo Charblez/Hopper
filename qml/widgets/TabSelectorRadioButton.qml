@@ -87,7 +87,7 @@ RadioButton
 
             visible: root.text.length !== 0 && opacity > 0
             text: root.text
-            font.pixelSize: 13
+            font: ThemeManager.bodyFont
             color: !root.enabled ? root.contentColorDisabled :
                    root.checked ? root.contentColorSelected :
                    root.hovered ? root.contentColorHovered :

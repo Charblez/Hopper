@@ -41,15 +41,13 @@ Item
             {
                text: versionInfo.version
                color: ThemeManager.contrast
-               font.family: ThemeManager.font
-               font.pixelSize: 12
+               font: ThemeManager.captionFont
                Layout.fillWidth: true
             }
 
             Text
             {
-                font.family: ThemeManager.font
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
 
                 text:
                 {

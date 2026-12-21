@@ -121,7 +121,7 @@ StyledPopup
                 StyledText
                 {
                     text: qsTr("Resolve Conflicts")
-                    font.pixelSize: 20
+                    font: ThemeManager.headingFont
                 }
 
                 StyledText
@@ -146,7 +146,7 @@ StyledPopup
             Layout.fillWidth: true
             text: qsTr("Choose which %1 to keep. The others will be disabled or deleted.").arg(root.contentSingularLower)
             color: ThemeManager.contrastDull
-            font.weight: Font.Normal
+            font: ThemeManager.bodyFont
             wrapMode: Text.WordWrap
         }
 
@@ -231,7 +231,7 @@ StyledPopup
                                   + memberRow.modelData.fileName
                             textFormat: Text.PlainText
                             color: ThemeManager.contrastDull
-                            font.pixelSize: 11
+                            font: ThemeManager.captionFont
                             elide: Text.ElideMiddle
                         }
                     }
@@ -239,7 +239,7 @@ StyledPopup
                     StyledText
                     {
                         text: memberRow.kept ? qsTr("Keep") : ""
-                        font.pixelSize: 12
+                        font: ThemeManager.captionFont
                     }
                 }
             }

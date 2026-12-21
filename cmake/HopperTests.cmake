@@ -39,6 +39,7 @@ qt_add_executable(dashboardTests ${test_sources}
     tests/dashboard/DashboardTabsTests.cpp
     tests/dashboard/ModsTests.cpp
     tests/dashboard/NewServerPopupTests.cpp
+    tests/dashboard/StyleTests.cpp
     tests/support/DashboardFixture.cpp
     tests/support/QmlTestUtils.cpp
     tests/support/TestFiles.cpp

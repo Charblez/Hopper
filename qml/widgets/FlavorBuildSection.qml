@@ -85,7 +85,7 @@ ExpandableSection
         {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
             color: ThemeManager.warning
             text: VersionManifestManager.secondariesError.length > 0
                   ? qsTr("Couldn't load choices; the latest will be installed.") : ""

@@ -46,7 +46,6 @@ DashboardCard
     //-----------------------------------------------------------------------
     id: root
     title: qsTr("Network & access")
-    titlePixelSize: 16
     iconSource: "../../rsc/icons/globe.svg"
 
     headerContent: [
@@ -63,7 +62,7 @@ DashboardCard
             {
                 id: upnpBadge
                 anchors.centerIn: parent
-                font.pixelSize: 11
+                font: ThemeManager.captionFont
                 text: root._upnpMapped ? qsTr("Port Forwarded") : qsTr("LAN Only")
                 color: root._upnpMapped ? ThemeManager.good : ThemeManager.contrastDull
             }
@@ -92,7 +91,6 @@ DashboardCard
             iconSource: "../../rsc/icons/plug.svg"
             label: qsTr("Port")
             value: port > 0 ? String(port) : "—"
-            monospace: port > 0
         }
 
         StatItem
@@ -160,16 +158,14 @@ DashboardCard
             StyledText
             {
                 text: qsTr("Address")
-                font.pixelSize: 11
+                font: ThemeManager.captionFont
                 color: ThemeManager.contrastDull
             }
 
             StyledText
             {
                 Layout.fillWidth: true
-                font.family: shareAddress.address.length > 0 ? ThemeManager.monoFont : ThemeManager.font
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font: ThemeManager.subheadingFont
                 text: shareAddress.address.length > 0 ? shareAddress.address : qsTr("Unavailable")
                 color: shareAddress.address.length > 0 ? ThemeManager.contrast : ThemeManager.contrastDull
             }

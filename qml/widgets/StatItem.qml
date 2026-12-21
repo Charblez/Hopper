@@ -22,7 +22,6 @@ StyledRowLayout
     property string value: "—"
     property color valueColor: ThemeManager.contrast
     property color iconColor: ThemeManager.contrastDull
-    property bool monospace: false
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -51,8 +50,7 @@ StyledRowLayout
         {
             Layout.fillWidth: true
             text: root.label
-            font.pixelSize: 11
-            font.weight: Font.Medium
+            font: ThemeManager.captionFont
             color: ThemeManager.contrastDull
         }
 
@@ -60,9 +58,7 @@ StyledRowLayout
         {
             Layout.fillWidth: true
             text: root.value
-            font.family: root.monospace ? ThemeManager.monoFont : ThemeManager.font
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
+            font: ThemeManager.subheadingFont
             color: root.valueColor
         }
     }

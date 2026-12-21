@@ -127,7 +127,7 @@ StyledColumnLayout
         {
             text: root.browser.totalHits > 0 ? qsTr("%1 results").arg(root.browser.totalHits) : ""
             color: ThemeManager.contrastDull
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
         }
     }
 

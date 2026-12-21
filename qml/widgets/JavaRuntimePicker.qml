@@ -175,7 +175,7 @@ StyledColumnLayout
     {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        font.pixelSize: 12
+        font: ThemeManager.captionFont
         color: root._rejection.length > 0 ? ThemeManager.bad : ThemeManager.warning
         text: root._rejection.length > 0 ? root._rejection : root._warning
     }

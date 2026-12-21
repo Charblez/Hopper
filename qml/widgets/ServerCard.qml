@@ -61,7 +61,6 @@ Item
             topRightRadius: ThemeManager.innerRadiusPx
             radius: 0
             serverName: root.server.name
-            font.pixelSize: 60
 
             blur: (hoverHandler.hovered && root._startable) || root._stoppable
             zoom: (hoverHandler.hovered && root._startable) || root._stoppable
@@ -136,7 +135,7 @@ Item
                 //-------------------------------------------------------------------
                 StyledText
                 {
-                    font.pixelSize: 18
+                    font: ThemeManager.headingFont
                     text: root.server.name
                     Layout.fillWidth: true
                 }

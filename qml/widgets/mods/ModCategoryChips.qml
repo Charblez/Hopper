@@ -68,7 +68,7 @@ Flow
                 {
                     Layout.alignment: Qt.AlignVCenter
                     text: root.browser.categoryDisplayName(categoryChip.modelData)
-                    font.pixelSize: 11
+                    font: ThemeManager.captionFont
                 }
 
                 SvgIcon

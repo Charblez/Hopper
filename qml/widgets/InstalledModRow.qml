@@ -110,7 +110,6 @@ Rectangle
             opacity: root.modEnabled ? 1.0 : 0.5
             source: root.iconUrl
             serverName: root.displayName
-            font.pixelSize: 16
         }
 
         StyledColumnLayout /* Name & Summary */
@@ -131,7 +130,7 @@ Rectangle
                     text: root.displayName
                     textFormat: Text.PlainText
                     color: root.modEnabled ? ThemeManager.contrast : ThemeManager.contrastDull
-                    font.pixelSize: 14
+                    font: ThemeManager.subheadingFont
                 }
 
                 Rectangle /* Update Dot */
@@ -185,7 +184,7 @@ Rectangle
                 text: root.summaryText()
                 textFormat: Text.PlainText
                 color: ThemeManager.contrastDull
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
             }
         }
 

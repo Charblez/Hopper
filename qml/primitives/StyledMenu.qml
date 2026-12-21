@@ -64,7 +64,7 @@ Menu
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 text: menuItem.text
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 color: menuItem.enabled ? ThemeManager.contrast : ThemeManager.contrastDull
             }
         }

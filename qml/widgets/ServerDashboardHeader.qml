@@ -84,7 +84,6 @@ ContainerRect
             radius: ThemeManager.outerRadiusPx
             source: root.server.iconPath
             serverName: root.server.name
-            font.pixelSize: 28
             borderWidth: 2
         }
 
@@ -105,8 +104,7 @@ ContainerRect
                 {
                     Layout.maximumWidth: Math.max(120, root.width - 340)
                     text: root.server.name
-                    font.pixelSize: 26
-                    font.weight: Font.DemiBold
+                    font: ThemeManager.titleFont
                 }
 
                 StyledCheckBox /* Favorite Toggle */
@@ -168,7 +166,7 @@ ContainerRect
                         id: addrBadgeText
                         anchors.centerIn: parent
                         text: shareAddress.isPublic ? qsTr("Public") : qsTr("LAN")
-                        font.pixelSize: 12
+                        font: ThemeManager.captionFont
                         color: shareAddress.isPublic ? ThemeManager.good : ThemeManager.contrastDull
                     }
                 }
@@ -176,8 +174,7 @@ ContainerRect
                 StyledText
                 {
                     text: shareAddress.address.length ? shareAddress.address : qsTr("Address unavailable")
-                    font.family: shareAddress.address.length ? ThemeManager.monoFont : ThemeManager.font
-                    font.pixelSize: 13
+                    font: ThemeManager.bodyFont
                     color: shareAddress.address.length ? ThemeManager.contrast : ThemeManager.contrastDull
                 }
 

@@ -120,6 +120,11 @@ set(qml_sources
 )
 
 set(resources
+    #fonts
+        rsc/fonts/Inter-Regular.ttf
+        rsc/fonts/Inter-Medium.ttf
+        rsc/fonts/Inter-SemiBold.ttf
+        rsc/fonts/Inter-LICENSE.txt
     #icons
         rsc/icons/cross.svg
         rsc/icons/search.svg

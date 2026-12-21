@@ -19,7 +19,6 @@ ContainerRect
     //-----------------------------------------------------------------------
     property string title
     property color titleColor: ThemeManager.contrast
-    property int titlePixelSize: 17
     property string iconSource: ""     //Optional icon before the title
 
     //-----------------------------------------------------------------------
@@ -62,8 +61,7 @@ ContainerRect
             {
                 text: root.title
                 color: root.titleColor
-                font.pixelSize: root.titlePixelSize
-                font.weight: Font.DemiBold
+                font: ThemeManager.subheadingFont
             }
         }
 

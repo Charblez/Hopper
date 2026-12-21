@@ -48,6 +48,7 @@ Item
         {
             id: nameText
             anchors.centerIn: parent
+            font.pixelSize: Math.max(10, Math.round(root.height * 0.28)) // Scales with the icon
 
             text:
             {
@@ -141,7 +142,6 @@ Item
     //-----------------------------------------------------------------------
     property alias text: nameText.text
     property alias textColor: nameText.color
-    property alias font: nameText.font
 
     //-----------------------------------------------------------------------
     // Properties

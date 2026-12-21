@@ -64,7 +64,7 @@ StyledColumnLayout
         StyledText
         {
             text: root.contentPlural
-            font.pixelSize: 17
+            font: ThemeManager.subheadingFont
         }
 
         ModCountBadge

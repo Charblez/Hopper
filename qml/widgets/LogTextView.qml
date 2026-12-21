@@ -76,8 +76,7 @@ ContainerRect
             color: ThemeManager.contrast
             selectionColor: ThemeManager.primary0
             selectedTextColor: ThemeManager.contrast
-            font.family: ThemeManager.monoFont
-            font.pixelSize: 12
+            font: ThemeManager.consoleFont
             padding: ThemeManager.contentSpacingPx * 2
             background: null
         }

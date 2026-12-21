@@ -28,7 +28,7 @@ StyledText
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    font.pixelSize: 15
+    font: ThemeManager.subheadingFont
     textFormat: Text.PlainText
     color: root.current || crumbHover.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
 

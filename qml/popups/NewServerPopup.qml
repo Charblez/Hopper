@@ -107,7 +107,7 @@ StyledPopup
         SectionHeader
         {
             text: "Create Server"
-            font.pixelSize: 20
+            font: ThemeManager.headingFont
             leftBarOn: false
             rightBarOn: false
         }
