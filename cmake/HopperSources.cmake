@@ -73,13 +73,18 @@ set(sources
         src/network/UpnpHandler.cpp
         src/network/UpnpPortMapper.h
         src/network/UpnpPortMapper.cpp
+        src/network/UpnpDiscovery.h
+        src/network/UpnpDiscovery.cpp
+        src/network/UpnpSoap.h
+        src/network/UpnpSoap.cpp
+        src/network/UpnpHttp.h
+        src/network/UpnpHttp.cpp
         src/network/NetworkAccessManager.h
         src/network/NetworkAccessManager.cpp
         src/network/NetworkTicket.h
         src/network/NetworkTicket.cpp
-        src/network/NetworkBatch.h
-        src/network/NetworkBatch.cpp
         src/network/HashingFile.h
+        src/network/HashingFile.cpp
     #database
         src/database/DatabaseManager.h
         src/database/DatabaseManager.cpp

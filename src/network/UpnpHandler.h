@@ -1,9 +1,11 @@
 //---------------------------------------------------------------------------
 // Filename: UpnpHandler.h
+// Author: Charles Bassani
 // Description: Queues UPnP port mapping requests and runs them off the UI
 //              thread
 //---------------------------------------------------------------------------
 #pragma once
+//---------------------------------------------------------------------------
 
 #include <QObject>
 #include <QPointer>

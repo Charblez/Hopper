@@ -6,13 +6,13 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QObject>
-#include <QUrl>
-#include <QNetworkRequest>
 #include <QByteArray>
-#include <QPointer>
-#include <QNetworkReply>
 #include <QIODevice>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QObject>
+#include <QPointer>
+#include <QUrl>
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -80,6 +80,8 @@ private:
     bool mf_openDevice();
     void mf_bind(QNetworkReply* argp_reply);
     void mf_onReadyRead();
+    void mf_writeToDevice(const QByteArray& arg_data);
+    void mf_closeDevice();
     void mf_onFinished();
     void mf_deliver();
     void mf_prepareRetry();
@@ -113,10 +115,10 @@ private:
     bool m_settledOk = false;
     QByteArray m_settledData;
     QString m_settledError;
+    QString m_writeError;
     bool m_retryableError = false;
     int m_httpStatus = 0;
     int m_retryAfterMs = -1;
-
 
 public slots:
     //-----------------------------------------------------------------------
@@ -137,4 +139,3 @@ signals:
 
     void settled(NetworkTicket* argp_self);
 };
-
