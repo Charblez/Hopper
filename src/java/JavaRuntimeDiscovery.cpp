@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QThread>
 
 #include "src/core/Logging.h"
@@ -87,8 +88,8 @@ QList<JavaRuntimeInfo> JavaRuntimeDiscovery::installedRuntimes()
     for(const QString& programFiles : {env.value("ProgramFiles"), env.value("ProgramW6432"), env.value("ProgramFiles(x86)")})
     {
         if(programFiles.isEmpty()) continue;
-        for(const QString& vendor : {"Java", "Eclipse Adoptium", "Microsoft", "Amazon Corretto",
-                                     "BellSoft", "Zulu", "Semeru", "Eclipse Foundation"})
+        for(const QString& vendor : QStringList{"Java", "Eclipse Adoptium", "Microsoft", "Amazon Corretto",
+                                                "BellSoft", "Zulu", "Semeru", "Eclipse Foundation"})
             scanHomesUnder(QDir(programFiles).filePath(vendor), "Installed");
     }
 #else

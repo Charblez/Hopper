@@ -7,6 +7,7 @@ set(sources
         src/core/_Formatting_cpp.txt
         src/core/_Formatting_qml.txt
         src/core/AppSettings.h
+        src/core/AppSettings.cpp
         src/core/SettingsManager.h
         src/core/SettingsManager.cpp
         src/core/DesktopSettingsHandler.h
@@ -22,9 +23,13 @@ set(sources
         src/core/Bootstrapper.h
         src/core/Bootstrapper.cpp
         src/core/DefaultsSettings.h
+        src/core/DefaultsSettings.cpp
         src/core/HomePageSettings.h
+        src/core/HomePageSettings.cpp
         src/core/NetworkSettings.h
+        src/core/NetworkSettings.cpp
         src/core/JsonUtils.h
+        src/core/JsonUtils.cpp
         src/core/NotificationManager.h
         src/core/NotificationManager.cpp
     #theme
@@ -60,6 +65,7 @@ set(sources
     #version
         src/version/VersionInfo.h
         src/version/VersionUtils.h
+        src/version/VersionUtils.cpp
         src/version/VersionManifestManager.h
         src/version/VersionManifestManager.cpp
         src/version/VersionListModel.h

@@ -6,9 +6,10 @@
 //---------------------------------------------------------------------------
 
 #include <QFontDatabase>
+
 #include "src/core/Logging.h"
-#include "src/theme/JsonThemeHandler.h"
 #include "src/core/SettingsManager.h"
+#include "src/theme/JsonThemeHandler.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -98,13 +99,12 @@ bool ThemeManager::init()
 
             if(!JsonThemeHandler::saveTheme(defaultTheme, &errorMsg))
             {
-                qCCritical(CORE) << "Couldn't regenerate default theme."
+                qCCritical(CORE) << "Couldn't regenerate default theme. "
                                  "Error:" << errorMsg;
                 return false;
             }
 
             m_activeTheme = defaultTheme;
-            SettingsManager::instance().appSettings()->setActiveTheme(m_activeTheme.name);
         }
     }
 

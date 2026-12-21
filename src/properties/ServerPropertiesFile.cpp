@@ -9,6 +9,7 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QStringList>
+#include <algorithm>
 
 //---------------------------------------------------------------------------
 // Functions

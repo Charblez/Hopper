@@ -57,5 +57,5 @@ private:
     //-----------------------------------------------------------------------
     // Private Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit MotdFormatter(QObject* argp_parent = nullptr) : QObject(argp_parent) {}
+    explicit MotdFormatter(QObject* argp_parent = nullptr);
 };

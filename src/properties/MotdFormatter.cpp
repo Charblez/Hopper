@@ -176,3 +176,9 @@ QVariantList MotdFormatter::formats() const
             QVariantMap{{"code", "k"}, {"name", tr("Obfuscated")}},
             QVariantMap{{"code", "r"}, {"name", tr("Reset")}}};
 }
+
+//---------------------------------------------------------------------------
+// Private Constructors/Destructor
+//---------------------------------------------------------------------------
+MotdFormatter::MotdFormatter(QObject* argp_parent)
+    : QObject(argp_parent) {}

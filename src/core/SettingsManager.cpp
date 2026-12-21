@@ -6,12 +6,12 @@
 //---------------------------------------------------------------------------
 
 #include <QCoreApplication>
-#include "DesktopSettingsHandler.h"
-#include "../server/ServerManager.h"
 #include <QFileInfo>
 
+#include "../core/DesktopSettingsHandler.h"
 #include "../core/JsonSettingsHandler.h"
 #include "../core/Logging.h"
+#include "../server/ServerManager.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -33,12 +33,14 @@ bool SettingsManager::saveAppSettings()
            || !QDir::isAbsolutePath(directory) || !QDir().mkpath(directory)
            || !QFileInfo(directory).isWritable()))
     {
+        qCWarning(CORE) << "Can't use servers folder" << directory << "- servers are busy or it isn't writable";
         emit appSettingsSaveFailed();
         return false;
     }
     if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot
        && !DesktopSettingsHandler::setLaunchOnLogin(m_appSettings.launchOnSystemBoot()))
     {
+        qCWarning(CORE) << "Couldn't change whether Hopper launches on login";
         emit appSettingsSaveFailed();
         return false;
     }
@@ -48,8 +50,12 @@ bool SettingsManager::saveAppSettings()
         m_savedLaunchOnBoot = m_appSettings.launchOnSystemBoot();
         m_savedServersDir = directory;
     }
-    else if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot)
-        DesktopSettingsHandler::setLaunchOnLogin(m_savedLaunchOnBoot);
+    else if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot
+            && !DesktopSettingsHandler::setLaunchOnLogin(m_savedLaunchOnBoot))
+    {
+        qCWarning(CORE) << "Couldn't restore the previous launch on login setting";
+    }
+
     ret ? emit appSettingsSaved() : emit appSettingsSaveFailed();
     return ret;
 }
@@ -80,6 +86,8 @@ bool SettingsManager::saveNetworkSettings()
     return ret;
 }
 
+QUrl SettingsManager::localFileUrl(const QString& arg_path) const { return QUrl::fromLocalFile(arg_path); }
+QString SettingsManager::localFilePath(const QUrl& arg_url) const { return arg_url.toLocalFile(); }
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -90,7 +98,6 @@ bool SettingsManager::init()
     {
         qCWarning(CORE) << "Failed to load app_settings.json. "
                            "Attempting to regenerate with defaults";
-
 
         m_appSettings.setActiveTheme("default");
         m_appSettings.setServersDir(QCoreApplication::applicationDirPath() + "/servers");
@@ -111,7 +118,6 @@ bool SettingsManager::init()
         qCWarning(CORE) << "Failed to load defaults_settings.json. "
                            "Attempting to regenerate with defaults";
 
-
         m_defaultsSettings.setJavaXms(1024);
         m_defaultsSettings.setJavaXmx(2048);
         m_defaultsSettings.setJavaBinary("java");
@@ -126,9 +132,8 @@ bool SettingsManager::init()
 
     if(!JsonSettingsHandler::loadHomePageSettings(m_homePageSettings))
     {
-        qCWarning(CORE) << "Failed to load app_settings.json. "
+        qCWarning(CORE) << "Failed to load home_page_settings.json. "
                            "Attempting to regenerate with defaults";
-
 
         m_homePageSettings.setCardSize(HomePageSettings::MEDIUM);
         m_homePageSettings.setSortDirection(HomePageSettings::ASCENDING);
@@ -146,7 +151,6 @@ bool SettingsManager::init()
         qCWarning(CORE) << "Failed to load network_settings.json. "
                            "Attempting to regenerate with defaults";
 
-
         m_networkSettings.setConcurrentOperations(6);
 
         if(!JsonSettingsHandler::saveNetworkSettings(m_networkSettings))
@@ -162,22 +166,22 @@ bool SettingsManager::init()
 
 bool SettingsManager::startupSupported() const { return DesktopSettingsHandler::startupSupported(); }
 
-void SettingsManager::attachWindow(QWindow* window)
+void SettingsManager::attachWindow(QWindow* argp_window)
 {
-    if(!m_desktopHandler)
+    if(!mp_desktopHandler)
     {
-        m_desktopHandler = new DesktopSettingsHandler(this);
+        mp_desktopHandler = new DesktopSettingsHandler(this);
         connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this]() {
-            delete m_desktopHandler;
-            m_desktopHandler = nullptr;
+            delete mp_desktopHandler;
+            mp_desktopHandler = nullptr;
         });
     }
-    m_desktopHandler->attachWindow(window);
+    mp_desktopHandler->attachWindow(argp_window);
 }
 
 bool SettingsManager::hideToTray()
 {
-    return m_appSettings.minimizeToTray() && m_desktopHandler && m_desktopHandler->hideToTray();
+    return m_appSettings.minimizeToTray() && mp_desktopHandler && mp_desktopHandler->hideToTray();
 }
 
 //---------------------------------------------------------------------------

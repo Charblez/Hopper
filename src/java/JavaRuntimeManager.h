@@ -7,6 +7,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QThread>
@@ -82,6 +83,7 @@ private:
     //-----------------------------------------------------------------------
     JavaRuntimeListModel m_runtimeListModel;
     QPointer<QThread> mp_scanThread;
+    QList<QPointer<QThread>> m_checkThreads;
     bool m_scanning = false;
 
 signals:

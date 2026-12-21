@@ -9,13 +9,16 @@
 #include <QObject>
 #include <QUrl>
 
-class QWindow;
-class DesktopSettingsHandler;
-
 #include "../core/AppSettings.h"
 #include "../core/DefaultsSettings.h"
 #include "../core/HomePageSettings.h"
 #include "../core/NetworkSettings.h"
+
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class QWindow;
+class DesktopSettingsHandler;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -50,10 +53,10 @@ public:
     Q_INVOKABLE bool saveHomePageSettings();
     Q_INVOKABLE bool saveNetworkSettings();
     Q_INVOKABLE bool hideToTray();
-    Q_INVOKABLE QUrl localFileUrl(const QString& path) const { return QUrl::fromLocalFile(path); }
-    Q_INVOKABLE QString localFilePath(const QUrl& url) const { return url.toLocalFile(); }
+    Q_INVOKABLE QUrl localFileUrl(const QString& arg_path) const;
+    Q_INVOKABLE QString localFilePath(const QUrl& arg_url) const;
     bool startupSupported() const;
-    void attachWindow(QWindow* window);
+    void attachWindow(QWindow* argp_window);
 
     //-----------------------------------------------------------------------
     // Functions
@@ -81,7 +84,7 @@ private:
     DefaultsSettings m_defaultsSettings;
     HomePageSettings m_homePageSettings;
     NetworkSettings m_networkSettings;
-    DesktopSettingsHandler* m_desktopHandler = nullptr;
+    DesktopSettingsHandler* mp_desktopHandler = nullptr;
     bool m_savedLaunchOnBoot = false;
     QString m_savedServersDir;
 
@@ -97,5 +100,4 @@ signals:
     void homePageSettingsSaveFailed();
     void networkSettingsSaved();
     void networkSettingsSaveFailed();
-
 };

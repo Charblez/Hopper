@@ -35,10 +35,10 @@ struct Theme
     QColor danger;
     QColor dangerFill;
     QString font;
-    int outerRadiusPx;
-    int innerRadiusPx;
-    int borderWidthPx;
-    int fieldHeightPx;
-    int transitionTime;
-    int contentSpacingPx;
+    int outerRadiusPx = 0;
+    int innerRadiusPx = 0;
+    int borderWidthPx = 0;
+    int fieldHeightPx = 0;
+    int transitionTime = 0;
+    int contentSpacingPx = 0;
 };

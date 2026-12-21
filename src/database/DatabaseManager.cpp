@@ -6,11 +6,16 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
-#include <QStandardPaths>
-#include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlQuery>
 
+#include "src/core/FileSystemStager.h"
 #include "src/core/Logging.h"
+
+//---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define DATABASE_DIR "database"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -28,7 +33,7 @@ bool DatabaseManager::init()
 {
     m_db = QSqlDatabase::addDatabase("QSQLITE");
     m_db.setDatabaseName(databaseFilePath());
-    mf_ensureDatabaseDir();
+    FileSystemStager::ensureDirectory(DATABASE_DIR);
 
     if(!m_db.open())
     {
@@ -67,55 +72,6 @@ bool DatabaseManager::moveConnectionToThread(QThread* argp_thread)
     m_db = QSqlDatabase();
     QSqlDatabase::removeDatabase(connectionName);
     return false;
-}
-
-bool DatabaseManager::insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo> &arg_versions)
-{
-    if(!m_db.isOpen() && !m_db.open())
-    {
-        qCCritical(DB) << "Error: Connection with database failed:" << m_db.lastError().text();
-        return false;
-    }
-
-    if(!m_db.transaction())
-    {
-        qCCritical(DB) << "Error: Couldn't start database transaction:" << m_db.lastError().text();
-        return false;
-    }
-
-    QSqlQuery versionQuery;
-    versionQuery.prepare(R"(
-        INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
-        VALUES (:version, :flavor, :release_type, :release_time)
-    )");
-
-    for(const VersionInfo& info : arg_versions)
-    {
-        versionQuery.bindValue(":version", info.version);
-        versionQuery.bindValue(":flavor", arg_flavor);
-        versionQuery.bindValue(":release_type", info.releaseType);
-        versionQuery.bindValue(":release_time", info.releaseTime.toString(Qt::ISODate));
-
-        if(!versionQuery.exec())
-        {
-            qCCritical(DB) << "Insert failed, rolling back transaction:" << versionQuery.lastError().text();
-            m_db.rollback();
-            m_db.close();
-            return false;
-        }
-    }
-
-    if(!m_db.commit())
-    {
-        qCCritical(DB) << "Transaction commit failed:" << m_db.lastError().text();
-        m_db.rollback();
-        m_db.close();
-        return false;
-    }
-
-    m_db.close();
-    qCDebug(DB) << "Version list transaction committed";
-    return true;
 }
 
 bool DatabaseManager::replaceVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo> &arg_versions)
@@ -180,37 +136,6 @@ bool DatabaseManager::replaceVersionList(FlavorInfo::eFlavors arg_flavor, const 
     return true;
 }
 
-bool DatabaseManager::insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version)
-{
-    if(!m_db.open())
-    {
-        qCCritical(DB) << "Error: Connection failed:" << m_db.lastError().text();
-        return false;
-    }
-
-    QSqlQuery versionQuery;
-    versionQuery.prepare(R"(
-        INSERT OR IGNORE INTO versions (version, flavor, release_type, release_time)
-        VALUES (:version, :flavor, :release_type, :release_time)
-    )");
-
-    versionQuery.bindValue(":version", arg_version.version);
-    versionQuery.bindValue(":flavor", arg_flavor);
-    versionQuery.bindValue(":release_type", arg_version.releaseType);
-    versionQuery.bindValue(":release_time", arg_version.releaseTime.toString(Qt::ISODate));
-
-    if(!versionQuery.exec())
-    {
-        qCCritical(DB) << "Insert failed:" << versionQuery.lastError().text();
-        m_db.close();
-        return false;
-    }
-
-    m_db.close();
-    qCDebug(DB) << "Version inserted";
-    return true;
-}
-
 bool DatabaseManager::getVersionList(QList<VersionInfo> &arg_list, FlavorInfo::eFlavors arg_flavor)
 {
     if(!m_db.open())
@@ -243,15 +168,24 @@ bool DatabaseManager::getVersionList(QList<VersionInfo> &arg_list, FlavorInfo::e
         return false;
     }
 
-    arg_list.clear();
-    VersionInfo info;
+    QList<VersionInfo> versions;
     while(versionQuery.next())
     {
+        VersionInfo info;
         info.version = versionQuery.value("version").toString();
         info.releaseType = static_cast<VersionInfo::eReleaseTypes>(versionQuery.value("release_type").toInt());
         info.releaseTime = QDateTime::fromString(versionQuery.value("release_time").toString(), Qt::ISODate);
-        arg_list.append(info);
+        versions.append(info);
     }
+
+    //next() also stops on read errors, which would look like a short list
+    if(versionQuery.lastError().isValid())
+    {
+        qCCritical(DB) << "Version list fetch stopped early:" << versionQuery.lastError().text();
+        m_db.close();
+        return false;
+    }
+    arg_list = versions;
 
     m_db.close();
     qCDebug(DB) << "Version list fetched";
@@ -272,20 +206,7 @@ DatabaseManager::~DatabaseManager()
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-void DatabaseManager::mf_ensureDatabaseDir()
-{
-    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
-    QDir configDir(baseDir.filePath("database"));
-
-    if(!configDir.exists())
-    {
-        configDir.mkpath(".");
-        qCWarning(CORE) << "Database dir missing. Recreated";
-    }
-}
-
 QString DatabaseManager::databaseFilePath()
 {
-    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    return QDir::cleanPath(base + "/database/hopper.db");
+    return QDir::cleanPath(FileSystemStager::directoryPath(DATABASE_DIR) + "/hopper.db");
 }
