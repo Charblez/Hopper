@@ -22,4 +22,3 @@ public:
     static bool saveMetadata(const Server& arg_server);
     static Server* loadMetadata(const QString& arg_cleanedServerName);
 };
-

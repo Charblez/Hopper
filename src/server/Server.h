@@ -12,6 +12,7 @@
 #include <QString>
 #include <QStringList>
 #include <QDateTime>
+#include <QUrl>
 #include <QUuid>
 
 #include "../flavor/FlavorInfo.h"
@@ -112,6 +113,11 @@ public:
 
 private:
     //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_extractIconColors() const;
+
+    //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QUuid m_id;
@@ -119,8 +125,8 @@ private:
     QDateTime m_createdAt;
     VersionInfo m_versionInfo;
     FlavorInfo m_flavorInfo;
-    int m_javaXms;
-    int m_javaXmx;
+    int m_javaXms = 0;
+    int m_javaXmx = 0;
     QString m_javaBinary;
     QStringList m_javaArgs;
     QDir m_serverDir;
@@ -133,8 +139,6 @@ private:
     bool m_favorited = false;
     QString m_statusMessage;
     QStringList m_onlinePlayers;
-
-    void mf_extractIconColors() const;
 
 signals:
     //-----------------------------------------------------------------------

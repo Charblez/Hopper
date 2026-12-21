@@ -7,7 +7,6 @@
 
 #include <memory>
 
-
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
@@ -135,20 +134,15 @@ void ServerListModel::mf_connectSignals(Server *argp_server)
         m_serverNames.insert(*previousName);
         mf_serverDataChanged(argp_server);
     });
-    QObject::connect(argp_server, &Server::createdAtChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::versionInfoChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::flavorInfoChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::statusChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::favoritedChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::hasIconChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
-    QObject::connect(argp_server, &Server::iconChanged,
-                     this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+
+    for(const auto signal : {&Server::createdAtChanged, &Server::versionInfoChanged,
+                             &Server::flavorInfoChanged, &Server::statusChanged,
+                             &Server::favoritedChanged, &Server::hasIconChanged,
+                             &Server::iconChanged})
+    {
+        QObject::connect(argp_server, signal,
+                         this, [this, argp_server](){ mf_serverDataChanged(argp_server); });
+    }
 }
 
 void ServerListModel::mf_serverDataChanged(Server *argp_server)
@@ -161,4 +155,3 @@ void ServerListModel::mf_serverDataChanged(Server *argp_server)
 
     emit dataChanged(modelIndex, modelIndex, { MODEL_DATA_ROLE });
 }
-

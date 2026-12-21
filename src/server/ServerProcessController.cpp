@@ -1,0 +1,163 @@
+//---------------------------------------------------------------------------
+// Filename: ServerProcessController.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
+#include "ServerProcessController.h"
+//---------------------------------------------------------------------------
+
+#include "../core/SettingsManager.h"
+#include "../server/Server.h"
+#include "../server/ServerProcessHandler.h"
+
+//---------------------------------------------------------------------------
+// Public Constructors/Destructor
+//---------------------------------------------------------------------------
+ServerProcessController::ServerProcessController(QObject* argp_parent)
+    : QObject(argp_parent) {}
+
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+void ServerProcessController::start(Server& arg_server)
+{
+    const QString id = arg_server.id();
+    if(m_processHandlerLUT.contains(id)) return;
+
+    //The handler ignores other states, so it would never finish or leave the LUT
+    if(arg_server.status() != Server::STOPPED && arg_server.status() != Server::CRASHED) return;
+
+    //Create handler and put into LUT
+    ServerProcessHandler* p_sph = new ServerProcessHandler(arg_server);
+    m_processHandlerLUT.insert(id, p_sph);
+
+    //Connect signals
+    QObject::connect(p_sph, &ServerProcessHandler::stdOutReady,
+                     this, [this, id](const QByteArray& arg_data)
+    {
+        mf_appendConsole(id, arg_data, false);
+        emit stdOutReady(id, arg_data);
+    });
+
+    QObject::connect(p_sph, &ServerProcessHandler::stdErrReady,
+                     this, [this, id](const QByteArray& arg_data)
+    {
+        mf_appendConsole(id, arg_data, true);
+        emit stdErrReady(id, arg_data);
+    });
+
+    QObject::connect(p_sph, &ServerProcessHandler::serverCrashed,
+                     this, [this, id]() { mf_onProcessEnded(id); });
+    QObject::connect(p_sph, &ServerProcessHandler::serverStopped,
+                     this, [this, id]() { mf_onProcessEnded(id); });
+
+    //Count before starting, since a launch failure can arrive immediately
+    m_activeServers++;
+    emit activeServersChanged();
+    p_sph->start();
+}
+
+void ServerProcessController::stop(const QString& arg_id)
+{
+    //Cleanup happens in mf_onProcessEnded
+    if(ServerProcessHandler* p_sph = m_processHandlerLUT.value(arg_id)) p_sph->stop();
+}
+
+void ServerProcessController::stopAndWait(const QString& arg_id)
+{
+    if(ServerProcessHandler* p_sph = m_processHandlerLUT.value(arg_id)) p_sph->stopAndWait();
+}
+
+void ServerProcessController::writeLine(const QString& arg_id, const QString& arg_line)
+{
+    ServerProcessHandler* p_sph = m_processHandlerLUT.value(arg_id);
+    if(!p_sph) return;
+
+    const QString trimmed = arg_line.trimmed();
+    if(!trimmed.isEmpty() && p_sph->writeLine(trimmed))
+        mf_appendConsole(arg_id, (QStringLiteral("> ") + trimmed + '\n').toUtf8(), false);
+}
+
+void ServerProcessController::shutdown()
+{
+    const auto handlers = m_processHandlerLUT.values();
+    for(auto* handler : handlers)
+    {
+        if(SettingsManager::instance().appSettings()->detachServersOnClose()) handler->detachOnExit();
+        else handler->stopAndWait();
+    }
+}
+
+bool ServerProcessController::isRunning(const QString& arg_id) const
+{
+    return m_processHandlerLUT.contains(arg_id);
+}
+
+bool ServerProcessController::anyRunning() const
+{
+    return !m_processHandlerLUT.isEmpty();
+}
+
+QString ServerProcessController::consoleText(const QString& arg_id) const
+{
+    const auto buffer = m_consoleBuffers.value(arg_id);
+    return buffer ? buffer->text() : QString();
+}
+
+void ServerProcessController::clearConsole(const QString& arg_id)
+{
+    auto it = m_consoleBuffers.find(arg_id);
+    if(it != m_consoleBuffers.end() && it.value())
+    {
+        it.value()->clear();
+        emit consoleChanged(arg_id);
+    }
+}
+
+void ServerProcessController::removeConsole(const QString& arg_id)
+{
+    m_consoleBuffers.remove(arg_id);
+}
+
+void ServerProcessController::removeAllConsoles()
+{
+    m_consoleBuffers.clear();
+}
+
+void ServerProcessController::applyConsoleLimit()
+{
+    for(auto it = m_consoleBuffers.begin(); it != m_consoleBuffers.end(); ++it)
+    {
+        it.value()->setLimit(SettingsManager::instance().appSettings()->consoleLinesBufferLimit());
+        emit consoleChanged(it.key());
+    }
+}
+
+//---------------------------------------------------------------------------
+// Getters/Setters
+//---------------------------------------------------------------------------
+int ServerProcessController::activeServers() const { return m_activeServers; }
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void ServerProcessController::mf_onProcessEnded(const QString& arg_id)
+{
+    ServerProcessHandler* p_sph = m_processHandlerLUT.take(arg_id);
+    if(!p_sph) return;
+
+    p_sph->deleteLater();
+    if(m_activeServers > 0)
+    {
+        m_activeServers--;
+        emit activeServersChanged();
+    }
+}
+
+void ServerProcessController::mf_appendConsole(const QString& arg_id, const QByteArray& arg_data, bool arg_stderrStream)
+{
+    auto& buffer = m_consoleBuffers[arg_id];
+    if(!buffer) buffer = std::make_shared<ConsoleBufferHandler>();
+    buffer->setLimit(SettingsManager::instance().appSettings()->consoleLinesBufferLimit());
+    buffer->append(arg_data, arg_stderrStream);
+    emit consoleChanged(arg_id);
+}

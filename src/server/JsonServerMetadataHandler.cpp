@@ -5,13 +5,13 @@
 #include "JsonServerMetadataHandler.h"
 //---------------------------------------------------------------------------
 
-#include "src/core/Logging.h"
-
+#include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonArray>
-#include <QFile>
+#include <QSaveFile>
 
+#include "src/core/Logging.h"
 #include "../flavor/FlavorInfo.h"
 #include "../version/VersionInfo.h"
 #include "../core/SettingsManager.h"
@@ -42,22 +42,24 @@ bool JsonServerMetadataHandler::saveMetadata(const Server &arg_server)
     metadataObj.insert("favorited", arg_server.favorited());
     metadataDoc.setObject(metadataObj);
 
-    QFile metadataFile(arg_server.serverDir().filePath("metadata.json"));
+    //Written atomically: a server whose metadata can't be read is no longer listed
+    QSaveFile metadataFile(arg_server.serverDir().filePath("metadata.json"));
 
     if(!metadataFile.open(QIODevice::WriteOnly))
     {
-        qCDebug(SERVER) << "Couldn't open metadata file for writing:" << arg_server.name();
+        qCWarning(SERVER) << "Couldn't open metadata file for writing:" << arg_server.name()
+                          << metadataFile.errorString();
         return false;
     }
 
-    if(metadataFile.write(metadataDoc.toJson()) == -1)
+    metadataFile.write(metadataDoc.toJson());
+    if(!metadataFile.commit())
     {
-        qCDebug(SERVER) << "Couldn't write metadata to file:" << arg_server.name();
-        metadataFile.close();
+        qCWarning(SERVER) << "Couldn't write metadata to file:" << arg_server.name()
+                          << metadataFile.errorString();
         return false;
     }
 
-    metadataFile.close();
     return true;
 }
 
@@ -107,7 +109,7 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
     VersionInfo vInfo;
     vInfo.version = obj.value("version").toString();
     vInfo.releaseType = static_cast<VersionInfo::eReleaseTypes>(obj.value("release_type").toInt());
-    vInfo.releaseTime = QDateTime::fromString(obj.value("release_time").toString());
+    vInfo.releaseTime = QDateTime::fromString(obj.value("release_time").toString(), Qt::ISODate);
 
     FlavorInfo fInfo;
     fInfo.flavor = static_cast<FlavorInfo::eFlavors>(obj.value("flavor").toInt());
@@ -118,7 +120,7 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
     Server* p_server = new Server;
 
     p_server->setName(obj.value("server_name").toString());
-    p_server->setCreatedAt(QDateTime::fromString(obj.value("created_at").toString()));
+    p_server->setCreatedAt(QDateTime::fromString(obj.value("created_at").toString(), Qt::ISODate));
     p_server->setVersionInfo(vInfo);
     p_server->setFlavorInfo(fInfo);
     p_server->setJavaXms(obj.value("java_xms").toInt());
