@@ -5,7 +5,6 @@
 #include "VersionListModel.h"
 //---------------------------------------------------------------------------
 
-#include "../core/Logging.h"
 #include "../database/DatabaseManager.h"
 
 //---------------------------------------------------------------------------
@@ -39,4 +38,3 @@ void VersionListModel::selectVersionList(FlavorInfo::eFlavors arg_flavor)
     DatabaseManager::instance().getVersionList(m_versionList, arg_flavor);
     endResetModel();
 }
-

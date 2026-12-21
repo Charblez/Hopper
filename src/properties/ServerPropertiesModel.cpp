@@ -6,6 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include <QFileInfo>
+#include <algorithm>
 
 #include "src/core/Logging.h"
 #include "src/properties/ServerPropertiesFile.h"

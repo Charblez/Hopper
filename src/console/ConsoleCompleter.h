@@ -16,6 +16,11 @@
 #include "../server/Server.h"
 
 //---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class CommandTree;
+
+//---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
 class ConsoleCompleter : public QObject
@@ -65,6 +70,9 @@ private:
     // Private Functions
     //-----------------------------------------------------------------------
     QString mf_version() const;
+
+    //Generated tree for the server's version, or the built-in one until ready
+    const CommandTree& mf_tree() const;
     void mf_syncOnlinePlayers();
     void mf_reloadKnownPlayers();
 

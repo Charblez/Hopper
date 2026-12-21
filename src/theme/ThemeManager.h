@@ -8,7 +8,6 @@
 //---------------------------------------------------------------------------
 
 #include <QObject>
-#include <QtQml/qqmlregistration.h>
 
 #include "src/theme/Theme.h"
 

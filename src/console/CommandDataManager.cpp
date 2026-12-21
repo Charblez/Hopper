@@ -134,8 +134,9 @@ void CommandDataManager::mf_generate(const QString& arg_version, const QString& 
         const QDir dir(cacheDir(arg_version));
         QFile::remove(dir.filePath("commands.json"));
         QFile::remove(dir.filePath("registries.json"));
-        QFile::copy(arg_commands, dir.filePath("commands.json"));
-        if(!arg_registries.isEmpty()) QFile::copy(arg_registries, dir.filePath("registries.json"));
+        if(!QFile::copy(arg_commands, dir.filePath("commands.json"))
+           || (!arg_registries.isEmpty() && !QFile::copy(arg_registries, dir.filePath("registries.json"))))
+            qCWarning(SERVER) << "Couldn't store command data in" << dir.absolutePath();
         QDir(workDir).removeRecursively();
         QDir(dir.filePath("jar")).removeRecursively();
         p_generator->deleteLater();
@@ -160,6 +161,7 @@ void CommandDataManager::mf_downloadVanillaThenGenerate(const QString& arg_versi
     const QDir jarDir(QDir(cacheDir(arg_version)).filePath("jar"));
     if(!jarDir.mkpath("."))
     {
+        qCWarning(SERVER) << "Couldn't create a folder for command data:" << jarDir.absolutePath();
         mf_setState(arg_version, eState::FAILED);
         return;
     }

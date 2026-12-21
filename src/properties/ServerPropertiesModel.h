@@ -110,7 +110,6 @@ private:
     QFileSystemWatcher m_watcher;
     bool m_exists = false;
     bool m_changedOnDisk = false;
-    bool m_saving = false;
     QString m_errorText;
 
 signals:

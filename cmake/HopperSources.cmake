@@ -7,6 +7,7 @@ set(sources
         src/core/_Formatting_cpp.txt
         src/core/_Formatting_qml.txt
         src/core/AppSettings.h
+        src/core/AppSettings.cpp
         src/core/SettingsManager.h
         src/core/SettingsManager.cpp
         src/core/DesktopSettingsHandler.h
@@ -22,9 +23,13 @@ set(sources
         src/core/Bootstrapper.h
         src/core/Bootstrapper.cpp
         src/core/DefaultsSettings.h
+        src/core/DefaultsSettings.cpp
         src/core/HomePageSettings.h
+        src/core/HomePageSettings.cpp
         src/core/NetworkSettings.h
+        src/core/NetworkSettings.cpp
         src/core/JsonUtils.h
+        src/core/JsonUtils.cpp
         src/core/NotificationManager.h
         src/core/NotificationManager.cpp
     #theme
@@ -60,6 +65,7 @@ set(sources
     #version
         src/version/VersionInfo.h
         src/version/VersionUtils.h
+        src/version/VersionUtils.cpp
         src/version/VersionManifestManager.h
         src/version/VersionManifestManager.cpp
         src/version/VersionListModel.h
@@ -73,13 +79,18 @@ set(sources
         src/network/UpnpHandler.cpp
         src/network/UpnpPortMapper.h
         src/network/UpnpPortMapper.cpp
+        src/network/UpnpDiscovery.h
+        src/network/UpnpDiscovery.cpp
+        src/network/UpnpSoap.h
+        src/network/UpnpSoap.cpp
+        src/network/UpnpHttp.h
+        src/network/UpnpHttp.cpp
         src/network/NetworkAccessManager.h
         src/network/NetworkAccessManager.cpp
         src/network/NetworkTicket.h
         src/network/NetworkTicket.cpp
-        src/network/NetworkBatch.h
-        src/network/NetworkBatch.cpp
         src/network/HashingFile.h
+        src/network/HashingFile.cpp
     #database
         src/database/DatabaseManager.h
         src/database/DatabaseManager.cpp
@@ -166,6 +177,8 @@ set(sources
     #logs
         src/logs/LogFileReader.h
         src/logs/LogFileReader.cpp
+        src/logs/LogLines.h
+        src/logs/LogLines.cpp
         src/logs/ServerLogFilesModel.h
         src/logs/ServerLogFilesModel.cpp
         src/logs/ServerLogDocument.h
@@ -173,6 +186,14 @@ set(sources
     #console
         src/console/CommandTree.h
         src/console/CommandTree.cpp
+        src/console/CommandArguments.h
+        src/console/CommandArguments.cpp
+        src/console/CommandMetadata.h
+        src/console/CommandMetadata.cpp
+        src/console/FallbackCommands.h
+        src/console/FallbackCommands.cpp
+        src/console/SuggestionRanking.h
+        src/console/SuggestionRanking.cpp
         src/console/CommandDataGenerator.h
         src/console/CommandDataGenerator.cpp
         src/console/CommandDataManager.h

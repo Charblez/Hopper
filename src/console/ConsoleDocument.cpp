@@ -8,6 +8,7 @@
 #include <QClipboard>
 #include <QGuiApplication>
 
+#include "src/logs/LogLines.h"
 #include "src/logs/ServerLogDocument.h"
 #include "src/server/ServerManager.h"
 #include "src/server/ServerPlayerTracker.h"
@@ -58,15 +59,11 @@ void ConsoleDocument::setSourceText(const QString& arg_rawText)
 
     if(!arg_rawText.isEmpty())
     {
-        const QString clean = ServerPlayerTracker::stripFormatting(arg_rawText);
-        m_lines = clean.split('\n');
-        if(!m_lines.isEmpty() && m_lines.last().isEmpty()) m_lines.removeLast();
+        m_lines = LogLines::split(ServerPlayerTracker::stripFormatting(arg_rawText));
 
         int activeLevel = LEVEL_INFO;
-        for(QString& line : m_lines)
+        for(const QString& line : std::as_const(m_lines))
         {
-            if(line.endsWith('\r')) line.chop(1);
-
             if(line.startsWith(QStringLiteral("> ")))
             {
                 activeLevel = LEVEL_INFO;
@@ -130,22 +127,9 @@ void ConsoleDocument::setSearchText(const QString& arg_text)
 //---------------------------------------------------------------------------
 void ConsoleDocument::mf_applyFilter()
 {
-    QStringList shown;
-    shown.reserve(m_lines.size());
-    m_matchCount = 0;
-
-    for(qsizetype i = 0; i < m_lines.size(); ++i)
-    {
-        if(!(m_lineLevels[i] & m_levels)) continue;
-        if(!m_searchText.isEmpty())
-        {
-            if(!m_lines[i].contains(m_searchText, Qt::CaseInsensitive)) continue;
-            ++m_matchCount;
-        }
-        shown.append(m_lines[i]);
-    }
-
+    const QStringList shown = LogLines::filter(m_lines, m_lineLevels, m_levels, m_searchText);
     m_shownLines = shown.size();
+    m_matchCount = m_searchText.isEmpty() ? 0 : m_shownLines;
     m_text = shown.join('\n');
     emit textChanged();
 }
