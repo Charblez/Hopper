@@ -13,6 +13,7 @@ set(sources
         src/core/DesktopSettingsHandler.h
         src/core/DesktopSettingsHandler.cpp
         src/server/ConsoleBufferHandler.h
+        src/server/ConsoleBufferHandler.cpp
         src/core/FileSystemStager.h
         src/core/FileSystemStager.cpp
         src/core/JsonSettingsHandler.h
@@ -42,6 +43,10 @@ set(sources
         src/server/Server.h
         src/server/ServerCreationHandler.h
         src/server/ServerCreationHandler.cpp
+        src/server/ServerFilesGenerator.h
+        src/server/ServerFilesGenerator.cpp
+        src/server/ServerFileActions.h
+        src/server/ServerFileActions.cpp
         src/server/ServerValidator.h
         src/server/ServerValidator.cpp
         src/server/ServerValidationReport.h
@@ -52,14 +57,20 @@ set(sources
         src/server/JsonServerMetadataHandler.cpp
         src/server/ServerProcessHandler.h
         src/server/ServerProcessHandler.cpp
+        src/server/ServerProcessController.h
+        src/server/ServerProcessController.cpp
         src/server/ServerPlayerTracker.h
         src/server/ServerPlayerTracker.cpp
         src/server/ServerManager.h
         src/server/ServerManager.cpp
+        src/server/ServerNetworkHandler.h
+        src/server/ServerNetworkHandler.cpp
         src/server/ServerListModel.h
         src/server/ServerListModel.cpp
         src/server/ServerListProxyModel.h
         src/server/ServerListProxyModel.cpp
+        src/server/ServerListCriteria.h
+        src/server/ServerListCriteria.cpp
         src/server/ServerLaunchResolver.h
         src/server/ServerLaunchResolver.cpp
     #version
@@ -96,6 +107,7 @@ set(sources
         src/database/DatabaseManager.cpp
     #flavor
         src/flavor/FlavorInfo.h
+        src/flavor/FlavorInfo.cpp
         src/flavor/FlavorRegistry.h
         src/flavor/FlavorRegistry.cpp
         src/flavor/FlavorManifestHandler_Base.h
@@ -105,6 +117,7 @@ set(sources
         src/flavor/MavenInstallerJarDownloader_Base.h
         src/flavor/MavenInstallerJarDownloader_Base.cpp
         src/flavor/MavenMetadata.h
+        src/flavor/MavenMetadata.cpp
     #vanilla
         src/vanilla/VanillaJarDownloader.h
         src/vanilla/VanillaJarDownloader.cpp

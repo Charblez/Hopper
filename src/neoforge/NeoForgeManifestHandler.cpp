@@ -5,8 +5,6 @@
 #include "NeoForgeManifestHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QSet>
-
 #include "src/flavor/MavenMetadata.h"
 #include "src/version/VersionUtils.h"
 
@@ -23,20 +21,7 @@ bool NeoForgeManifestHandler::parseManifest(const QByteArray& arg_data,
                                             QList<VersionInfo>& arg_versions,
                                             QString& arg_error) const
 {
-    QStringList loaders;
-    if(!MavenMetadata::versions(arg_data, loaders, arg_error)) return false;
-
-    QSet<QString> seen;
-    arg_versions.clear();
-    for(const QString& loader : loaders)
-    {
-        const QString version = minecraftVersionFor(loader);
-        if(version.isEmpty() || seen.contains(version)) continue;
-        seen.insert(version);
-        arg_versions.append({version, VersionUtils::guessReleaseType(version), {}});
-    }
-
-    return true;
+    return MavenMetadata::minecraftVersions(arg_data, &minecraftVersionFor, arg_versions, arg_error);
 }
 
 bool NeoForgeManifestHandler::parseSecondaries(const QByteArray& arg_data,
@@ -79,11 +64,8 @@ QString NeoForgeManifestHandler::minecraftVersionFor(const QString& arg_loader)
 QStringList NeoForgeManifestHandler::loadersFor(const QStringList& arg_loaders,
                                                 const QString& arg_minecraftVersion)
 {
-    QStringList matches;
-    for(const QString& loader : arg_loaders)
-    {
-        if(minecraftVersionFor(loader) == arg_minecraftVersion) matches.append(loader);
-    }
+    QStringList matches = MavenMetadata::artifactsTargeting(arg_loaders, arg_minecraftVersion,
+                                                            &minecraftVersionFor);
     VersionUtils::sortNewestFirst(matches);
     return matches;
 }

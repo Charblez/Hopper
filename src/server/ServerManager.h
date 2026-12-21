@@ -6,17 +6,20 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QObject>
 #include <QHash>
-#include <QSet>
-#include "ConsoleBufferHandler.h"
-#include <memory>
+#include <QObject>
+#include <QUrl>
 
 #include "../server/Server.h"
 #include "../server/ServerListModel.h"
-#include "../server/ServerCreationHandler.h"
+#include "../server/ServerNetworkHandler.h"
+#include "../server/ServerProcessController.h"
 #include "../server/ServerProcessHandler.h"
-#include "../network/UpnpHandler.h"
+
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class ServerCreationHandler;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -74,7 +77,7 @@ public:
     Q_INVOKABLE void startServer(const QString& arg_id);
     Q_INVOKABLE void stopServer(const QString& arg_id);
     Q_INVOKABLE void writeToProcess(const QString& arg_id, const QString& arg_line);
-    Q_INVOKABLE QString consoleText(const QString& id) const;
+    Q_INVOKABLE QString consoleText(const QString& arg_id) const;
     Q_INVOKABLE void clearConsole(const QString& arg_id);
     Q_INVOKABLE bool canChangeServersDirectory() const;
     Q_INVOKABLE int serverPort(const QString& arg_id) const;
@@ -107,26 +110,24 @@ private:
     explicit ServerManager(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_removeServer(const QString& arg_id);
+    void mf_updateTotalServers();
+    bool mf_actionFailed(const QString& arg_id, const QString& arg_action,
+                         const QString& arg_reason);
+
+    //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     ServerListModel m_serverListModel;
     QHash<QString, Server*> m_serverLUT;
     QHash<QString, ServerCreationHandler*> m_creationHandlerLUT;
-    QHash<QString, ServerProcessHandler*> m_processHandlerLUT;
-    UpnpHandler m_upnpHandler;
-    QHash<QString, QString> m_externalAddresses;
-    QHash<QString, quint16> m_upnpPorts;
-    QSet<QString> m_upnpBusyServers;
+    ServerProcessController m_processController;
+    ServerNetworkHandler m_networkHandler;
 
     int m_totalServers = 0;
-    int m_activeServers = 0;
     QString m_loadedServersDir;
-    QHash<QString, std::shared_ptr<ConsoleBufferHandler>> m_consoleBuffers;
-    void appendConsole(const QString& id, const QByteArray& data, bool stderrStream);
-    QString mf_levelName(const Server& arg_server) const;
-    QString mf_lanAddress() const;
-    bool mf_actionFailed(const QString& arg_id, const QString& arg_action,
-                         const QString& arg_reason);
 
 signals:
     //-----------------------------------------------------------------------

@@ -42,6 +42,11 @@ public:
 
 private:
     //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_processStdoutLine(const QString& arg_line);
+
+    //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     std::unique_ptr<QProcess> m_process = std::make_unique<QProcess>();
@@ -50,8 +55,6 @@ private:
     QStringDecoder m_stdoutDecoder{QStringDecoder::Utf8};
     QString m_stdoutLineBuffer;
     ServerPlayerTracker m_playerTracker;
-
-    void mf_processStdoutLine(const QString& arg_line);
 
 private slots:
     //-----------------------------------------------------------------------

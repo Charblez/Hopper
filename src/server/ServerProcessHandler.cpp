@@ -5,15 +5,16 @@
 #include "ServerProcessHandler.h"
 //---------------------------------------------------------------------------
 
+#include <QTimer>
+
 #include "src/core/Logging.h"
 #include "src/server/ServerLaunchResolver.h"
-#include <QTimer>
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
 ServerProcessHandler::ServerProcessHandler(Server &arg_server)
-    : m_server(arg_server), QObject(&arg_server)
+    : QObject(&arg_server), m_server(arg_server)
 {
     // QObject parent ownership handles destruction.
 }
@@ -32,17 +33,6 @@ ServerProcessHandler::~ServerProcessHandler()
             m_process->waitForFinished(1000);
         }
     }
-}
-
-void ServerProcessHandler::detachOnExit()
-{
-    if(!m_process || m_process->state() == QProcess::NotRunning) return;
-    // Only called during application exit. QProcess has no detach-running API:
-    // relinquish its wrapper so its destructor cannot kill the child. The OS
-    // reclaims the wrapper's handles/pipes when Hopper exits. Java survives EOF
-    // on stdin and continues writing its own logs/latest.log.
-    m_process->disconnect();
-    (void)m_process.release();
 }
 
 //---------------------------------------------------------------------------
@@ -143,6 +133,36 @@ void ServerProcessHandler::stopAndWait()
     }
 }
 
+void ServerProcessHandler::detachOnExit()
+{
+    if(!m_process || m_process->state() == QProcess::NotRunning) return;
+    // Only called during application exit. QProcess has no detach-running API:
+    // relinquish its wrapper so its destructor cannot kill the child. The OS
+    // reclaims the wrapper's handles/pipes when Hopper exits. Java survives EOF
+    // on stdin and continues writing its own logs/latest.log.
+    m_process->disconnect();
+    (void)m_process.release();
+}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void ServerProcessHandler::mf_processStdoutLine(const QString& arg_line)
+{
+    const QString trimmed = arg_line.trimmed();
+    if(m_server.status() == Server::STARTING
+       && trimmed.contains("Done (") && trimmed.contains(")! For help, type"))
+    {
+        //Announcement + handling
+        qCDebug(SERVER) << "Server started:" << m_server.name();
+        m_server.setStatus(Server::RUNNING);
+        emit serverStarted();
+    }
+
+    if(m_playerTracker.processLine(trimmed))
+        m_server.setOnlinePlayers(m_playerTracker.onlinePlayers());
+}
+
 //---------------------------------------------------------------------------
 // Private Slots
 //---------------------------------------------------------------------------
@@ -200,22 +220,6 @@ void ServerProcessHandler::ms_onProcessReadyReadStandardOutput()
     }
 
     emit stdOutReady(data);
-}
-
-void ServerProcessHandler::mf_processStdoutLine(const QString& arg_line)
-{
-    const QString trimmed = arg_line.trimmed();
-    if(m_server.status() == Server::STARTING
-       && trimmed.contains("Done (") && trimmed.contains(")! For help, type"))
-    {
-        //Announcement + handling
-        qCDebug(SERVER) << "Server started:" << m_server.name();
-        m_server.setStatus(Server::RUNNING);
-        emit serverStarted();
-    }
-
-    if(m_playerTracker.processLine(trimmed))
-        m_server.setOnlinePlayers(m_playerTracker.onlinePlayers());
 }
 
 void ServerProcessHandler::ms_onProcessReadyReadStandardError()

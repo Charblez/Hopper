@@ -11,6 +11,7 @@
 #include "src/core/Logging.h"
 #include "src/network/HashingFile.h"
 #include "src/network/NetworkAccessManager.h"
+#include "src/network/NetworkTicket.h"
 
 //---------------------------------------------------------------------------
 // Macros
@@ -64,11 +65,6 @@ void FlavorJarDownloader_Base::cancel()
     if(wasDownloading) emit jarDownloadCancelled();
 }
 
-bool FlavorJarDownloader_Base::isDownloading() const
-{
-    return m_downloading;
-}
-
 FlavorInfo FlavorJarDownloader_Base::resolvedFlavorInfo() const
 {
     return m_resolvedFlavorInfo;
@@ -119,7 +115,7 @@ void FlavorJarDownloader_Base::mf_downloadFile(const QString& arg_url,
 
         //Hashes are compared case-insensitively since APIs differ
         if(!arg_expectedHex.isEmpty()
-           && p_file->hexDigest().compare(arg_expectedHex.toLower(), Qt::CaseInsensitive) != 0)
+           && p_file->hexDigest().compare(arg_expectedHex, Qt::CaseInsensitive) != 0)
         {
             QFile::remove(partialPath);
             mf_fail("Downloaded file failed its integrity check: " + QFileInfo(arg_destination).fileName());
@@ -143,6 +139,13 @@ void FlavorJarDownloader_Base::mf_downloadFile(const QString& arg_url,
         QFile::remove(partialPath);
         if(mf_isCurrent(generation)) mf_fail(arg_reason);
     });
+}
+
+void FlavorJarDownloader_Base::mf_downloadServerJar(const QString& arg_url,
+                                                    const QByteArray& arg_expectedHex,
+                                                    QCryptographicHash::Algorithm arg_algorithm)
+{
+    mf_downloadFile(arg_url, mf_jarPath(), [this]() { mf_finish(); }, arg_expectedHex, arg_algorithm);
 }
 
 void FlavorJarDownloader_Base::mf_runJava(const QStringList& arg_arguments,

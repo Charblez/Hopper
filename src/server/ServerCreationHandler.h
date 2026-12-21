@@ -6,14 +6,20 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QObject>
-#include <QProcess>
 #include <QDir>
+#include <QObject>
+#include <QStringList>
+#include <QUrl>
 
 #include "../flavor/FlavorInfo.h"
-#include "../flavor/FlavorJarDownloader_Base.h"
 #include "../version/VersionInfo.h"
-#include "../server/Server.h"
+
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class FlavorJarDownloader_Base;
+class Server;
+class ServerFilesGenerator;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -45,15 +51,14 @@ public:
     void signEULA();
     bool pendingEULA();
     void cancel();
-    bool isCreating();
 
 private:
-    //---------------------------------------------------------------------------
+    //-----------------------------------------------------------------------
     // Private Functions
-    //---------------------------------------------------------------------------
-    void mf_ensureServersDir();
+    //-----------------------------------------------------------------------
     void mf_createServerFolder();
-    void mf_copyAndStructureServerIcon();
+    void mf_releaseServerDir();
+    void mf_generateServerIcon();
     void mf_downloadJar();
     void mf_generateFiles();
     void mf_generateMetaDataJson();
@@ -73,18 +78,18 @@ private:
     VersionInfo m_versionInfo;
     FlavorInfo m_flavorInfo;
     QUrl m_iconPath;
-    int m_javaXms;
-    int m_javaXmx;
+    int m_javaXms = 0;
+    int m_javaXmx = 0;
     QStringList m_javaArgs;
     QString m_javaBinary;
 
     Server* mp_server = nullptr;
     FlavorJarDownloader_Base* mp_downloader = nullptr;
-    QProcess* mp_process = nullptr;
+    ServerFilesGenerator* mp_filesGenerator = nullptr;
     bool m_creating = false;
     bool m_pendingEULA = false;
     bool m_cancelled = false;
-    bool m_goodExit = false;
+    bool m_ownsServerDir = false;
     int m_step = 0;
 
 private slots:
@@ -94,9 +99,7 @@ private slots:
     void ms_onJarDownloaded();
     void ms_onJarDownloadFailed(const QString& arg_reason);
     void ms_onJarDownloadProgress(qint64 arg_received, qint64 arg_total);
-    void ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error);
-    void ms_onProcessError();
-    void ms_onProcessReadyReadStandardOutput();
+    void ms_onFilesGenerated();
 
 signals:
     //-----------------------------------------------------------------------
