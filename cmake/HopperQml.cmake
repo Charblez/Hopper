@@ -171,3 +171,9 @@ set(resources
         rsc/icons/hopper.png
         rsc/icons/hopper.svg
 )
+
+# Scripts are imported by path. Listing them in the module's qmldir as well makes
+# "import Hopper" ambiguous, and the app then fails to start.
+set(qml_scripts ${qml_sources})
+list(FILTER qml_scripts INCLUDE REGEX "\\.js$")
+set_source_files_properties(${qml_scripts} PROPERTIES QT_QML_SKIP_QMLDIR_ENTRY TRUE)

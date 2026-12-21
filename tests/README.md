@@ -116,3 +116,7 @@ temporary folder because Windows can virtualize test-mode app data for packaged
 parent processes, which makes atomic saves there fail. Set
 `HOPPER_TEST_SCREENSHOT_DIR` (and `QT_QPA_FONTDIR`, for readable text on the
 offscreen platform) to capture each tab.
+
+The `app_startup` test runs the real `appHopper --check-startup`, which loads the
+main window and exits before reading settings or servers. The other tests bundle
+the QML into their own executables, so they can't catch a broken app module.

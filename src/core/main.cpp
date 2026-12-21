@@ -33,6 +33,12 @@ int main(int argc, char *argv[])
                      &app, []() { QCoreApplication::exit(-1); },
                      Qt::QueuedConnection);
     engine.loadFromModule("Hopper", "Main");
+
+    // Lets ctest start the real executable. Settings and servers load only once
+    // the event loop runs, so this never touches user data.
+    if(app.arguments().contains(QStringLiteral("--check-startup")))
+        return engine.rootObjects().isEmpty() ? 1 : 0;
+
     if(!engine.rootObjects().isEmpty())
     {
         if(auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first()))

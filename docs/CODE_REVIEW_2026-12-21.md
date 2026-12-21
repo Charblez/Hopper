@@ -69,7 +69,8 @@ Security:
 
 Linux container, GCC 13, Qt 6.9.3, `-DHOPPER_BUILD_TESTS=ON -DHOPPER_WARNINGS_AS_ERRORS=ON`:
 - `cmake --build`: PASS, no warnings (the baseline had 14)
-- `ctest`: PASS, 10 of 10. New tests cover server creation and deletion safety, zip archives and command suggestions
+- `ctest`: PASS, 11 of 11. New tests cover server creation and deletion safety, zip archives and command suggestions
+- The real app was started, and Home, Settings, New Server, every dashboard tab, the mod browser and a mod page were opened. This was added after the first version of the branch failed to start: the new `.js` files were listed in the QML module, which the tests at the time couldn't see. `app_startup` now covers it
 - Screenshot comparison: the 7 dashboard and console images, 2 new-server images and 3 sidebar images match the baseline exactly. The 2 settings images differ, as they also do between two runs of the old build
 - MinGW 13 syntax check against Linux Qt headers: no errors found in Hopper's code. `src/core/main.cpp`, `src/core/Bootstrapper.cpp`, `src/console/ConsoleSyntaxHighlighter.cpp` and the UI tests could not be fully checked this way
 

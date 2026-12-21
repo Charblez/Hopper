@@ -58,6 +58,13 @@ foreach(test_target bootstrapTests sideBarTests settingsTests featureTests dashb
     target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} Qt6::Test)
     hopper_enable_warnings(${test_target})
 endforeach()
+# The test executables bundle the QML themselves, so only the app can show that
+# its own module loads.
+add_test(NAME app_startup COMMAND appHopper --check-startup)
+set_tests_properties(app_startup PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+    TIMEOUT 30
+)
 add_test(NAME sidebar COMMAND sideBarTests)
 add_test(NAME settings COMMAND settingsTests)
 add_test(NAME features COMMAND featureTests)
