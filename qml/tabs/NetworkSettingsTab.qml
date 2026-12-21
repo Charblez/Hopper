@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: NetworkSettingsTab.qml
+// Author: Charles Bassani
+// Description: Stages and saves the network settings
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Layouts

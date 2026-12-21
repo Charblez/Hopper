@@ -8,8 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -43,7 +41,6 @@ RadioButton
     property alias radius: buttonBackground.radius
     property alias iconSize: icon.size
     property alias iconSource: icon.source
-    property alias iconRotation: icon.rotation
 
     //-----------------------------------------------------------------------
     // Property Setup

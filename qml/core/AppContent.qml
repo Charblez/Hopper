@@ -1,5 +1,6 @@
 //---------------------------------------------------------------------------
 // Filename: AppContent.qml
+// Author: Charles Bassani
 // Description: Created only after the startup worker has returned the managers
 //              and their models to the UI thread.
 //---------------------------------------------------------------------------

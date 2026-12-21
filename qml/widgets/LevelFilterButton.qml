@@ -30,7 +30,6 @@ StyledButton
     property string namePrefix: ""
 
     readonly property bool filtering: !showInfo || !showWarn || !showError
-    readonly property bool popupOpen: filterPopup.opened
 
     //-----------------------------------------------------------------------
     // Signals

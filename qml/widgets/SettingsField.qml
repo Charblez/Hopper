@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: SettingsField.qml
+// Author: Charles Bassani
+// Description: Labelled row holding the controls of one setting
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Layouts

@@ -8,8 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -19,7 +17,6 @@ ComboBox
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property int transitionTime: ThemeManager.transitionTime
     property int radius: ThemeManager.innerRadiusPx
     property int borderWidth: ThemeManager.borderWidthPx
     property int scrollBarWidth: 8
@@ -56,8 +53,6 @@ ComboBox
     // Aliases
     //-----------------------------------------------------------------------
     property alias iconSize: icon.size
-    property alias iconSource: icon.source
-    property alias iconRotation: icon.rotation
 
     //-----------------------------------------------------------------------
     // Functions
@@ -153,7 +148,7 @@ ComboBox
     {
         id: popup
         y: root.height + ThemeManager.contentSpacingPx
-        padding: Math.max(root.borderWidth, radius / 2)
+        padding: Math.max(root.borderWidth, root.radius / 2)
         implicitHeight: comboList.contentHeight + topPadding + bottomPadding
         height: Math.min(implicitHeight, 200)
         width: parent.width

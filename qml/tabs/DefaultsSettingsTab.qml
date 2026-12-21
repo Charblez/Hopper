@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: DefaultsSettingsTab.qml
+// Author: Charles Bassani
+// Description: Stages and saves the defaults for new servers
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Layouts

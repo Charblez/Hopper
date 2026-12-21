@@ -267,6 +267,8 @@ set(qml_sources
     #primitives
         qml/primitives/StyledButton.qml
         qml/primitives/StyledCheckBox.qml
+        qml/primitives/StyledMenu.qml
+        qml/primitives/StyledRangeSlider.qml
         qml/primitives/HorizontalSpacer.qml
         qml/primitives/StyledRadioButton.qml
         qml/primitives/SectionHeader.qml
@@ -288,6 +290,7 @@ set(qml_sources
         qml/primitives/Separator.qml
     #popups
         qml/popups/NewServerPopup.qml
+        qml/popups/ServerConfirmationPopup.qml
         qml/popups/SignEulaPopup.qml
         qml/popups/HomePageSortPopup.qml
         qml/popups/ModConflictPopup.qml
@@ -295,9 +298,21 @@ set(qml_sources
     #widgets
         qml/widgets/FlavorRadioButton.qml
         qml/widgets/VersionComboItem.qml
+        qml/widgets/VersionPicker.qml
+        qml/widgets/FlavorBuildSection.qml
+        qml/widgets/NewServerIdentityForm.qml
+        qml/widgets/NewServerJavaSection.qml
         qml/widgets/ServerCard.qml
         qml/widgets/ServerIcon.qml
         qml/widgets/ServerStatusPill.qml
+        qml/widgets/ServerShareAddress.qml
+        qml/widgets/ServerIconGradient.qml
+        qml/widgets/ServerDashboardHeader.qml
+        qml/widgets/ServerIdentityCard.qml
+        qml/widgets/ServerOverviewCard.qml
+        qml/widgets/ServerJavaCard.qml
+        qml/widgets/ServerNetworkCard.qml
+        qml/widgets/ServerDangerZone.qml
         qml/widgets/SortOptionsRadioButton.qml
         qml/widgets/SideBar.qml
         qml/widgets/PageSelectorRadioButton.qml
@@ -305,18 +320,26 @@ set(qml_sources
         qml/widgets/TabSelectorRadioButton.qml
         qml/widgets/SettingsTabFrame.qml
         qml/widgets/SettingsField.qml
-        qml/widgets/PageSelectorButton.qml
         qml/widgets/StartStopButton.qml
         qml/widgets/JavaRuntimePicker.qml
+        qml/widgets/MemoryRangeEditor.qml
         qml/widgets/TabHeader.qml
         qml/widgets/FeedbackBanner.qml
         qml/widgets/NotificationOverlay.qml
         qml/widgets/DashboardCard.qml
+        qml/widgets/StatItem.qml
+        qml/widgets/SaveBar.qml
+        qml/widgets/PropertyCategoryCard.qml
         qml/widgets/PropertyEditorRow.qml
         qml/widgets/MotdPreview.qml
         qml/widgets/MotdEditor.qml
         qml/widgets/LogTextView.qml
         qml/widgets/ConsoleSuggestionPopup.qml
+        qml/widgets/ConsoleOutputView.qml
+        qml/widgets/ConsoleCommandBar.qml
+        qml/widgets/CommandAutofill.qml
+        qml/widgets/CommandHistory.qml
+        qml/widgets/CommandIndexingSpinner.qml
         qml/widgets/LevelFilterButton.qml
         qml/widgets/ModBrowserCard.qml
         qml/widgets/InstalledModRow.qml

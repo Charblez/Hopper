@@ -1,15 +1,13 @@
 //---------------------------------------------------------------------------
-// Filename: .qml
+// Filename: ServerIcon.qml
 // Author: Charles Bassani
-// Description:
+// Description: Server icon with rounded corners, or initials without one
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -162,7 +160,6 @@ Item
     property real zoomAmount: 1.2
     property bool blur: false
     property real blurAmount: 0.5
-    property bool dim: false
 
     property string source: ""
     property string serverName: ""
