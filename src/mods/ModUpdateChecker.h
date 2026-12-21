@@ -1,0 +1,84 @@
+//---------------------------------------------------------------------------
+// Filename: ModUpdateChecker.h
+// Author: Charles Bassani
+// Description: Looks up the newest compatible version of every installed jar that
+//              is matched to a project
+//---------------------------------------------------------------------------
+#pragma once
+//---------------------------------------------------------------------------
+
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+
+#include "../network/NetworkTicket.h"
+
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class InstalledModsModel;
+
+//---------------------------------------------------------------------------
+// Class Definition
+//---------------------------------------------------------------------------
+class ModUpdateChecker : public QObject
+{
+    //-----------------------------------------------------------------------
+    // Qt Macros
+    //-----------------------------------------------------------------------
+    Q_OBJECT
+
+public:
+    //-----------------------------------------------------------------------
+    // Constructors/Destructor
+    //-----------------------------------------------------------------------
+    explicit ModUpdateChecker(InstalledModsModel* argp_installedModel, QObject* argp_parent = nullptr);
+    ~ModUpdateChecker() override;
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    //Results land in the installed model, one file at a time
+    void start();
+    void cancel();
+
+    //-----------------------------------------------------------------------
+    // Getters/Setters
+    //-----------------------------------------------------------------------
+    bool checking() const;
+
+private:
+    //-----------------------------------------------------------------------
+    // Private Types
+    //-----------------------------------------------------------------------
+    struct Task
+    {
+        QString fileName;
+        QString projectId;
+        QString source;
+    };
+
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    void mf_pump();
+    void mf_onReply(const QByteArray& arg_data);
+    void mf_finish();
+    void mf_warnMalformed() const;
+
+    //-----------------------------------------------------------------------
+    // Private Variables
+    //-----------------------------------------------------------------------
+    InstalledModsModel* mp_installedModel = nullptr;
+    QPointer<NetworkTicket> mp_ticket;
+    QList<Task> m_queue;
+    Task m_current;
+    bool m_checking = false;
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void checkingChanged();
+};
