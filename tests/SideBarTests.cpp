@@ -17,7 +17,9 @@
 #include <algorithm>
 
 #include "src/core/Bootstrapper.h"
+#include "src/core/SettingsManager.h"
 #include "src/server/ServerManager.h"
+#include "tests/support/QmlTestUtils.h"
 
 class SideBarTests : public QObject
 {
@@ -144,6 +146,54 @@ private slots:
         click("settingsButton");
         QTRY_VERIFY(evaluate("settingsButton.checked").toBool());
         QVERIFY(!evaluate("homeButton.checked").toBool());
+
+        // Leaving with unsaved edits asks first, and Cancel stays put.
+        const auto dirty = [&evaluate]() { return evaluate("stackView.currentItem.edits.dirty").toBool(); };
+        const auto answer = [window](const char* name) {
+            auto button = findObject(window, name);
+            QVERIFY(button);
+            QMetaObject::invokeMethod(button, "click");
+        };
+        const auto edit = [window, &evaluate](const char* value) {
+            auto field = evaluate("stackView.currentItem").value<QObject*>()->findChild<QObject*>("settingsConcurrency");
+            QVERIFY(field);
+            field->setProperty("text", value);
+        };
+        const auto asking = [&evaluate]() { return evaluate("unsavedChanges.opened").toBool(); };
+        edit("9");
+        QVERIFY(dirty());
+        click("homeButton");
+        QTRY_VERIFY(asking());
+        if(!qEnvironmentVariable("HOPPER_TEST_SCREENSHOT_DIR").isEmpty())
+            QVERIFY(window->grabWindow().save(qEnvironmentVariable("HOPPER_TEST_SCREENSHOT_DIR") + "/unsaved-changes.png"));
+        answer("unsavedCancelButton");
+        QTRY_VERIFY(!evaluate("unsavedChanges.visible").toBool());
+        QVERIFY(evaluate("settingsButton.checked && !homeButton.checked").toBool());
+        QVERIFY(dirty());
+
+        // Closing the window asks too.
+        window->close();
+        QVERIFY(window->isVisible());
+        QTRY_VERIFY(asking());
+        answer("unsavedCancelButton");
+        QTRY_VERIFY(!evaluate("unsavedChanges.visible").toBool());
+
+        click("homeButton");
+        QTRY_VERIFY(asking());
+        answer("unsavedDiscardButton");
+        QTRY_VERIFY(evaluate("homeButton.checked").toBool());
+        QTRY_VERIFY(!evaluate("unsavedChanges.visible").toBool());
+        QVERIFY(SettingsManager::instance().networkSettings()->concurrentOperations() != 9);
+
+        click("settingsButton");
+        edit("9");
+        click("homeButton");
+        QTRY_VERIFY(asking());
+        answer("unsavedSaveButton");
+        QTRY_VERIFY(evaluate("homeButton.checked").toBool());
+        QTRY_VERIFY(!evaluate("unsavedChanges.visible").toBool());
+        QCOMPARE(SettingsManager::instance().networkSettings()->concurrentOperations(), 9);
+
         evaluate("openPage('../pages/HomePage.qml')");
         QTRY_VERIFY(evaluate("homeButton.checked").toBool());
 

@@ -27,6 +27,7 @@ class ServerPropertiesModel : public QAbstractListModel
     Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
     Q_PROPERTY(bool exists READ exists NOTIFY loaded)
     Q_PROPERTY(bool dirty READ dirty NOTIFY dirtyChanged)
+    Q_PROPERTY(QStringList editedLabels READ editedLabels NOTIFY editsChanged)
     Q_PROPERTY(bool changedOnDisk READ changedOnDisk NOTIFY changedOnDiskChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY loaded)
@@ -79,6 +80,7 @@ public:
     Server* server() const;
     bool exists() const;
     bool dirty() const;
+    QStringList editedLabels() const;
     bool changedOnDisk() const;
     QString errorText() const;
     QStringList categories() const;
@@ -119,6 +121,7 @@ signals:
     void serverChanged();
     void loaded();
     void dirtyChanged();
+    void editsChanged();
     void changedOnDiskChanged();
     void errorTextChanged();
 };

@@ -67,7 +67,7 @@ StyledColumnLayout
     {
         id: logDocument
         filePath: fileCombo.currentValue ?? ""
-        searchText: searchField.text
+        searchText: toolbar.text
     }
 
     //-----------------------------------------------------------------------
@@ -125,11 +125,16 @@ StyledColumnLayout
         Layout.fillWidth: true
         Layout.fillHeight: true
 
-        StyledRowLayout /* File, Search & Filters */
+        PageToolbar
         {
-            Layout.fillWidth: true
+            id: toolbar
+            searchName: "logsSearchField"
+            resultText: logDocument.totalLines === 0 ? ""
+                        : logDocument.shownLines === logDocument.totalLines
+                          ? qsTr("%1 lines").arg(logDocument.totalLines)
+                          : qsTr("%1 of %2 lines").arg(logDocument.shownLines).arg(logDocument.totalLines)
 
-            StyledCombo
+            leading: StyledCombo
             {
                 id: fileCombo
                 objectName: "logFileCombo"
@@ -157,29 +162,11 @@ StyledColumnLayout
                 }
             }
 
-            StyledTextField
-            {
-                id: searchField
-                Layout.fillWidth: true
-                iconSourceEmpty: "../../rsc/icons/search.svg"
-                placeholderText: qsTr("Search")
-            }
-
-            StyledText /* Line Count */
-            {
-                visible: text.length > 0
-                color: ThemeManager.contrastDull
-                font: ThemeManager.captionFont
-                text: logDocument.totalLines === 0 ? ""
-                      : (logDocument.shownLines === logDocument.totalLines
-                         ? qsTr("%1 lines").arg(logDocument.totalLines)
-                         : qsTr("%1 of %2 lines").arg(logDocument.shownLines).arg(logDocument.totalLines))
-            }
-
             SvgIcon /* Truncated Notice */
             {
+                visible: logDocument.truncated
                 size: 14
-                source: logDocument.truncated ? "../../rsc/icons/alert.svg" : ""
+                source: "../../rsc/icons/alert.svg"
                 color: ThemeManager.warning
 
                 HoverHandler { id: truncatedHover }
@@ -191,7 +178,7 @@ StyledColumnLayout
                 }
             }
 
-            LevelFilterButton /* Level Filter Button */
+            LevelFilterButton
             {
                 id: levelFilter
                 objectName: "logsFilterButton"

@@ -22,7 +22,6 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     required property ModManager manager
     property bool networkOnline: false
-    property string contentPlural: qsTr("Mods")
     property string contentPluralLower: qsTr("mods")
 
     //-----------------------------------------------------------------------
@@ -56,29 +55,18 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    StyledRowLayout /* Title, Count & Actions */
+    PageToolbar
     {
-        Layout.fillWidth: true
-        spacing: 8
-
-        StyledText
-        {
-            text: root.contentPlural
-            font: ThemeManager.subheadingFont
-        }
-
-        ModCountBadge
-        {
-            objectName: "modsInstalledCount"
-            Layout.alignment: Qt.AlignVCenter
-            count: root._installed.totalCount
-        }
-
-        HorizontalSpacer {}
+        id: toolbar
+        searchName: "modsInstalledSearch"
+        resultText: qsTr("%1 installed").arg(root._installed.totalCount)
+        onTextChanged: root._installed.searchText = text
 
         IconButton /* Check Updates */
         {
             objectName: "modsCheckUpdatesButton"
+            implicitWidth: ThemeManager.fieldHeightPx
+            implicitHeight: ThemeManager.fieldHeightPx
             enabled: root.networkOnline
             spinning: root.manager.checkingUpdates
             iconSource: "../../rsc/icons/refresh.svg"
@@ -87,15 +75,21 @@ StyledColumnLayout
             onClicked: if(!root.manager.checkingUpdates) root.manager.checkForUpdates()
         }
 
-        IconButton /* Browse */
+        StyledButton /* Browse */
         {
             objectName: "modsAddButton"
-            iconSize: 18
+            implicitWidth: 110
+            enabled: root.networkOnline
+            iconSize: 16
             iconSource: "../../rsc/icons/plus.svg"
-            iconColor: root.networkOnline ? ThemeManager.contrastDull : ThemeManager.surface3
-            toolTipText: root.networkOnline ? qsTr("Browse %1").arg(root.contentPluralLower)
-                                            : qsTr("Internet connection required")
+            text: qsTr("Browse")
             onClicked: root.browseRequested()
+
+            StyledToolTip
+            {
+                visible: parent.hovered
+                text: qsTr("Find %1 to install").arg(root.contentPluralLower)
+            }
         }
     }
 
@@ -121,17 +115,6 @@ StyledColumnLayout
             onClicked: root.conflictReviewRequested()
         }
     }
-
-    StyledTextField /* Installed Search */
-    {
-        id: installedSearch
-        Layout.fillWidth: true
-        placeholderText: qsTr("Search")
-        iconSourceEmpty: "../../rsc/icons/search.svg"
-        onTextChanged: root._installed.searchText = text
-    }
-
-    Separator {}
 
     Item
     {
@@ -198,9 +181,9 @@ StyledColumnLayout
         {
             anchors.centerIn: parent
             visible: modList.count === 0
-            iconSource: installedSearch.text.length > 0 ? "../../rsc/icons/search.svg"
+            iconSource: toolbar.text.length > 0 ? "../../rsc/icons/search.svg"
                                                         : "../../rsc/icons/puzzle.svg"
-            message: installedSearch.text.length > 0 ? qsTr("No matching %1").arg(root.contentPluralLower)
+            message: toolbar.text.length > 0 ? qsTr("No matching %1").arg(root.contentPluralLower)
                                                      : qsTr("No %1 installed").arg(root.contentPluralLower)
         }
     }

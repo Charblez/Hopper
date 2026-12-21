@@ -25,7 +25,6 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     readonly property bool _running: server.status === Server.RUNNING
     readonly property bool _busy: server.status === Server.STARTING || server.status === Server.STOPPING
-    readonly property int _barHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -44,7 +43,7 @@ StyledColumnLayout
 
     function resetFilters()
     {
-        searchField.text = ""
+        toolbar.text = ""
         filterButton.showInfo = true
         filterButton.showWarn = true
         filterButton.showError = true
@@ -65,42 +64,20 @@ StyledColumnLayout
     {
         id: consoleDoc
         server: root.server
-        searchText: searchField.text
+        searchText: toolbar.text
     }
 
-    StyledRowLayout /* Search & Level Filter */
+    PageToolbar
     {
-        Layout.fillWidth: true
-        spacing: ThemeManager.contentSpacingPx
-
-        StyledTextField
-        {
-            id: searchField
-            objectName: "consoleSearchField"
-            Layout.fillWidth: true
-            implicitHeight: root._barHeight
-            radius: ThemeManager.outerRadiusPx
-            backgroundColor: ThemeManager.surface1
-            borderColor: ThemeManager.surface2
-            iconSourceEmpty: "../../rsc/icons/search.svg"
-            placeholderText: qsTr("Search")
-        }
-
-        StyledText
-        {
-            visible: searchField.text.length > 0
-            font: ThemeManager.captionFont
-            color: ThemeManager.contrastDull
-            text: qsTr("%1 matches").arg(consoleDoc.matchCount)
-        }
+        id: toolbar
+        searchName: "consoleSearchField"
+        resultText: text.length > 0 ? qsTr("%1 matches").arg(consoleDoc.matchCount) : ""
 
         LevelFilterButton
         {
             id: filterButton
             objectName: "consoleFilterButton"
             namePrefix: "console"
-            implicitHeight: root._barHeight
-            radius: ThemeManager.outerRadiusPx
             warnCount: consoleDoc.warnCount
             errorCount: consoleDoc.errorCount
             onLevelsToggled: root.updateLevels()
@@ -113,9 +90,9 @@ StyledColumnLayout
         Layout.fillWidth: true
         Layout.fillHeight: true
         document: consoleDoc
-        searchText: searchField.text
+        searchText: toolbar.text
         offline: !root._running && !root._busy
-        filterActive: searchField.text.length > 0 || filterButton.filtering
+        filterActive: toolbar.text.length > 0 || filterButton.filtering
         onResetFiltersRequested: root.resetFilters()
     }
 

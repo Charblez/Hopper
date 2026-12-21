@@ -82,7 +82,7 @@ StyledRowLayout
         StyledText /* Label */
         {
             Layout.fillWidth: true
-            Layout.maximumWidth: implicitWidth
+            Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
             text: root.label
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

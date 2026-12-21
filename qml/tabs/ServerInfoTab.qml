@@ -19,10 +19,20 @@ Item
     // Properties
     //-----------------------------------------------------------------------
     required property Server server
+    required property ServerPropertiesModel propertiesModel
+
+    //Saved and discarded with the rest of the page; see UnsavedEdits.qml.
+    //The MOTD belongs to propertiesModel, so it isn't listed here.
+    readonly property var changes: (_nameDirty ? [qsTr("Name")] : []).concat(javaCard.changes)
+    readonly property bool valid: (!_nameDirty || _nameValid) && javaCard.valid
+    readonly property string problem: _nameDirty && !_nameValid ? qsTr("Name is empty or taken.")
+                                      : !javaCard.valid ? javaCard.problem
+                                      : _saveProblem
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
+    property string _saveProblem: ""
     readonly property bool _wide: width >= 740
     readonly property bool _serverRunning: server.status === Server.RUNNING
                                            || server.status === Server.STARTING
@@ -37,174 +47,129 @@ Item
                    || trimmed.toLowerCase() === root.server.name.toLowerCase())
     }
 
-    readonly property bool _hasUnsavedChanges: _nameDirty || motdProperties.dirty || javaCard.dirty
-    readonly property bool _canSaveAll: (!_nameDirty || _nameValid) && (!javaCard.dirty || javaCard.valid)
-    readonly property string _dirtySummary:
-    {
-        let parts = []
-        if(_nameDirty) parts.push(qsTr("Name"))
-        if(motdProperties.dirty) parts.push(qsTr("MOTD"))
-        if(javaCard.dirty) parts.push(qsTr("Java"))
-        return parts.length > 0 ? qsTr("Unsaved changes: %1").arg(parts.join(", ")) : ""
-    }
-    readonly property bool _hasProblem: !_canSaveAll || motdProperties.errorText.length > 0
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    signal saveRequested()
 
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    function showFeedback(message, success)
+    function save()
     {
-        NotificationManager.show(message, success ? "good" : "bad")
+        let failed = []
+        if(_nameDirty && !ServerManager.renameServer(root.server.id, identityCard.name)) failed.push(qsTr("Name"))
+        if(javaCard.changes.length > 0 && !javaCard.save()) failed.push(qsTr("Java"))
+        _saveProblem = failed.length > 0 ? qsTr("Couldn't save: %1").arg(failed.join(", ")) : ""
+        return failed.length === 0
     }
 
-    function saveAll()
+    function revert()
     {
-        let ok = true
-        if(_nameDirty && _nameValid && !ServerManager.renameServer(root.server.id, identityCard.name)) ok = false
-        if(motdProperties.dirty && !motdProperties.save()) ok = false
-        if(javaCard.dirty && javaCard.valid && !javaCard.save()) ok = false
-        if(ok)
-        {
-            showFeedback(root._serverRunning
-                         ? qsTr("Saved. Restart to apply.")
-                         : qsTr("Saved."), true)
-        }
-    }
-
-    function revertAll()
-    {
+        _saveProblem = ""
         identityCard.name = root.server.name
-        if(motdProperties.dirty) motdProperties.revert()
-        if(javaCard.dirty) javaCard.restore()
+        javaCard.restore()
     }
 
-    //-----------------------------------------------------------------------
-    // Property Setup
-    //-----------------------------------------------------------------------
-    id: root
+    function _loadMotd()
+    {
+        identityCard.motd = root.propertiesModel.value("motd")
+    }
 
     //-----------------------------------------------------------------------
     // Connections
     //-----------------------------------------------------------------------
     Connections
     {
-        target: ServerManager
-        function onServerActionFinished(id, action, success, message)
-        {
-            if(id === root.server.id) root.showFeedback(message, success)
-        }
+        target: root.propertiesModel
+        function onLoaded() { root._loadMotd() }
+        function onDirtyChanged() { if(!root.propertiesModel.dirty) root._loadMotd() }
     }
+
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    objectName: "serverInfoTab"
+    Component.onCompleted: _loadMotd()
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ServerPropertiesModel
-    {
-        id: motdProperties
-        objectName: "motdProperties"
-        server: root.server
-        onLoaded: identityCard.motd = value("motd")
-        onDirtyChanged: if(!dirty) identityCard.motd = value("motd")
-    }
-
-    StyledColumnLayout
+    ScrollView
     {
         anchors.fill: parent
-        spacing: ThemeManager.contentSpacingPx
+        clip: true
+        contentWidth: availableWidth
 
-        ScrollView
+        StyledColumnLayout
         {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            contentWidth: availableWidth
+            width: parent.width
+            spacing: ThemeManager.contentSpacingPx * 1.5
 
-            StyledColumnLayout
+            GridLayout /* Server List Preview + Overview */
             {
-                width: parent.width
-                spacing: ThemeManager.contentSpacingPx * 1.5
+                Layout.fillWidth: true
+                columns: root._wide ? 2 : 1
+                columnSpacing: ThemeManager.contentSpacingPx * 1.5
+                rowSpacing: ThemeManager.contentSpacingPx * 1.5
 
-                GridLayout /* Server List Preview + Overview */
+                ServerIdentityCard
                 {
-                    Layout.fillWidth: true
-                    columns: root._wide ? 2 : 1
-                    columnSpacing: ThemeManager.contentSpacingPx * 1.5
-                    rowSpacing: ThemeManager.contentSpacingPx * 1.5
-
-                    ServerIdentityCard
-                    {
-                        id: identityCard
-                        objectName: "motdCard"
-                        Layout.fillHeight: root._wide
-                        Layout.preferredWidth: root._wide ? 7 : 1
-                        wide: root._wide
-                        server: root.server
-                        propertiesModel: motdProperties
-                        onNameAccepted: if(root._nameDirty && root._nameValid) root.saveAll()
-                    }
-
-                    ServerOverviewCard
-                    {
-                        Layout.fillHeight: root._wide
-                        Layout.preferredWidth: root._wide ? 5 : 1
-                        wide: root._wide
-                        server: root.server
-                        propertiesModel: motdProperties
-                    }
-                }
-
-                GridLayout /* Java & Memory + Network & Access */
-                {
-                    Layout.fillWidth: true
-                    columns: root._wide ? 2 : 1
-                    columnSpacing: ThemeManager.contentSpacingPx * 1.5
-                    rowSpacing: ThemeManager.contentSpacingPx * 1.5
-
-                    ServerJavaCard
-                    {
-                        id: javaCard
-                        Layout.fillHeight: root._wide
-                        Layout.preferredWidth: 1
-                        wide: root._wide
-                        server: root.server
-                    }
-
-                    ServerNetworkCard
-                    {
-                        Layout.fillHeight: root._wide
-                        Layout.preferredWidth: 1
-                        wide: root._wide
-                        server: root.server
-                        propertiesModel: motdProperties
-                    }
-                }
-
-                ServerDangerZone
-                {
-                    Layout.fillWidth: true
+                    id: identityCard
+                    objectName: "motdCard"
+                    Layout.fillHeight: root._wide
+                    Layout.preferredWidth: root._wide ? 7 : 1
+                    wide: root._wide
                     server: root.server
-                    serverRunning: root._serverRunning
+                    propertiesModel: root.propertiesModel
+                    onNameAccepted: if(root._nameDirty && root._nameValid) root.saveRequested()
                 }
 
-                Item { implicitHeight: ThemeManager.contentSpacingPx }
+                ServerOverviewCard
+                {
+                    Layout.fillHeight: root._wide
+                    Layout.preferredWidth: root._wide ? 5 : 1
+                    wide: root._wide
+                    server: root.server
+                    propertiesModel: root.propertiesModel
+                }
             }
-        }
 
-        SaveBar /* Visible only when changes are pending */
-        {
-            Layout.fillWidth: true
-            visible: root._hasUnsavedChanges || motdProperties.errorText.length > 0
-            accent: root._hasProblem ? ThemeManager.bad : ThemeManager.primary0
-            messageColor: root._hasProblem ? ThemeManager.bad : ThemeManager.contrast
-            wrapMessage: true
-            message: (root._nameDirty && !root._nameValid) ? qsTr("Name is empty or taken.")
-                     : !javaCard.valid ? qsTr("Max memory must be ≥ min.")
-                     : motdProperties.errorText.length > 0 ? motdProperties.errorText
-                     : root._dirtySummary
-            revertEnabled: root._hasUnsavedChanges
-            saveEnabled: root._hasUnsavedChanges && root._canSaveAll
-            onRevertRequested: root.revertAll()
-            onSaveRequested: root.saveAll()
+            GridLayout /* Java & Memory + Network & Access */
+            {
+                Layout.fillWidth: true
+                columns: root._wide ? 2 : 1
+                columnSpacing: ThemeManager.contentSpacingPx * 1.5
+                rowSpacing: ThemeManager.contentSpacingPx * 1.5
+
+                ServerJavaCard
+                {
+                    id: javaCard
+                    Layout.fillHeight: root._wide
+                    Layout.preferredWidth: 1
+                    wide: root._wide
+                    server: root.server
+                }
+
+                ServerNetworkCard
+                {
+                    Layout.fillHeight: root._wide
+                    Layout.preferredWidth: 1
+                    wide: root._wide
+                    server: root.server
+                    propertiesModel: root.propertiesModel
+                }
+            }
+
+            ServerDangerZone
+            {
+                Layout.fillWidth: true
+                server: root.server
+                serverRunning: root._serverRunning
+            }
+
+            Item { implicitHeight: ThemeManager.contentSpacingPx }
         }
     }
 }

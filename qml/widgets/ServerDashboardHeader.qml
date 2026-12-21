@@ -8,7 +8,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -231,34 +230,13 @@ ContainerRect
         anchors.bottom: parent.bottom
         height: root._tabBarHeight
 
-        StyledRowLayout
+        PageTabBar
         {
             anchors.centerIn: parent
-            ButtonGroup { id: tabGroup }
-            Repeater
-            {
-                model: root.tabs
-                TabSelectorRadioButton
-                {
-                    required property var modelData
-                    required property int index
-                    objectName: "dashboardTab" + modelData.name
-                    text: modelData.name
-                    iconSource: modelData.icon
-                    iconSize: 16
-                    //Translucent states so the header gradient shows through
-                    backgroundColor: "transparent"
-                    //Only the accent bar marks the selected tab; text brightens on hover
-                    backgroundColorHovered: "transparent"
-                    backgroundColorSelected: "transparent"
-                    borderColor: "transparent"
-                    borderColorHovered: "transparent"
-                    borderColorSelected: "transparent"
-                    checked: root.currentIndex === index
-                    ButtonGroup.group: tabGroup
-                    onClicked: root.tabSelected(index)
-                }
-            }
+            namePrefix: "dashboardTab"
+            tabs: root.tabs
+            currentIndex: root.currentIndex
+            onTabSelected: (index) => root.tabSelected(index)
         }
     }
 }

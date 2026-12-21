@@ -20,11 +20,17 @@ DashboardCard
     required property Server server
     property bool wide: false     //Side by side with another card
 
-    readonly property bool dirty: javaPicker.path !== root.server.javaBinary
-                                  || Number(memoryEditor.minimumText) !== root.server.javaXms
-                                  || Number(memoryEditor.maximumText) !== root.server.javaXmx
-                                  || argsField.text !== root._joinArgs(root.server.javaArgs)
+    readonly property var changes:
+    {
+        let parts = []
+        if(javaPicker.path !== root.server.javaBinary) parts.push(qsTr("Java runtime"))
+        if(Number(memoryEditor.minimumText) !== root.server.javaXms
+           || Number(memoryEditor.maximumText) !== root.server.javaXmx) parts.push(qsTr("Memory"))
+        if(argsField.text !== root._joinArgs(root.server.javaArgs)) parts.push(qsTr("JVM arguments"))
+        return parts
+    }
     readonly property bool valid: memoryEditor.valid
+    readonly property string problem: memoryEditor.problem
 
     //-----------------------------------------------------------------------
     // Functions

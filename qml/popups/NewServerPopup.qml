@@ -18,12 +18,9 @@ StyledPopup
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property bool _valid: identityForm.nameValid && versionPicker.currentIndex >= 0 && javaSection.valid
+    readonly property bool _valid: identityForm.nameValid && versionPicker.currentIndex >= 0 && memoryEditor.valid
 
-    //Layout properties
-    property bool _advancedSectionOpen: false
-
-    //creation properties
+    readonly property DefaultsSettings _defaults: SettingsManager.defaultsSettings
     property int _flavor: FlavorInfo.VANILLA
     readonly property string _version: versionPicker.currentValue ? versionPicker.currentValue.version : ""
     readonly property string _secondaryName: VersionManifestManager.flavors[_flavorIndex()]
@@ -35,18 +32,17 @@ StyledPopup
     function reset()
     {
         setFlavor(FlavorInfo.VANILLA)
-        _advancedSectionOpen = false
-        identityForm.name = ""
-        identityForm.iconUrl = ""
-        javaSection.reset()
+        identityForm.reset()
+        memoryEditor.setRange(_defaults.javaXms, _defaults.javaXmx)
+        javaSection.open = false
+        javaSection.javaPath = _defaults.javaBinary
+        javaSection.javaArgs = _defaults.javaArgs
     }
 
     function setFlavor(flavor)
     {
         VersionManifestManager.selectVersionList(flavor)
         _flavor = flavor
-        //Kept when there is none, so the label stays while the section collapses
-        if(_secondaryName.length > 0) buildSection.label = _secondaryName
         versionPicker.selectNewest()
         selectSecondaries()
     }
@@ -81,8 +77,8 @@ StyledPopup
                                    usesBuild ? "" : secondary,
                                    "",
                                    identityForm.iconUrl,
-                                   javaSection.minimumRam,
-                                   javaSection.maximumRam,
+                                   memoryEditor.minimumText,
+                                   memoryEditor.maximumText,
                                    javaSection.javaArgs,
                                    javaSection.javaPath)
     }
@@ -92,10 +88,16 @@ StyledPopup
     //-----------------------------------------------------------------------
     id: root
     width: 600
+    height: Math.min(implicitHeight, parent ? parent.height - 24 : implicitHeight)
     padding: 16
     //Pick up defaults changed in Settings since the last open
     onAboutToShow: reset()
     Component.onCompleted: reset()
+
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias _advancedSectionOpen: javaSection.open
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -103,101 +105,134 @@ StyledPopup
     StyledColumnLayout
     {
         anchors.fill: parent
+        spacing: ThemeManager.contentSpacingPx * 1.5
 
-        SectionHeader
-        {
-            text: "Create Server"
-            font: ThemeManager.headingFont
-            leftBarOn: false
-            rightBarOn: false
-        }
-
-        NewServerIdentityForm
-        {
-            id: identityForm
-            resettable: name.length > 0 || iconUrl !== "" || javaSection.modified
-            onResetRequested: root.reset()
-        }
-
-        SectionHeader { text: "Flavor" }
-
-        StyledRowLayout /* Flavor Radio Buttons */
+        StyledRowLayout /* Title & Start Over */
         {
             Layout.fillWidth: true
 
-            ButtonGroup { id: flavorButtonGroup }
-
-            Repeater
+            StyledText
             {
-                model: VersionManifestManager.flavors
+                Layout.fillWidth: true
+                text: qsTr("New server")
+                font: ThemeManager.headingFont
+            }
 
-                FlavorRadioButton
+            IconButton
+            {
+                iconSource: "../../rsc/icons/undo.svg"
+                toolTipText: qsTr("Start over")
+                onClicked: root.reset()
+            }
+        }
+
+        ScrollView /* Only scrolls when the window is too short */
+        {
+            id: scroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            implicitHeight: form.implicitHeight
+            contentWidth: availableWidth
+            contentHeight: form.implicitHeight
+            clip: true
+
+            StyledColumnLayout
+            {
+                id: form
+                width: scroll.availableWidth
+                spacing: ThemeManager.contentSpacingPx * 1.5
+
+                NewServerIdentityForm
                 {
-                    required property var modelData
-                    objectName: "flavorButton" + modelData.flavorString
+                    id: identityForm
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    text: modelData.flavorString
-                    checked: root._flavor === modelData.flavor
-                    ButtonGroup.group: flavorButtonGroup
-                    onClicked: root.setFlavor(modelData.flavor)
+                }
+
+                FlavorPicker
+                {
+                    Layout.fillWidth: true
+                    flavor: root._flavor
+                    onChosen: (flavor) => root.setFlavor(flavor)
+                }
+
+                StyledRowLayout /* Version & Build */
+                {
+                    Layout.fillWidth: true
+
+                    StyledColumnLayout
+                    {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        StyledText
+                        {
+                            text: qsTr("Version")
+                            font: ThemeManager.captionFont
+                            color: ThemeManager.contrastDull
+                        }
+
+                        VersionPicker
+                        {
+                            id: versionPicker
+                            Layout.fillWidth: true
+                            onCurrentValueChanged: root.selectSecondaries()
+                        }
+                    }
+
+                    FlavorBuildSection
+                    {
+                        id: buildSection
+                        objectName: "newServerFlavorOptions"
+                        Layout.preferredWidth: 180
+                        Layout.maximumWidth: 180
+                        visible: root._secondaryName.length > 0
+                        label: root._secondaryName
+                    }
+                }
+
+                StyledText /* Build Problem */
+                {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    font: ThemeManager.captionFont
+                    color: ThemeManager.warning
+                    text: buildSection.visible && VersionManifestManager.secondariesError.length > 0
+                          ? qsTr("Couldn't load choices; the latest will be installed.") : ""
+                }
+
+                MemoryRangeEditor
+                {
+                    id: memoryEditor
+                    namePrefix: "newServer"
+                    Layout.fillWidth: true
+                }
+
+                NewServerJavaSection
+                {
+                    id: javaSection
+                    Layout.fillWidth: true
+                    minecraftVersion: root._version
                 }
             }
         }
 
-        SectionHeader { text: "Version" }
-
-        VersionPicker
+        StyledRowLayout /* Cancel & Create */
         {
-            id: versionPicker
             Layout.fillWidth: true
-            onCurrentValueChanged: root.selectSecondaries()
-        }
 
-        FlavorBuildSection
-        {
-            id: buildSection
-            objectName: "newServerFlavorOptions"
-            Layout.fillWidth: true
-            open: root._secondaryName.length > 0
-            labelWidth: versionPicker.labelWidth
-        }
-
-        NewServerJavaSection
-        {
-            id: javaSection
-            Layout.fillWidth: true
-            open: root._advancedSectionOpen
-            defaults: SettingsManager.defaultsSettings
-            minecraftVersion: root._version
-        }
-
-        StyledRowLayout /* Cancel, Advanced Toggle & Create */
-        {
             StyledButton
             {
-                text: "Cancel"
+                text: qsTr("Cancel")
                 secondary: true
-
                 onClicked: root.close()
             }
 
             HorizontalSpacer {}
 
-            StyledCheckBox
-            {
-                onClicked: root._advancedSectionOpen = checked
-                checked: root._advancedSectionOpen
-            }
-
-            StyledText
-            {
-                text: "Advanced"
-            }
-
             StyledButton
             {
-                text: "Create"
+                objectName: "newServerCreateButton"
+                text: qsTr("Create")
                 enabled: root._valid
 
                 onClicked:

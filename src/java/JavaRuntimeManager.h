@@ -24,6 +24,7 @@ class JavaRuntimeManager : public QObject
     //-----------------------------------------------------------------------
     Q_OBJECT
     Q_PROPERTY(JavaRuntimeListModel* runtimeListModel READ runtimeListModel CONSTANT)
+    Q_PROPERTY(int installedMemoryMb READ installedMemoryMb CONSTANT)
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
 
 public:
@@ -64,6 +65,7 @@ public:
     // Getters/Setters
     //-----------------------------------------------------------------------
     JavaRuntimeListModel* runtimeListModel();
+    int installedMemoryMb() const;
     bool scanning() const;
 
 private:

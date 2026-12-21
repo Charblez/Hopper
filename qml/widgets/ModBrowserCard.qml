@@ -44,9 +44,9 @@ Rectangle
     id: root
     implicitHeight: 96
     radius: ThemeManager.innerRadiusPx
-    color: ThemeManager.surface2
+    color: ThemeManager.surface1
     border.width: ThemeManager.borderWidthPx
-    border.color: cardHover.hovered ? ThemeManager.primary0 : ThemeManager.surface3
+    border.color: cardHover.hovered ? ThemeManager.primary0 : ThemeManager.surface2
 
     //-----------------------------------------------------------------------
     // Behaviors
@@ -94,7 +94,7 @@ Rectangle
                 StyledText /* Title */
                 {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
                     text: root.title
                     textFormat: Text.PlainText
                     font: ThemeManager.subheadingFont

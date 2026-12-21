@@ -129,7 +129,7 @@ StyledPopup
                     if(root._isDelete)
                     {
                         if(ServerManager.deleteServer(root.server.id, confirmationField.text))
-                            ApplicationWindow.window.sideBar.openPage("../pages/HomePage.qml", StackView.Immediate)
+                            ApplicationWindow.window.sideBar.leaveServer()
                     }
                     else ServerManager.resetWorld(root.server.id, confirmationField.text)
                     root.close()

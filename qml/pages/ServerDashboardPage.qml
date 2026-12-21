@@ -19,26 +19,43 @@ Item
     //-----------------------------------------------------------------------
     required property Server server
 
+    readonly property UnsavedEdits edits: unsavedEdits    //Checked before leaving the page
+
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
+    property ServerInfoTab _generalEditor: null
+
     //Mods or Plugins only for flavors that load add-ons; built here so the
     //tab buttons and the stack share the same indices
     readonly property string _contentDir: root.server.flavorInfo.contentDirName
     readonly property var _tabs:
     {
         let tabs = [
-            { name: qsTr("General"), icon: "../../rsc/icons/home.svg", component: generalTab, wide: true },
-            { name: qsTr("Console"), icon: "../../rsc/icons/terminal.svg", component: consoleTab, wide: true },
-            { name: qsTr("Properties"), icon: "../../rsc/icons/sliders.svg", component: propertiesTab, wide: true },
-            { name: qsTr("Files"), icon: "../../rsc/icons/folder.svg", component: filesTab, wide: false }
+            { name: qsTr("General"), icon: "../../rsc/icons/home.svg", component: generalTab },
+            { name: qsTr("Console"), icon: "../../rsc/icons/terminal.svg", component: consoleTab },
+            { name: qsTr("Properties"), icon: "../../rsc/icons/sliders.svg", component: propertiesTab },
+            { name: qsTr("Files"), icon: "../../rsc/icons/folder.svg", component: filesTab }
         ]
         if(_contentDir.length > 0)
         {
             tabs.push({ name: _contentDir === "plugins" ? qsTr("Plugins") : qsTr("Mods"),
-                        icon: "../../rsc/icons/puzzle.svg", component: modsTab, wide: true })
+                        icon: "../../rsc/icons/puzzle.svg", component: modsTab })
         }
         return tabs
+    }
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function _confirmSaved(changes)
+    {
+        //A name shows up right away; everything else is read when the server starts
+        const waits = changes.some(change => change !== qsTr("Name"))
+        const running = root.server.status === Server.RUNNING
+                        || root.server.status === Server.STARTING
+                        || root.server.status === Server.STOPPING
+        NotificationManager.show(waits && running ? qsTr("Saved. Restart to apply.") : qsTr("Saved."), "good")
     }
 
     //-----------------------------------------------------------------------
@@ -47,8 +64,47 @@ Item
     id: root
 
     //-----------------------------------------------------------------------
+    // Connections
+    //-----------------------------------------------------------------------
+    Connections
+    {
+        target: ServerManager
+        function onServerActionFinished(id, action, success, message)
+        {
+            //The save confirmation covers these when they work
+            if(success && (action === "rename" || action === "java")) return
+            if(id === root.server.id) NotificationManager.show(message, success ? "good" : "bad")
+        }
+    }
+
+    //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    ServerPropertiesModel /* One copy, so General and Properties always agree */
+    {
+        id: serverProperties
+        objectName: "dashboardProperties"
+        server: root.server
+    }
+
+    QtObject
+    {
+        id: propertiesEditor
+        readonly property var changes: serverProperties.editedLabels
+        readonly property bool valid: true
+        readonly property string problem: serverProperties.errorText
+        function save() { return serverProperties.save() }
+        function revert() { serverProperties.revert() }
+    }
+
+    UnsavedEdits
+    {
+        id: unsavedEdits
+        objectName: "dashboardEdits"
+        editors: [root._generalEditor, propertiesEditor]
+        onSaved: (changes) => root._confirmSaved(changes)
+    }
+
     Rectangle { anchors.fill: parent; color: ThemeManager.surface0 }
 
     StyledColumnLayout
@@ -71,48 +127,58 @@ Item
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            //Tabs load on first visit and stay alive, keeping drafts and scroll positions
-            StackLayout
+            PageColumn
             {
-                id: tabStack
-                objectName: "dashboardTabStack"
-                anchors.fill: parent
-
-                //General, Console, Properties and Mods share the same centred 1040px column; other tabs stay comfortably centered
-                readonly property real sideInset: (root._tabs[tabStack.currentIndex] && root._tabs[tabStack.currentIndex].wide)
-                                                  ? Math.max(0, (parent.width - 1040) / 2)
-                                                  : Math.max(0, Math.min(100, (parent.width - 640) / 2))
-                anchors.leftMargin: sideInset
-                anchors.rightMargin: sideInset
-
-                Repeater
+                //Tabs load on first visit and stay alive, keeping drafts and scroll positions
+                StackLayout
                 {
-                    model: root._tabs
-                    Loader
-                    {
-                        id: tabLoader
-                        required property var modelData
-                        required property int index
-                        active: false
-                        sourceComponent: modelData.component
+                    id: tabStack
+                    objectName: "dashboardTabStack"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                        //Load on first visit, then stay loaded
-                        function activateIfCurrent() { if(tabStack.currentIndex === index) active = true }
-                        Component.onCompleted: activateIfCurrent()
-                        Connections
+                    Repeater
+                    {
+                        model: root._tabs
+                        Loader
                         {
-                            target: tabStack
-                            function onCurrentIndexChanged() { tabLoader.activateIfCurrent() }
+                            id: tabLoader
+                            required property var modelData
+                            required property int index
+                            active: false
+                            sourceComponent: modelData.component
+
+                            //Load on first visit, then stay loaded
+                            function activateIfCurrent() { if(tabStack.currentIndex === index) active = true }
+                            Component.onCompleted: activateIfCurrent()
+                            Connections
+                            {
+                                target: tabStack
+                                function onCurrentIndexChanged() { tabLoader.activateIfCurrent() }
+                            }
                         }
                     }
                 }
+
+                SaveBar { edits: unsavedEdits }
             }
         }
     }
 
-    Component { id: generalTab; ServerInfoTab { server: root.server } }
+    Component
+    {
+        id: generalTab
+        ServerInfoTab
+        {
+            server: root.server
+            propertiesModel: serverProperties
+            onSaveRequested: unsavedEdits.save()
+            Component.onCompleted: root._generalEditor = this
+        }
+    }
+
     Component { id: consoleTab; ServerConsoleTab { server: root.server } }
-    Component { id: propertiesTab; ServerPropertiesTab { server: root.server } }
+    Component { id: propertiesTab; ServerPropertiesTab { propertiesModel: serverProperties } }
     Component { id: filesTab; ServerFilesTab { server: root.server } }
     Component { id: modsTab; ServerModsTab { server: root.server } }
 }

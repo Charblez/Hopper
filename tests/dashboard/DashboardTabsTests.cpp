@@ -53,47 +53,47 @@ void DashboardTabsTests::dashboardTabs()
         QTest::qWait(150);
     };
 
-    //General: MOTD shows in editable form and saves on its own
+    //General and Properties share one set of edits and one save bar
     const QString propertiesPath = m_fixture.server()->serverDir().filePath("server.properties");
+    auto* edits = findObject(page.data(), "dashboardEdits");
     auto* motdLine = findObject(page.data(), "motdLineOne");
-    auto* motdProperties = findObject(page.data(), "motdProperties");
-    QVERIFY(motdLine && motdProperties);
+    auto* message = qobject_cast<QQuickItem*>(findObject(page.data(), "saveBarMessage"));
+    QVERIFY(edits && motdLine && message);
     QCOMPARE(motdLine->property("text").toString(), QString("&aSurvival &7World"));
-    motdLine->setProperty("text", "&bWelcome");
-    QVERIFY(motdProperties->property("dirty").toBool());
-    QVERIFY(QMetaObject::invokeMethod(motdProperties, "save"));
-    QVERIFY(!motdProperties->property("dirty").toBool());
-    QCOMPARE(ServerPropertiesFile::value(propertiesPath, "motd"),
-             QString(QChar(0x00A7)) + "bWelcome\n" + QChar(0x00A7) + "6Since 2024");
+    QVERIFY(!edits->property("dirty").toBool());
+    QVERIFY(!message->isVisible());
 
-    //Properties: values decoded, MOTD left to General, edits stage and save
+    motdLine->setProperty("text", "&bWelcome");
     openTab("Properties");
-    auto* propertiesTab = findObject(page.data(), "serverPropertiesTab");
-    QVERIFY(propertiesTab);
+    QVERIFY(findObject(page.data(), "serverPropertiesTab"));
     auto* difficulty = findObject(page.data(), "property_difficulty");
     QVERIFY(difficulty);
     QVERIFY(findObject(page.data(), "property_level-type"));
     QVERIFY(!findObject(page.data(), "property_motd"));
-    QVERIFY(!propertiesTab->property("dirty").toBool());
+    QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "hard")));
+    QCOMPARE(edits->property("changes").toStringList(), QStringList({"Difficulty", "MOTD"}));
+    QTRY_VERIFY(message->isVisible());
+    QCOMPARE(message->property("text").toString(), QString("Unsaved: Difficulty, MOTD"));
     capture(window, "dashboard-properties");
 
-    QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "hard")));
-    QVERIFY(propertiesTab->property("dirty").toBool());
-    QVERIFY(QMetaObject::invokeMethod(propertiesTab, "save"));
-    QVERIFY(!propertiesTab->property("dirty").toBool());
+    QVERIFY(QMetaObject::invokeMethod(findObject(page.data(), "saveButton"), "click"));
+    QVERIFY(!edits->property("dirty").toBool());
     QCOMPARE(ServerPropertiesFile::value(propertiesPath, "difficulty"), QString("hard"));
     QCOMPARE(ServerPropertiesFile::value(propertiesPath, "motd"),
              QString(QChar(0x00A7)) + "bWelcome\n" + QChar(0x00A7) + "6Since 2024");
+    QTRY_VERIFY(!message->isVisible());
 
-    //Switching tabs keeps drafts
+    //Switching tabs keeps drafts, and Discard drops them everywhere
     QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "peaceful")));
+    motdLine->setProperty("text", "&cGone");
     openTab("Files");
     QVERIFY(findObject(page.data(), "serverFilesTab"));
     capture(window, "dashboard-files");
-    openTab("Properties");
-    QVERIFY(propertiesTab->property("dirty").toBool());
-    QVERIFY(QMetaObject::invokeMethod(propertiesTab, "revert"));
-    QVERIFY(!propertiesTab->property("dirty").toBool());
+    QCOMPARE(edits->property("changes").toStringList(), QStringList({"Difficulty", "MOTD"}));
+    QVERIFY(QMetaObject::invokeMethod(findObject(page.data(), "discardButton"), "click"));
+    QVERIFY(!edits->property("dirty").toBool());
+    QCOMPARE(motdLine->property("text").toString(), QString("&bWelcome"));
+    QCOMPARE(difficulty->property("value").toString(), QString("hard"));
 
     //Files: log viewer shows the newest file, levels filter
     openTab("Files");

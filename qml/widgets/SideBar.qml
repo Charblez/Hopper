@@ -117,7 +117,7 @@ Rectangle
             text: "Home"
             iconSource: "../../rsc/icons/home.svg"
             collapsed: root.collapsed
-            checked: root.stackView.currentItem instanceof HomePage
+            checked: root._refresh >= 0 && root.stackView.currentItem instanceof HomePage
             onClicked: root.openPage("../pages/HomePage.qml")
         }
 
@@ -129,7 +129,7 @@ Rectangle
             text: "Settings"
             iconSource: "../../rsc/icons/settings.svg"
             collapsed: root.collapsed
-            checked: root.stackView.currentItem instanceof SettingsPage
+            checked: root._refresh >= 0 && root.stackView.currentItem instanceof SettingsPage
             onClicked: root.openPage("../pages/SettingsPage.qml")
         }
 
@@ -187,7 +187,7 @@ Rectangle
                         ButtonGroup.group: sideBarButtonGroup
                         collapsed: root.collapsed
                         server: recentSection.displayedServer
-                        checked: root._recentServer !== null && server === root._activeServer
+                        checked: root._refresh >= 0 && root._recentServer !== null && server === root._activeServer
                         enabled: root._recentServer !== null
                         onClicked: root.openServerDashboard(server)
                     }
@@ -245,7 +245,7 @@ Rectangle
                     width: favoritedListView.width
                     collapsed: root.collapsed
                     server: modelData
-                    checked: server !== null && server === root._activeServer
+                    checked: root._refresh >= 0 && server !== null && server === root._activeServer
                     onClicked: root.openServerDashboard(server)
                 }
 
@@ -307,27 +307,47 @@ Rectangle
     //-----------------------------------------------------------------------
     function openServerDashboard(serverData)
     {
-        if(!serverData) return
+        //Opening the same server again would throw away its page
+        if(!serverData || serverData === _activeServer) return
 
-        _lastServer = serverData
-        stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
+        _leave(() =>
+        {
+            _lastServer = serverData
+            stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
+        })
     }
 
     function openPage(page)
     {
-        stackView.replace(page, StackView.Immediate)
+        _leave(() => stackView.replace(page, StackView.Immediate))
+    }
+
+    //For when there is nothing left to save, such as after deleting the server
+    function leaveServer()
+    {
+        stackView.replace("../pages/HomePage.qml", StackView.Immediate)
+    }
+
+    //Asks about unsaved edits first
+    function _leave(proceed)
+    {
+        const page = stackView.currentItem
+        //The clicked button checked itself; put the highlight back on this page
+        if(!unsavedChanges.guard(page ? page.edits : null, proceed)) _refresh += 1
     }
 
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
     required property StackView stackView
+    required property UnsavedChangesPopup unsavedChanges
     property bool collapsed: false
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
     property Server _lastServer: null
+    property int _refresh: 0    //Re-evaluates which button is checked
     readonly property Server _recentServer: _lastServer && !_lastServer.favorited ? _lastServer : null
     readonly property Server _activeServer: stackView.currentItem instanceof ServerDashboardPage
                                            ? stackView.currentItem.server : null

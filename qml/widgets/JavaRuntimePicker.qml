@@ -24,7 +24,8 @@ StyledColumnLayout
     //When set, warns about runtimes too old for this version
     property string minecraftVersion: ""
 
-    readonly property bool hasIssue: _warning.length > 0 || _rejection.length > 0
+    readonly property bool hasIssue: issue.length > 0
+    readonly property string issue: _rejection.length > 0 ? _rejection : _warning
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -177,6 +178,6 @@ StyledColumnLayout
         wrapMode: Text.WordWrap
         font: ThemeManager.captionFont
         color: root._rejection.length > 0 ? ThemeManager.bad : ThemeManager.warning
-        text: root._rejection.length > 0 ? root._rejection : root._warning
+        text: root.issue
     }
 }

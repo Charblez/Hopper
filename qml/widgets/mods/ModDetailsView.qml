@@ -209,7 +209,7 @@ StyledColumnLayout
                 text: root._html
                 textFormat: Text.RichText
                 linkColor: ThemeManager.primary1
-                font: ThemeManager.subheadingFont
+                font: ThemeManager.bodyFont
                 lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone

@@ -12,7 +12,7 @@ import QtQuick
 //---------------------------------------------------------------------------
 // QML Definition
 //---------------------------------------------------------------------------
-ContainerRect
+Item
 {
     //-----------------------------------------------------------------------
     // Properties
@@ -203,15 +203,12 @@ ContainerRect
         ModInstalledView
         {
             objectName: "modsInstalledView"
-            width: viewport.width - ThemeManager.contentSpacingPx * 4
-            height: viewport.height - ThemeManager.contentSpacingPx * 4
-            y: ThemeManager.contentSpacingPx * 2
-            x: ThemeManager.contentSpacingPx * 2
-               + (root.activeView === root.installedViewIndex ? 0 : -viewport.width)
+            width: viewport.width
+            height: viewport.height
+            x: (root.activeView === root.installedViewIndex ? 0 : -viewport.width)
 
             manager: modManager
             networkOnline: root.networkOnline
-            contentPlural: root.contentPlural
             contentPluralLower: root.contentPluralLower
             onBrowseRequested: root._openBrowser()
             onConflictReviewRequested: conflictPopup.start()
@@ -224,11 +221,9 @@ ContainerRect
         {
             id: browserView
             objectName: "modsBrowserView"
-            width: viewport.width - ThemeManager.contentSpacingPx * 4
-            height: viewport.height - ThemeManager.contentSpacingPx * 4
-            y: ThemeManager.contentSpacingPx * 2
-            x: ThemeManager.contentSpacingPx * 2
-               + (root.activeView === root.browserViewIndex ? 0
+            width: viewport.width
+            height: viewport.height
+            x: (root.activeView === root.browserViewIndex ? 0
                   : (root.activeView === root.detailsViewIndex
                      && root.detailsReturnView === root.browserViewIndex ? -viewport.width : viewport.width))
 
@@ -253,11 +248,9 @@ ContainerRect
         {
             id: detailsView
             objectName: "modsDetailsView"
-            width: viewport.width - ThemeManager.contentSpacingPx * 4
-            height: viewport.height - ThemeManager.contentSpacingPx * 4
-            y: ThemeManager.contentSpacingPx * 2
-            x: ThemeManager.contentSpacingPx * 2
-               + (root.activeView === root.detailsViewIndex ? 0 : viewport.width)
+            width: viewport.width
+            height: viewport.height
+            x: (root.activeView === root.detailsViewIndex ? 0 : viewport.width)
 
             browser: root._browser
             installer: modInstaller
@@ -279,7 +272,7 @@ ContainerRect
     {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: ThemeManager.contentSpacingPx * 2
+        anchors.margins: ThemeManager.contentSpacingPx
         z: 10
         manager: modManager
         contentPlural: root.contentPlural

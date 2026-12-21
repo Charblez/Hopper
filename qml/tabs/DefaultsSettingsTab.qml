@@ -10,13 +10,18 @@ import QtQuick.Layouts
 SettingsTabFrame {
     id: root
     readonly property DefaultsSettings settings: SettingsManager.defaultsSettings
-    dirty: Number(minimum.text) !== settings.javaXms || Number(maximum.text) !== settings.javaXmx
-           || binary.path !== settings.javaBinary || javaArgs.text !== settings.javaArgs
-    valid: minimum.acceptableInput && maximum.acceptableInput && Number(maximum.text) >= Number(minimum.text)
-    validationMessage: qsTr("Use at least 512 MB. Maximum RAM must be at least the minimum RAM.")
+    changes: {
+        let names = []
+        if(Number(memory.minimumText) !== settings.javaXms || Number(memory.maximumText) !== settings.javaXmx)
+            names.push(qsTr("Memory"))
+        if(binary.path !== settings.javaBinary) names.push(qsTr("Java runtime"))
+        if(javaArgs.text !== settings.javaArgs) names.push(qsTr("JVM arguments"))
+        return names
+    }
+    valid: memory.valid
+    validationMessage: memory.problem
     function restore() {
-        minimum.text = settings.javaXms
-        maximum.text = settings.javaXmx
+        memory.setRange(settings.javaXms, settings.javaXmx)
         binary.path = settings.javaBinary
         javaArgs.text = settings.javaArgs
     }
@@ -27,35 +32,37 @@ SettingsTabFrame {
     }
     onRevertRequested: restore()
     onSaveRequested: {
-        if(commit(settings, { javaXms: Number(minimum.text), javaXmx: Number(maximum.text),
+        if(commit(settings, { javaXms: Number(memory.minimumText), javaXmx: Number(memory.maximumText),
             javaBinary: binary.path, javaArgs: javaArgs.text },
             function() { return SettingsManager.saveDefaultsSettings() })) restore()
     }
-    SettingsField {
-        label: qsTr("Minimum Java RAM (MB)")
-        tooltip: qsTr("Memory allocated when a server starts.")
-        StyledTextField { id: minimum; objectName: "settingsMinRam"; Layout.fillWidth: true; validator: IntValidator { bottom: 512 } }
-    }
-    SettingsField {
-        label: qsTr("Maximum Java RAM (MB)")
-        tooltip: qsTr("Upper memory limit for the Java process.")
-        StyledTextField { id: maximum; objectName: "settingsMaxRam"; Layout.fillWidth: true; validator: IntValidator { bottom: 512 } }
-    }
-    SettingsField {
-        label: qsTr("Java runtime")
-        tooltip: qsTr("Used for new servers. The system default follows java on your PATH.")
-        JavaRuntimePicker { id: binary; objectName: "settingsJavaRuntime"; Layout.fillWidth: true }
-        StyledButton {
-            Layout.alignment: Qt.AlignTop
-            text: JavaRuntimeManager.scanning ? qsTr("Scanning…") : qsTr("Rescan")
-            secondary: true
-            enabled: !JavaRuntimeManager.scanning
-            onClicked: JavaRuntimeManager.rescan()
+
+    DashboardCard {
+        title: qsTr("Java for new servers")
+        iconSource: "../../rsc/icons/cpu.svg"
+
+        MemoryRangeEditor {
+            id: memory
+            namePrefix: "settings"
+            smallestMb: 512
+            Layout.fillWidth: true
         }
-    }
-    SettingsField {
-        label: qsTr("Additional Java arguments")
-        tooltip: qsTr("Extra JVM options. Quote arguments containing spaces.")
-        StyledTextField { id: javaArgs; Layout.fillWidth: true; placeholderText: "-XX:+UseG1GC" }
+        SettingsField {
+            label: qsTr("Java runtime")
+            tooltip: qsTr("Used for new servers. The system default follows java on your PATH.")
+            JavaRuntimePicker { id: binary; objectName: "settingsJavaRuntime"; Layout.fillWidth: true }
+            StyledButton {
+                Layout.alignment: Qt.AlignTop
+                text: JavaRuntimeManager.scanning ? qsTr("Scanning…") : qsTr("Rescan")
+                secondary: true
+                enabled: !JavaRuntimeManager.scanning
+                onClicked: JavaRuntimeManager.rescan()
+            }
+        }
+        SettingsField {
+            label: qsTr("JVM arguments")
+            tooltip: qsTr("Extra JVM options. Quote arguments containing spaces.")
+            StyledTextField { id: javaArgs; Layout.fillWidth: true; placeholderText: "-XX:+UseG1GC" }
+        }
     }
 }

@@ -11,6 +11,10 @@ import QtQuick.Controls.Basic
 Item
 {
     property alias sideBar: sideBar
+    readonly property UnsavedEdits edits: stackView.currentItem ? (stackView.currentItem.edits ?? null) : null
+
+    //Runs proceed once nothing is unsaved; returns whether it ran right away
+    function guardEdits(proceed) { return unsavedChanges.guard(edits, proceed) }
 
     StackView
     {
@@ -29,7 +33,10 @@ Item
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         stackView: stackView
+        unsavedChanges: unsavedChanges
     }
+
+    UnsavedChangesPopup { id: unsavedChanges }
 
     NotificationOverlay
     {

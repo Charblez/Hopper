@@ -6,7 +6,10 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 set(test_sources ${sources})
 list(REMOVE_ITEM test_sources src/core/main.cpp)
 qt_add_executable(bootstrapTests ${test_sources} tests/BootstrapperTests.cpp)
-qt_add_executable(sideBarTests ${test_sources} tests/SideBarTests.cpp)
+qt_add_executable(sideBarTests ${test_sources}
+    tests/SideBarTests.cpp
+    tests/support/QmlTestUtils.cpp
+)
 qt_add_executable(settingsTests ${test_sources}
     tests/SettingsTests.cpp
     tests/settings/DesktopIntegrationTests.cpp

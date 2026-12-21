@@ -66,11 +66,11 @@ Rectangle
     id: root
     implicitHeight: 64
     radius: ThemeManager.innerRadiusPx
-    color: ThemeManager.surface2
+    color: ThemeManager.surface1
     border.width: ThemeManager.borderWidthPx
     border.color: root.conflict ? ThemeManager.warning
                   : rowHover.hovered ? ThemeManager.primary0
-                  : ThemeManager.surface3
+                  : ThemeManager.surface2
 
     //-----------------------------------------------------------------------
     // Behaviors
@@ -126,7 +126,7 @@ Rectangle
                 StyledText /* Name */
                 {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
                     text: root.displayName
                     textFormat: Text.PlainText
                     color: root.modEnabled ? ThemeManager.contrast : ThemeManager.contrastDull
@@ -224,7 +224,7 @@ Rectangle
                 background: Rectangle /* Track */
                 {
                     radius: height / 2
-                    color: root.modEnabled ? ThemeManager.primary0 : ThemeManager.surface1
+                    color: root.modEnabled ? ThemeManager.primary0 : ThemeManager.surface2
                     border.width: ThemeManager.borderWidthPx
                     border.color: enableSwitch.hovered ? ThemeManager.primary1
                                 : root.modEnabled ? ThemeManager.primary0

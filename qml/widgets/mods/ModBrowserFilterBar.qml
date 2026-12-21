@@ -40,12 +40,12 @@ StyledRowLayout
     //-----------------------------------------------------------------------
     function applySearchText()
     {
-        root.browser.searchText = searchField.text
+        root.browser.searchText = toolbar.text
     }
 
     function focusSearch()
     {
-        searchField.forceActiveFocus()
+        toolbar.focusSearch()
     }
 
     //-----------------------------------------------------------------------
@@ -68,118 +68,116 @@ StyledRowLayout
         }
     }
 
-    Rectangle /* Source Switch */
+    PageToolbar
     {
-        objectName: "modsSourceSwitch"
-        visible: root._curseForgeAvailable
-        enabled: root.networkOnline
-        opacity: enabled ? 1.0 : 0.4
-        implicitWidth: sourceRow.implicitWidth + 8
-        implicitHeight: ThemeManager.fieldHeightPx
-        radius: ThemeManager.innerRadiusPx
-        color: "transparent"
-        border.width: ThemeManager.borderWidthPx
-        border.color: ThemeManager.surface3
-
-        Row
-        {
-            id: sourceRow
-            anchors.centerIn: parent
-            spacing: 2
-
-            ModSegmentButton
-            {
-                objectName: "modsSourceModrinth"
-                text: "Modrinth"
-                selected: root.browser.source !== "curseforge"
-                onClicked: root.browser.source = "modrinth"
-            }
-
-            ModSegmentButton
-            {
-                objectName: "modsSourceCurseForge"
-                text: "CurseForge"
-                selected: root.browser.source === "curseforge"
-                onClicked: root.browser.source = "curseforge"
-            }
-        }
-    }
-
-    StyledTextField
-    {
-        id: searchField
-        objectName: "modsBrowserSearch"
-        Layout.fillWidth: true
-        placeholderText: qsTr("Search")
-        enabled: root.networkOnline
-        iconSourceEmpty: "../../rsc/icons/search.svg"
+        id: toolbar
+        searchName: "modsBrowserSearch"
+        searchEnabled: root.networkOnline
+        resultText: root.browser.totalHits > 0 ? qsTr("%1 results").arg(root.browser.totalHits) : ""
         onTextChanged: searchDebounce.restart()
-    }
 
-    IconButton /* Mods Type */
-    {
-        objectName: "modsTypeModsButton"
-        visible: root.modpacksSupported
-        implicitWidth: ThemeManager.fieldHeightPx
-        implicitHeight: ThemeManager.fieldHeightPx
-        enabled: root.networkOnline
-        active: !root._browsingModpacks
-        iconSource: "../../rsc/icons/puzzle.svg"
-        toolTipText: root.contentPlural
-        onClicked: root.browser.modpacks = false
-    }
-
-    IconButton /* Modpacks Type */
-    {
-        objectName: "modsTypeModpacksButton"
-        visible: root.modpacksSupported
-        implicitWidth: ThemeManager.fieldHeightPx
-        implicitHeight: ThemeManager.fieldHeightPx
-        enabled: root.networkOnline
-        active: root._browsingModpacks
-        iconSource: "../../rsc/icons/layers.svg"
-        toolTipText: qsTr("Modpacks")
-        onClicked: root.browser.modpacks = true
-    }
-
-    ModServerSideChip
-    {
-        visible: !root._browsingModpacks
-        browser: root.browser
-        networkOnline: root.networkOnline
-        contentPluralLower: root.contentPluralLower
-        onToggled:
+        leading: Rectangle /* Source Switch */
         {
-            searchDebounce.stop()
-            root.applySearchText()
-            root.browser.serverSideOnly = !root.browser.serverSideOnly
+            objectName: "modsSourceSwitch"
+            visible: root._curseForgeAvailable
+            enabled: root.networkOnline
+            opacity: enabled ? 1.0 : 0.4
+            implicitWidth: sourceRow.implicitWidth + 8
+            implicitHeight: ThemeManager.fieldHeightPx
+            radius: ThemeManager.innerRadiusPx
+            color: "transparent"
+            border.width: ThemeManager.borderWidthPx
+            border.color: ThemeManager.surface3
+
+            Row
+            {
+                id: sourceRow
+                anchors.centerIn: parent
+                spacing: 2
+
+                ModSegmentButton
+                {
+                    objectName: "modsSourceModrinth"
+                    text: "Modrinth"
+                    selected: root.browser.source !== "curseforge"
+                    onClicked: root.browser.source = "modrinth"
+                }
+
+                ModSegmentButton
+                {
+                    objectName: "modsSourceCurseForge"
+                    text: "CurseForge"
+                    selected: root.browser.source === "curseforge"
+                    onClicked: root.browser.source = "curseforge"
+                }
+            }
         }
-    }
 
-    IconButton /* Hide Installed Chip */
-    {
-        objectName: "modsHideInstalledChip"
-        visible: !root._browsingModpacks
-        implicitWidth: ThemeManager.fieldHeightPx
-        implicitHeight: ThemeManager.fieldHeightPx
-        enabled: root.networkOnline
-        active: root.hideInstalled
-        iconSource: "../../rsc/icons/eyeOff.svg"
-        toolTipText: root.hideInstalled ? qsTr("Show installed") : qsTr("Hide installed")
-        onClicked: root.hideInstalled = !root.hideInstalled
-    }
+        IconButton /* Mods Type */
+        {
+            objectName: "modsTypeModsButton"
+            visible: root.modpacksSupported
+            implicitWidth: ThemeManager.fieldHeightPx
+            implicitHeight: ThemeManager.fieldHeightPx
+            enabled: root.networkOnline
+            active: !root._browsingModpacks
+            iconSource: "../../rsc/icons/puzzle.svg"
+            toolTipText: root.contentPlural
+            onClicked: root.browser.modpacks = false
+        }
 
-    CategoryFilterButton
-    {
-        objectName: "modsCategoryFilterButton"
-        namePrefix: "mods"
-        implicitHeight: ThemeManager.fieldHeightPx
-        enabled: root.networkOnline
-        categories: root.browser.categories
-        selected: root.browser.selectedCategories
-        loading: root.browser.categoriesLoading
-        onOpening: root.browser.fetchCategories()
-        onCategoryToggled: (name) => root.browser.toggleCategory(name)
-        onClearRequested: root.browser.clearCategories()
+        IconButton /* Modpacks Type */
+        {
+            objectName: "modsTypeModpacksButton"
+            visible: root.modpacksSupported
+            implicitWidth: ThemeManager.fieldHeightPx
+            implicitHeight: ThemeManager.fieldHeightPx
+            enabled: root.networkOnline
+            active: root._browsingModpacks
+            iconSource: "../../rsc/icons/layers.svg"
+            toolTipText: qsTr("Modpacks")
+            onClicked: root.browser.modpacks = true
+        }
+
+        ModServerSideChip
+        {
+            visible: !root._browsingModpacks
+            browser: root.browser
+            networkOnline: root.networkOnline
+            contentPluralLower: root.contentPluralLower
+            onToggled:
+            {
+                searchDebounce.stop()
+                root.applySearchText()
+                root.browser.serverSideOnly = !root.browser.serverSideOnly
+            }
+        }
+
+        IconButton /* Hide Installed Chip */
+        {
+            objectName: "modsHideInstalledChip"
+            visible: !root._browsingModpacks
+            implicitWidth: ThemeManager.fieldHeightPx
+            implicitHeight: ThemeManager.fieldHeightPx
+            enabled: root.networkOnline
+            active: root.hideInstalled
+            iconSource: "../../rsc/icons/eyeOff.svg"
+            toolTipText: root.hideInstalled ? qsTr("Show installed") : qsTr("Hide installed")
+            onClicked: root.hideInstalled = !root.hideInstalled
+        }
+
+        CategoryFilterButton
+        {
+            objectName: "modsCategoryFilterButton"
+            namePrefix: "mods"
+            implicitHeight: ThemeManager.fieldHeightPx
+            enabled: root.networkOnline
+            categories: root.browser.categories
+            selected: root.browser.selectedCategories
+            loading: root.browser.categoriesLoading
+            onOpening: root.browser.fetchCategories()
+            onCategoryToggled: (name) => root.browser.toggleCategory(name)
+            onClearRequested: root.browser.clearCategories()
+        }
     }
 }

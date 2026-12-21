@@ -1,7 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: SaveBar.qml
 // Author: Charles Bassani
-// Description: Bar with a status message and Revert / Save buttons
+// Description: Slides in while a page has unsaved edits, names them, and
+//              saves or discards them together
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -12,91 +13,95 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 // QML Definition
 //---------------------------------------------------------------------------
-Rectangle
+Item
 {
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property color accent: ThemeManager.primary0
-    property string message: ""
-    property color messageColor: ThemeManager.contrast
-    property bool wrapMessage: false
-    property bool buttonsVisible: true
-    property bool revertEnabled: true
-    property bool saveEnabled: true
+    required property UnsavedEdits edits
 
     //-----------------------------------------------------------------------
-    // Aliases
+    // Internal Properties
     //-----------------------------------------------------------------------
-    property alias saveButton: saveButton
-
-    //-----------------------------------------------------------------------
-    // Signals
-    //-----------------------------------------------------------------------
-    signal revertRequested()
-    signal saveRequested()
+    readonly property bool _hasProblem: edits.problem.length > 0
+    readonly property string _message: _hasProblem ? edits.problem
+                                     : edits.dirty ? qsTr("Unsaved: %1").arg(edits.summary) : ""
+    property string _shownMessage: ""    //Stays while the bar slides out
+    property real _reveal: edits.dirty ? 1.0 : 0.0
 
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    implicitHeight: row.implicitHeight + ThemeManager.contentSpacingPx * 2
-    radius: ThemeManager.outerRadiusPx
-    color: ThemeManager.surface1
-    border.color: accent
-    border.width: ThemeManager.borderWidthPx
+    Layout.fillWidth: true
+    implicitHeight: bar.implicitHeight * _reveal
+    visible: _reveal > 0
+    opacity: _reveal
+    clip: true
+    on_MessageChanged: if(_message.length > 0) _shownMessage = _message
+
+    //-----------------------------------------------------------------------
+    // Behaviors
+    //-----------------------------------------------------------------------
+    Behavior on _reveal { StyledNumberAnimation {} }
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    StyledRowLayout
+    Rectangle
     {
-        id: row
-        anchors.fill: parent
-        anchors.leftMargin: ThemeManager.contentSpacingPx * 2
-        anchors.rightMargin: ThemeManager.contentSpacingPx * 1.5
-        anchors.topMargin: ThemeManager.contentSpacingPx
-        anchors.bottomMargin: ThemeManager.contentSpacingPx
-        spacing: ThemeManager.contentSpacingPx * 1.25
+        id: bar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: implicitHeight
+        implicitHeight: row.implicitHeight + ThemeManager.contentSpacingPx * 2
+        radius: ThemeManager.outerRadiusPx
+        color: ThemeManager.surface1
+        border.color: root._hasProblem ? ThemeManager.bad : ThemeManager.primary0
+        border.width: ThemeManager.borderWidthPx
 
-        Rectangle /* Status Dot */
+        StyledRowLayout
         {
-            width: 8
-            height: 8
-            radius: 4
-            color: root.accent
-        }
+            id: row
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: ThemeManager.contentSpacingPx * 2
+            anchors.rightMargin: ThemeManager.contentSpacingPx
 
-        StyledText
-        {
-            Layout.fillWidth: true
-            wrapMode: root.wrapMessage ? Text.WordWrap : Text.NoWrap
-            color: root.messageColor
-            text: root.message
-        }
+            StyledText
+            {
+                objectName: "saveBarMessage"
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                textFormat: Text.PlainText
+                color: root._hasProblem ? ThemeManager.bad : ThemeManager.contrast
+                text: root._shownMessage
+            }
 
-        StyledButton
-        {
-            implicitWidth: 100
-            iconSize: 15
-            iconSource: "../../rsc/icons/undo.svg"
-            text: qsTr("Revert")
-            secondary: true
-            visible: root.buttonsVisible
-            enabled: root.revertEnabled
-            onClicked: root.revertRequested()
-        }
+            StyledButton
+            {
+                objectName: "discardButton"
+                implicitWidth: 110
+                iconSize: 15
+                iconSource: "../../rsc/icons/undo.svg"
+                text: qsTr("Discard")
+                secondary: true
+                onClicked: root.edits.revert()
+            }
 
-        StyledButton
-        {
-            id: saveButton
-            implicitWidth: 100
-            iconSize: 15
-            iconSource: "../../rsc/icons/check.svg"
-            text: qsTr("Save")
-            visible: root.buttonsVisible
-            enabled: root.saveEnabled
-            onClicked: root.saveRequested()
+            StyledButton
+            {
+                objectName: "saveButton"
+                implicitWidth: 100
+                iconSize: 15
+                iconSource: "../../rsc/icons/check.svg"
+                text: qsTr("Save")
+                enabled: root.edits.valid
+                onClicked: root.edits.save()
+            }
         }
     }
 }

@@ -48,8 +48,16 @@ void DesktopSettingsHandler::attachWindow(QWindow* argp_window)
     };
     mp_menu->addAction(tr("Open Hopper"), this, restore);
     mp_menu->addSeparator();
-    mp_menu->addAction(tr("Quit Hopper"), this, [this]() {
+    mp_menu->addAction(tr("Quit Hopper"), this, [this, restore]() {
         m_quitting = true;
+        if(mp_window && mp_window->property("hasUnsavedEdits").toBool())
+        {
+            //The window asks what to do with them, and closes itself after
+            restore();
+            mp_window->close();
+            m_quitting = false;
+            return;
+        }
         if(mp_tray) mp_tray->hide();
         QCoreApplication::quit();
     });

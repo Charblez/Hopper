@@ -48,7 +48,10 @@ Item
         {
             id: nameText
             anchors.centerIn: parent
-            font.pixelSize: Math.max(10, Math.round(root.height * 0.28)) // Scales with the icon
+            //Scales with the icon
+            font.family: ThemeManager.font
+            font.weight: Font.DemiBold
+            font.pixelSize: Math.max(10, Math.round(root.height * 0.28))
 
             text:
             {

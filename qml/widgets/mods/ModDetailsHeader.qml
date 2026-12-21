@@ -88,7 +88,7 @@ StyledRowLayout
             StyledText /* Title */
             {
                 Layout.fillWidth: true
-                Layout.maximumWidth: implicitWidth
+                Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
                 text: root.title
                 textFormat: Text.PlainText
                 font: ThemeManager.headingFont

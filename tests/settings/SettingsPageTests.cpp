@@ -95,6 +95,9 @@ void SettingsPageTests::settingsPage()
     QVERIFY(networkTab->property("saveFailed").toBool());
     QCOMPARE(manager.networkSettings()->concurrentOperations(), 3);
     QCOMPARE(concurrency->property("text").toString(), "4");
+    auto* edits = page->findChild<QObject*>("settingsEdits");
+    QVERIFY(edits && edits->property("dirty").toBool());
+    QVERIFY(edits->property("problem").toString().contains("Concurrent requests"));
     QVERIFY(QDir().rmdir(file));
     QVERIFY(QFile::rename(file + ".backup", file));
     QVERIFY(QMetaObject::invokeMethod(networkTab, "saveRequested"));
@@ -137,6 +140,9 @@ void SettingsPageTests::settingsPage()
     if(!screenshots.isEmpty()) {
         QTest::qWait(100);
         QVERIFY(window.grabWindow().save(screenshots + "/settings-app.png"));
+        tabs->setProperty("currentIndex", 1);
+        QTest::qWait(300);
+        QVERIFY(window.grabWindow().save(screenshots + "/settings-defaults.png"));
         tabs->setProperty("currentIndex", 2);
         QTest::qWait(100);
         QVERIFY(window.grabWindow().save(screenshots + "/settings-network.png"));

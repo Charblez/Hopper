@@ -19,9 +19,13 @@ StyledRowLayout
     // Properties
     //-----------------------------------------------------------------------
     property string iconUrl: ""
-    property bool resettable: false
-    readonly property bool nameValid: !ServerManager.serverListModel.containsName(serverNameTF.text)
-                                      && serverNameTF.text !== ""
+    readonly property bool nameValid: name.length > 0 && !_nameTaken
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property bool _nameTaken: ServerManager.serverListModel.containsName(serverNameTF.text)
+    property bool _nameTouched: false    //An empty name is only a mistake once one was typed
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -29,109 +33,95 @@ StyledRowLayout
     property alias name: serverNameTF.text
 
     //-----------------------------------------------------------------------
-    // Signals
+    // Functions
     //-----------------------------------------------------------------------
-    signal resetRequested()
+    function reset()
+    {
+        name = ""
+        iconUrl = ""
+        _nameTouched = false
+    }
 
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
+    spacing: ThemeManager.contentSpacingPx * 1.5
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    FileDialog /* Server Icon Dialog */
+    FileDialog
     {
         id: serverIconDialog
-
         fileMode: FileDialog.OpenFile
-        nameFilters: ["Image files (*.png *.jpg *.jpeg *.bmp)"]
+        nameFilters: [qsTr("Image files (*.png *.jpg *.jpeg *.bmp)")]
         onAccepted: root.iconUrl = selectedFile
     }
 
-    ServerIcon /* Server Icon */
+    ServerIcon
     {
-        Layout.preferredHeight: serverNameColumn.implicitHeight
-        Layout.preferredWidth: serverNameColumn.implicitHeight
-
+        Layout.alignment: Qt.AlignTop
+        Layout.preferredHeight: 58
+        Layout.preferredWidth: 58
         borderWidth: 2
-        blur: iconHoverHandler.hovered
-
         serverName: serverNameTF.text
         source: root.iconUrl
-
-        HoverHandler
-        {
-            id: iconHoverHandler
-        }
-
-        /* Remove Icon Button */
-        StyledButton
-        {
-            implicitHeight: ThemeManager.fieldHeightPx
-            implicitWidth: height
-
-            backgroundColor: ThemeManager.bad
-            backgroundColorHovered: ThemeManager.bad
-            contentColor: ThemeManager.contrast
-            contentColorHovered: ThemeManager.contrast
-            iconSource: "../../rsc/icons/cross.svg"
-
-            anchors.centerIn: parent
-
-            enabled: opacity > 0
-            opacity: (root.iconUrl !== "" && iconHoverHandler.hovered) ? 1.0 : 0.0
-
-            onClicked: root.iconUrl = ""
-
-            Behavior on opacity { StyledNumberAnimation {} }
-        }
     }
 
-    StyledColumnLayout /* Server Name & Change Icon Button & Reset Button */
+    StyledColumnLayout /* Name */
     {
-        id: serverNameColumn
+        Layout.fillWidth: true
+        spacing: 4
 
-        StyledText /* Server Name Text */
+        StyledText
         {
-            text: root.nameValid ? "Server Name"
-                  : serverNameTF.text === "" ? "Server Name Empty"
-                  : "Server Name Taken"
-            color: root.nameValid ? ThemeManager.contrast : ThemeManager.bad
+            text: qsTr("Name")
+            font: ThemeManager.captionFont
+            color: ThemeManager.contrastDull
         }
 
-        StyledTextField /* Server Name TextField */
+        StyledRowLayout
         {
-            id: serverNameTF
             Layout.fillWidth: true
-            placeholderText: "My World"
 
-            validator: RegularExpressionValidator
+            StyledTextField
             {
-                regularExpression: /^[^\\/:*?"<>|]+$/
+                id: serverNameTF
+                objectName: "newServerName"
+                Layout.fillWidth: true
+                placeholderText: qsTr("My World")
+                onTextChanged: if(text.length > 0) root._nameTouched = true
+
+                validator: RegularExpressionValidator
+                {
+                    regularExpression: /^[^\\/:*?"<>|]+$/
+                }
+            }
+
+            StyledButton /* Choose or Remove Icon */
+            {
+                implicitWidth: ThemeManager.fieldHeightPx
+                secondary: true
+                iconSize: 16
+                iconSource: root.iconUrl.length > 0 ? "../../rsc/icons/cross.svg" : "../../rsc/icons/image.svg"
+                onClicked: root.iconUrl.length > 0 ? root.iconUrl = "" : serverIconDialog.open()
+
+                StyledToolTip
+                {
+                    visible: parent.hovered
+                    text: root.iconUrl.length > 0 ? qsTr("Remove icon") : qsTr("Choose an icon")
+                }
             }
         }
 
-        /* Change Icon Button & Reset Button */
-        RowLayout
+        StyledText /* Problem */
         {
-            StyledButton
-            {
-                text: "Change Icon"
-                secondary: true
-                onClicked: serverIconDialog.open()
-            }
-
-            HorizontalSpacer {}
-
-            StyledButton
-            {
-                text: "Reset"
-                enabled: root.resettable
-                secondary: true
-                onClicked: root.resetRequested()
-            }
+            objectName: "newServerNameProblem"
+            font: ThemeManager.captionFont
+            color: ThemeManager.bad
+            text: root._nameTaken ? qsTr("Another server already has this name.")
+                  : root._nameTouched && root.name.length === 0 ? qsTr("Enter a name.") : ""
         }
     }
 }

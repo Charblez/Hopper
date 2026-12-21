@@ -1,158 +1,122 @@
 //---------------------------------------------------------------------------
 // Filename: NewServerJavaSection.qml
 // Author: Charles Bassani
-// Description: Collapsible Java runtime, memory and JVM argument choices for
-//              a new server
+// Description: Advanced Java choices for a new server, opened from a
+//              chevron row
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
 //---------------------------------------------------------------------------
-ExpandableSection
+StyledColumnLayout
 {
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property DefaultsSettings defaults
+    property bool open: false
     property string minecraftVersion: ""
-    readonly property bool valid: !(javaRamContainer.xmsEmpty
-                                    || javaRamContainer.xmxEmpty
-                                    || javaRamContainer.xmsGreater)
-    readonly property bool modified: +javaXmsTF.text !== defaults.javaXms
-                                     || +javaXmxTF.text !== defaults.javaXmx
-                                     || javaArgsTF.text !== defaults.javaArgs
-                                     || javaPicker.path !== defaults.javaBinary
 
     //-----------------------------------------------------------------------
     // Aliases
     //-----------------------------------------------------------------------
-    property alias minimumRam: javaXmsTF.text
-    property alias maximumRam: javaXmxTF.text
     property alias javaArgs: javaArgsTF.text
     property alias javaPath: javaPicker.path
-
-    //-----------------------------------------------------------------------
-    // Functions
-    //-----------------------------------------------------------------------
-    function reset()
-    {
-        javaArgsTF.text = defaults.javaArgs
-        javaXmsTF.text = defaults.javaXms
-        javaXmxTF.text = defaults.javaXmx
-        javaPicker.path = defaults.javaBinary
-    }
 
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
+    spacing: 0
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    contentItem: ColumnLayout
+    AbstractButton /* Chevron Row */
     {
-        anchors.fill: parent
-        spacing: ThemeManager.contentSpacingPx
+        id: header
+        objectName: "newServerAdvancedButton"
+        Layout.fillWidth: true
+        implicitHeight: 28
+        hoverEnabled: true
+        Accessible.name: qsTr("Advanced")
+        onClicked: root.open = !root.open
 
-        SectionHeader { text: "Java" }
-
-        StyledText
+        contentItem: StyledRowLayout
         {
-            text: "Runtime"
-        }
-
-        JavaRuntimePicker
-        {
-            id: javaPicker
-            Layout.fillWidth: true
-            minecraftVersion: root.minecraftVersion
-        }
-
-        StyledRowLayout /* Min & Max RAM */
-        {
-            id: javaRamContainer
-            Layout.fillWidth: true
-
-            readonly property bool xmsEmpty: javaXmsTF.text.length === 0
-            readonly property bool xmxEmpty: javaXmxTF.text.length === 0
-            readonly property bool xmsGreater: +javaXmsTF.text > +javaXmxTF.text
-
-            StyledColumnLayout /* Min RAM */
+            SvgIcon
             {
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
+                size: 14
+                source: "../../rsc/icons/chevron.svg"
+                rotation: root.open ? 90 : 0
+                color: header.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
 
-                StyledText
-                {
-                    text: javaRamContainer.xmsEmpty ? "Min RAM (MB) Empty"
-                                                    : javaRamContainer.xmsGreater ? "Higher than Max RAM"
-                                                    : "Min RAM (MB)"
-                    color: javaRamContainer.xmsEmpty || javaRamContainer.xmsGreater ? ThemeManager.bad : ThemeManager.contrast
-                }
-
-                StyledTextField
-                {
-                    id: javaXmsTF
-                    Layout.fillWidth: true
-                    text: root.defaults.javaXms
-                    placeholderText: "Min"
-
-                    validator: IntValidator
-                    {
-                        bottom: 1
-                        top: 2147483647
-                    }
-                }
+                Behavior on rotation { StyledNumberAnimation {} }
             }
 
-            StyledColumnLayout /* Max RAM */
+            StyledText
+            {
+                text: qsTr("Advanced")
+                color: header.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
+            }
+
+            StyledText /* Would go unseen while closed */
             {
                 Layout.fillWidth: true
-                Layout.preferredWidth: 1
-
-                StyledText
-                {
-                    text: javaRamContainer.xmxEmpty ? "Max RAM (MB) Empty"
-                                                    : javaRamContainer.xmsGreater ? "Lower than Min RAM"
-                                                    : "Max RAM (MB)"
-                    color: javaRamContainer.xmxEmpty || javaRamContainer.xmsGreater ? ThemeManager.bad : ThemeManager.contrast
-                }
-
-                StyledTextField
-                {
-                    id: javaXmxTF
-                    objectName: "newServerMaxRam"
-                    Layout.fillWidth: true
-                    text: root.defaults.javaXmx
-                    placeholderText: "Max"
-
-                    validator: IntValidator
-                    {
-                        bottom: 1
-                        top: 2147483647
-                    }
-                }
+                horizontalAlignment: Text.AlignRight
+                font: ThemeManager.captionFont
+                color: ThemeManager.warning
+                text: root.open ? "" : javaPicker.issue
             }
-        }
 
-        /* JVM Args */
-        StyledText
-        {
-            text: "Custom JVM Args"
+            HorizontalSpacer {}
         }
+    }
 
-        StyledTextField
+    ExpandableSection
+    {
+        Layout.fillWidth: true
+        open: root.open
+
+        contentItem: StyledColumnLayout
         {
-            id: javaArgsTF
-            Layout.fillWidth: true
-            placeholderText: "No Args"
-            text: root.defaults.javaArgs
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: 4
+
+            StyledText
+            {
+                text: qsTr("Java runtime")
+                font: ThemeManager.captionFont
+                color: ThemeManager.contrastDull
+            }
+
+            JavaRuntimePicker
+            {
+                id: javaPicker
+                Layout.fillWidth: true
+                minecraftVersion: root.minecraftVersion
+            }
+
+            StyledText
+            {
+                Layout.topMargin: 4
+                text: qsTr("JVM arguments")
+                font: ThemeManager.captionFont
+                color: ThemeManager.contrastDull
+            }
+
+            StyledTextField
+            {
+                id: javaArgsTF
+                Layout.fillWidth: true
+                placeholderText: "-XX:+UseG1GC"
+            }
         }
     }
 }

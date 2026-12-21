@@ -16,12 +16,6 @@ import QtQuick.Layouts
 StyledRowLayout
 {
     //-----------------------------------------------------------------------
-    // Properties
-    //-----------------------------------------------------------------------
-    //Width of the snapshot toggle, so rows below can line up with the combo
-    readonly property real labelWidth: showSnapshotsCB.width + snapshotsText.width + ThemeManager.contentSpacingPx
-
-    //-----------------------------------------------------------------------
     // Aliases
     //-----------------------------------------------------------------------
     property alias currentIndex: versionCombo.currentIndex
@@ -44,17 +38,6 @@ StyledRowLayout
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    StyledCheckBox /* Snapshots CheckBox */
-    {
-        id: showSnapshotsCB
-    }
-
-    StyledText
-    {
-        id: snapshotsText
-        text: "Snapshots"
-    }
-
     VersionListFilterProxyModel /* Version List Filter Model */
     {
         id: versionListFilterProxyModel
@@ -117,5 +100,15 @@ StyledRowLayout
             color: ThemeManager.contrastDull
             text: qsTr("No versions yet. Hopper downloads the list when it's online.")
         }
+    }
+
+    StyledCheckBox /* Snapshots CheckBox */
+    {
+        id: showSnapshotsCB
+    }
+
+    StyledText
+    {
+        text: qsTr("Snapshots")
     }
 }

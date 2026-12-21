@@ -18,8 +18,19 @@ ApplicationWindow
     title: qsTr("Hopper Server Manager")
     color: "#111315"
     onClosing: function(close) {
-        if(Bootstrapper.ready && SettingsManager.hideToTray()) close.accepted = false
+        if(leaving || !Bootstrapper.ready) return
+        if(SettingsManager.hideToTray())
+            close.accepted = false
+        else if(hasUnsavedEdits)
+        {
+            close.accepted = false
+            mainContent.guardEdits(() => { leaving = true; window.close() })
+        }
     }
+
+    // Read by the tray's Quit, which has to show the window to ask about them.
+    readonly property bool hasUnsavedEdits: mainContent !== null && mainContent.edits !== null && mainContent.edits.dirty
+    property bool leaving: false
 
     // Preserve the window API used by navigation and popup blur effects.
     readonly property Item mainContent: contentLoader.item

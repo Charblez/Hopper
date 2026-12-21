@@ -2,7 +2,6 @@
 // Filename: MemoryRangeEditor.qml
 // Author: Charles Bassani
 // Description: Edits a minimum and maximum Java heap size with presets,
-//
 //              a slider and number fields kept in step
 //---------------------------------------------------------------------------
 import Hopper 1.0
@@ -20,8 +19,19 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
+    property string namePrefix: ""    //Field objectNames are this plus MinRam and MaxRam
+    property int smallestMb: 1
+    readonly property string problem: !xmsField.acceptableInput || !xmxField.acceptableInput
+                                      ? qsTr("Memory needs at least %1 MB for both.").arg(smallestMb)
+                                      : !valid ? qsTr("Max memory must be at least the min.") : ""
     readonly property bool valid: xmsField.acceptableInput && xmxField.acceptableInput
                                   && Number(xmxField.text) >= Number(xmsField.text)
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property int _installedMb: JavaRuntimeManager.installedMemoryMb
+    readonly property bool _overInstalled: _installedMb > 0 && Number(xmxField.text) > _installedMb
 
     //-----------------------------------------------------------------------
     // Aliases
@@ -86,7 +96,7 @@ StyledColumnLayout
 
         Repeater
         {
-            model: [2048, 4096, 6144, 8192]
+            model: [2048, 4096, 6144, 8192].filter(mb => root._installedMb <= 0 || mb <= root._installedMb)
 
             StyledButton
             {
@@ -112,7 +122,9 @@ StyledColumnLayout
         id: memSlider
         Layout.fillWidth: true
         from: 512
-        to: Math.max(16384, Number(xmxField.text) || 4096)
+        //Ends at what this computer has, unless more is already typed in
+        to: Math.max(root._installedMb > 0 ? Math.floor(root._installedMb / 512) * 512 : 16384,
+                     Number(xmxField.text) || 0, 1024)
         stepSize: 512
         snapMode: RangeSlider.SnapAlways
         rangeColor: root.valid ? ThemeManager.primary0 : ThemeManager.bad
@@ -136,9 +148,10 @@ StyledColumnLayout
             StyledTextField
             {
                 id: xmsField
+                objectName: root.namePrefix + "MinRam"
                 Layout.fillWidth: true
                 placeholderText: "1024"
-                validator: IntValidator { bottom: 1 }
+                validator: IntValidator { bottom: root.smallestMb }
                 onTextChanged: if(!memSlider.first.pressed && acceptableInput) root._syncSliderFromFields()
             }
         }
@@ -151,11 +164,22 @@ StyledColumnLayout
             StyledTextField
             {
                 id: xmxField
+                objectName: root.namePrefix + "MaxRam"
                 Layout.fillWidth: true
                 placeholderText: "4096"
-                validator: IntValidator { bottom: 1 }
+                validator: IntValidator { bottom: root.smallestMb }
                 onTextChanged: if(!memSlider.second.pressed && acceptableInput) root._syncSliderFromFields()
             }
         }
+    }
+
+    StyledText /* Problem or Warning */
+    {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        font: ThemeManager.captionFont
+        color: root.problem.length > 0 ? ThemeManager.bad : ThemeManager.warning
+        text: root.problem.length > 0 ? root.problem
+              : root._overInstalled ? qsTr("More than the %1 GB in this computer.").arg((root._installedMb / 1024).toFixed(0)) : ""
     }
 }

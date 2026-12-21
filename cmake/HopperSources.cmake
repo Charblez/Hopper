@@ -163,6 +163,8 @@ set(sources
         src/java/JavaRuntimeListModel.cpp
         src/java/JavaRuntimeManager.h
         src/java/JavaRuntimeManager.cpp
+        src/java/SystemMemory.h
+        src/java/SystemMemory.cpp
     #properties
         src/properties/ServerPropertiesFile.h
         src/properties/ServerPropertiesFile.cpp

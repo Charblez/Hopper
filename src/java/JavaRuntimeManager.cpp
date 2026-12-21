@@ -12,6 +12,7 @@
 
 #include "src/core/Logging.h"
 #include "src/java/JavaRuntimeDiscovery.h"
+#include "src/java/SystemMemory.h"
 #include "src/version/VersionUtils.h"
 
 //---------------------------------------------------------------------------
@@ -148,6 +149,7 @@ QString JavaRuntimeManager::bestRuntimeFor(const QString& arg_minecraftVersion) 
 // Getters/Setters
 //---------------------------------------------------------------------------
 JavaRuntimeListModel* JavaRuntimeManager::runtimeListModel() { return &m_runtimeListModel; }
+int JavaRuntimeManager::installedMemoryMb() const { return SystemMemory::installedMb(); }
 bool JavaRuntimeManager::scanning() const { return m_scanning; }
 
 //---------------------------------------------------------------------------

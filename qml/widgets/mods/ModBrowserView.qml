@@ -92,7 +92,7 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    StyledRowLayout /* Back, Breadcrumb & Result Count */
+    StyledRowLayout /* Back & Breadcrumb */
     {
         Layout.fillWidth: true
         spacing: 6
@@ -122,13 +122,6 @@ StyledColumnLayout
         }
 
         HorizontalSpacer {}
-
-        StyledText /* Result Count */
-        {
-            text: root.browser.totalHits > 0 ? qsTr("%1 results").arg(root.browser.totalHits) : ""
-            color: ThemeManager.contrastDull
-            font: ThemeManager.captionFont
-        }
     }
 
     ModBrowserFilterBar
@@ -147,8 +140,6 @@ StyledColumnLayout
         Layout.fillWidth: true
         browser: root.browser
     }
-
-    Separator {}
 
     Item
     {

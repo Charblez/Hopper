@@ -41,8 +41,9 @@ set(qml_sources
         qml/popups/HomePageSortPopup.qml
         qml/popups/ModConflictPopup.qml
         qml/popups/ModpackPopup.qml
+        qml/popups/UnsavedChangesPopup.qml
     #widgets
-        qml/widgets/FlavorRadioButton.qml
+        qml/widgets/FlavorPicker.qml
         qml/widgets/VersionComboItem.qml
         qml/widgets/VersionPicker.qml
         qml/widgets/FlavorBuildSection.qml
@@ -69,7 +70,10 @@ set(qml_sources
         qml/widgets/StartStopButton.qml
         qml/widgets/JavaRuntimePicker.qml
         qml/widgets/MemoryRangeEditor.qml
-        qml/widgets/TabHeader.qml
+        qml/widgets/PageColumn.qml
+        qml/widgets/PageTabBar.qml
+        qml/widgets/PageToolbar.qml
+        qml/widgets/UnsavedEdits.qml
         qml/widgets/FeedbackBanner.qml
         qml/widgets/NotificationOverlay.qml
         qml/widgets/DashboardCard.qml
@@ -95,7 +99,6 @@ set(qml_sources
         qml/widgets/mods/ModBrowserFilterBar.qml
         qml/widgets/mods/ModBrowserView.qml
         qml/widgets/mods/ModCategoryChips.qml
-        qml/widgets/mods/ModCountBadge.qml
         qml/widgets/mods/ModCrumb.qml
         qml/widgets/mods/ModCrumbSeparator.qml
         qml/widgets/mods/ModDetailsHeader.qml
