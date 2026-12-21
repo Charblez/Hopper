@@ -33,6 +33,7 @@ ToolTip
     contentItem: StyledText
     {
         text: root.text
+        textFormat: Text.PlainText
         font.pixelSize: 12
         font.weight: Font.Normal
         wrapMode: Text.WordWrap

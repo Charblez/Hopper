@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "src/mods/ModpackFiles.h"
 #include "src/mods/ZipArchive.h"
 #include "tests/support/TestFiles.h"
 #include "tests/support/ZipBuilder.h"
@@ -31,17 +32,12 @@ void ZipArchiveTests::roundTrip()
     ZipArchive archive(path);
     QString error;
     QVERIFY2(archive.open(&error), qPrintable(error));
-    QCOMPARE(archive.entries().size(), 7);
-    QVERIFY(archive.entries()[1].isDirectory());
-    QVERIFY(!archive.find("missing"));
-
-    const ZipArchive::Entry* manifest = archive.find("manifest.json");
-    QVERIFY(manifest);
-    QCOMPARE(archive.read(*manifest, &error), QByteArray("{}"));
 
     const QDir out(dir.filePath("out"));
     QVERIFY2(archive.extractAll(out.path(), &error), qPrintable(error));
     QVERIFY(error.isEmpty());
+    QCOMPARE(readFile(out.filePath("manifest.json")), QByteArray("{}"));
+    QVERIFY(QFileInfo(out.filePath("overrides")).isDir());
     QCOMPARE(readFile(out.filePath("overrides/stored.bin")), large);
     QCOMPARE(readFile(out.filePath("overrides/deflated.bin")), large);
     QVERIFY(QFile::exists(out.filePath("overrides/empty.txt")));
@@ -153,7 +149,7 @@ void ZipArchiveTests::openRejectsUnreadableArchives()
     QVERIFY(!error.isEmpty());
 }
 
-void ZipArchiveTests::readRejectsDamagedEntries_data()
+void ZipArchiveTests::extractRejectsDamagedEntries_data()
 {
     const QByteArray body = QByteArray("some text ").repeated(100);
     QTest::addColumn<QByteArray>("archive");
@@ -171,7 +167,7 @@ void ZipArchiveTests::readRejectsDamagedEntries_data()
     QTest::newRow("bad local header") << badLocalHeader;
 }
 
-void ZipArchiveTests::readRejectsDamagedEntries()
+void ZipArchiveTests::extractRejectsDamagedEntries()
 {
     QFETCH(QByteArray, archive);
     QTemporaryDir directory;
@@ -181,26 +177,46 @@ void ZipArchiveTests::readRejectsDamagedEntries()
     ZipArchive zip(dir.filePath("pack.zip"));
     QString error;
     QVERIFY2(zip.open(&error), qPrintable(error));
-    QCOMPARE(zip.entries().size(), 1);
-    QVERIFY(zip.read(zip.entries().first(), &error).isEmpty());
-    QVERIFY(error.contains("a.txt"));
 
     //No partial file is left behind
-    error.clear();
     QVERIFY(!zip.extractAll(dir.filePath("out"), &error));
     QVERIFY(error.contains("a.txt"));
     QVERIFY(!QFile::exists(dir.filePath("out/a.txt")));
 }
 
-void ZipArchiveTests::readRejectsOversizedEntry()
+void ZipArchiveTests::extractRejectsArchivesLargerThanTheDrive()
 {
     QTemporaryDir directory;
-    const QString path = QDir(directory.path()).filePath("pack.zip");
-    writeFile(path, buildZip({{.name = "a.txt", .contents = "small", .uncompressedSize = qint64(1) << 31}}));
+    const QDir dir(directory.path());
+    //Declares about 20 TB in total, in a file of a few hundred KB
+    QList<ZipBuilderEntry> entries;
+    for(int i = 0; i < 5000; ++i)
+        entries.append({.name = QByteArray::number(i), .contents = "small", .deflated = true, .uncompressedSize = 0xFFFFFFFELL});
+    writeFile(dir.filePath("pack.zip"), buildZip(entries));
 
-    ZipArchive archive(path);
+    ZipArchive archive(dir.filePath("pack.zip"));
     QString error;
     QVERIFY2(archive.open(&error), qPrintable(error));
-    QVERIFY(archive.read(archive.entries().first(), &error).isEmpty());
-    QVERIFY(error.contains("too large"));
+    QVERIFY(!archive.extractAll(dir.filePath("out"), &error));
+    QVERIFY(error.contains("disk space"));
+    QVERIFY(QDir(dir.filePath("out")).isEmpty());
+}
+
+void ZipArchiveTests::packsCannotReplaceHoppersFiles_data()
+{
+    QTest::addColumn<QString>("path");
+    QTest::addColumn<bool>("isProtected");
+    QTest::newRow("metadata") << "metadata.json" << true;
+    QTest::newRow("dot segment") << "./metadata.json" << true;
+    QTest::newRow("backslash dot segment") << ".\\metadata.json" << true;
+    QTest::newRow("double slash") << ".//metadata.json" << true;
+    QTest::newRow("config") << "config/metadata.json" << false;
+    QTest::newRow("mod") << "mods/a.jar" << false;
+}
+
+void ZipArchiveTests::packsCannotReplaceHoppersFiles()
+{
+    QFETCH(QString, path);
+    QFETCH(bool, isProtected);
+    QCOMPARE(ModpackFiles::isProtectedPath(path), isProtected);
 }

@@ -27,7 +27,9 @@ private slots:
     void extractRejectsUnsafePaths();
     void openRejectsUnreadableArchives_data();
     void openRejectsUnreadableArchives();
-    void readRejectsDamagedEntries_data();
-    void readRejectsDamagedEntries();
-    void readRejectsOversizedEntry();
+    void extractRejectsDamagedEntries_data();
+    void extractRejectsDamagedEntries();
+    void extractRejectsArchivesLargerThanTheDrive();
+    void packsCannotReplaceHoppersFiles_data();
+    void packsCannotReplaceHoppersFiles();
 };

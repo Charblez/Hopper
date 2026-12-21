@@ -20,6 +20,7 @@ qt_standard_project_setup(REQUIRES 6.8)
 add_compile_definitions(HOPPER_VERSION="${PROJECT_VERSION}")
 
 include(cmake/HopperSources.cmake)
+include(cmake/HopperQml.cmake)
 include(cmake/HopperWarnings.cmake)
 
 qt_add_executable(appHopper

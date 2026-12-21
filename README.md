@@ -105,7 +105,7 @@ Generated installers are placed in `installer/output/`.
 
 - **Qt 6.9+** (minimum `6.8` in `CMakeLists.txt`; releases target `6.9.1`) with `Quick`, `Network`, `Sql`, `Svg`, `Widgets`, and `ZlibPrivate` (plus `Test` when building tests)
 - **CMake 3.16+** and **Ninja** (recommended)
-- A **C++17 / C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
+- A **C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
 - **Java** (at runtime for launching Minecraft servers)
 
 ### Configure & Build
@@ -136,8 +136,8 @@ ctest --test-dir build-tests --output-on-failure
 
 Contributions, bug reports, and feature suggestions are welcome!
 
-1. Fork the repository and create a feature branch from `main`.
-2. Build with `-DHOPPER_BUILD_TESTS=ON` and ensure all `ctest` targets pass cleanly with zero QML warnings.
+1. Read [CONVENTIONS.md](CONVENTIONS.md), then fork the repository and create a feature branch from `main`.
+2. Build with `-DHOPPER_BUILD_TESTS=ON` and ensure all `ctest` targets pass cleanly with zero QML warnings. Add `-DHOPPER_WARNINGS_AS_ERRORS=ON` to catch compiler warnings.
 3. Open a pull request describing your changes and testing steps.
 
 ## License

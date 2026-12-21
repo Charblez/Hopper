@@ -28,9 +28,10 @@ bool ServerFileActions::createServerFolder(const QDir& arg_serversDir, const QSt
     }
 
     //Names such as ".." or blanks resolve to the servers dir or its parent,
-    //which cleanup and deletion would then remove
+    //which cleanup and deletion would then remove. Windows also drops trailing
+    //dots, so "a." would open the folder of server "a"
     const QString folderPath = QDir::cleanPath(arg_serversDir.absoluteFilePath(arg_folderName));
-    if(arg_folderName.isEmpty()
+    if(arg_folderName.isEmpty() || arg_folderName.endsWith('.')
        || QFileInfo(folderPath).path() != QDir::cleanPath(arg_serversDir.absolutePath()))
     {
         arg_error = "Server name can't be used as a folder name";

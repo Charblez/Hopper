@@ -65,6 +65,8 @@ theme persistence, and preservation of the server model when unrelated settings
 are saved. It also checks bounded UTF-8 console history, JVM argument ordering,
 stopping a starting process, and a child process surviving its parent's exit.
 The process tests use a short-lived test executable, never a real Java server.
+Its server safety tests create, cancel, delete and reset servers in a temporary
+folder and check that no other server's files are touched.
 Set `HOPPER_TEST_SCREENSHOT_DIR` to capture the App and Network tabs.
 
 Desktop integration lives in `DesktopSettingsHandler`, owned by SettingsManager.

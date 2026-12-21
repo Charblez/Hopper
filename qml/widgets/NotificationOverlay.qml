@@ -110,6 +110,7 @@ Item
                     wrapMode: Text.WordWrap
                     font.pixelSize: 13
                     text: toastCard.message
+                    textFormat: Text.PlainText
                     color: ThemeManager.contrast
                 }
 

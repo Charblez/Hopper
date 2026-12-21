@@ -11,8 +11,10 @@ qt_add_executable(settingsTests ${test_sources}
     tests/SettingsTests.cpp
     tests/settings/DesktopIntegrationTests.cpp
     tests/settings/ServerProcessTests.cpp
+    tests/settings/ServerSafetyTests.cpp
     tests/settings/SettingsPageTests.cpp
     tests/support/FakeJava.cpp
+    tests/support/TestFiles.cpp
     tests/support/TestRunner.cpp
 )
 qt_add_executable(featureTests ${test_sources}

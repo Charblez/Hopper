@@ -12,6 +12,7 @@
 #include "src/server/ServerManager.h"
 #include "tests/settings/DesktopIntegrationTests.h"
 #include "tests/settings/ServerProcessTests.h"
+#include "tests/settings/ServerSafetyTests.h"
 #include "tests/settings/SettingsPageTests.h"
 #include "tests/support/FakeJava.h"
 #include "tests/support/TestRunner.h"
@@ -31,9 +32,11 @@ int main(int argc, char** argv)
     ServerProcessTests serverProcessTests;
     SettingsPageTests settingsPageTests;
     DesktopIntegrationTests desktopIntegrationTests;
+    ServerSafetyTests serverSafetyTests;
     const int result = runTestClasses({&serverProcessTests,
                                       &settingsPageTests,
-                                      &desktopIntegrationTests}, argc, argv);
+                                      &desktopIntegrationTests,
+                                      &serverSafetyTests}, argc, argv);
     ServerManager::instance().shutdown();
     QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
     return result;
