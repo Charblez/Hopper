@@ -43,7 +43,7 @@ Popup
         suggestionList.positionViewAtIndex(next, ListView.Contain)
     }
 
-    function _escapeHtml(str)
+    function escapeHtml(str)
     {
         return String(str || "")
             .replace(/&/g, "&amp;")
@@ -55,14 +55,14 @@ Popup
     {
         const text = String(candidate || "")
         const prefix = String(queryPrefix || "")
-        if(prefix.length === 0) return _escapeHtml(text)
+        if(prefix.length === 0) return escapeHtml(text)
 
         const idx = text.toLowerCase().indexOf(prefix.toLowerCase())
-        if(idx < 0) return _escapeHtml(text)
+        if(idx < 0) return escapeHtml(text)
 
-        const before = _escapeHtml(text.slice(0, idx))
-        const match = _escapeHtml(text.slice(idx, idx + prefix.length))
-        const after = _escapeHtml(text.slice(idx + prefix.length))
+        const before = escapeHtml(text.slice(0, idx))
+        const match = escapeHtml(text.slice(idx, idx + prefix.length))
+        const after = escapeHtml(text.slice(idx + prefix.length))
         return before + "<font color=\"" + ThemeManager.primary1 + "\"><b>" + match + "</b></font>" + after
     }
 

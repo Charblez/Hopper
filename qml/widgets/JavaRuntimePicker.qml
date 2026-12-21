@@ -7,7 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 
@@ -24,6 +23,8 @@ StyledColumnLayout
 
     //When set, warns about runtimes too old for this version
     property string minecraftVersion: ""
+
+    readonly property bool hasIssue: _warning.length > 0 || _rejection.length > 0
 
     //-----------------------------------------------------------------------
     // Internal Properties
