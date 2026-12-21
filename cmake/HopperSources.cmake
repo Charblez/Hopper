@@ -85,6 +85,7 @@ set(sources
         src/database/DatabaseManager.cpp
     #flavor
         src/flavor/FlavorInfo.h
+        src/flavor/FlavorInfo.cpp
         src/flavor/FlavorRegistry.h
         src/flavor/FlavorRegistry.cpp
         src/flavor/FlavorManifestHandler_Base.h
@@ -94,6 +95,7 @@ set(sources
         src/flavor/MavenInstallerJarDownloader_Base.h
         src/flavor/MavenInstallerJarDownloader_Base.cpp
         src/flavor/MavenMetadata.h
+        src/flavor/MavenMetadata.cpp
     #vanilla
         src/vanilla/VanillaJarDownloader.h
         src/vanilla/VanillaJarDownloader.cpp
