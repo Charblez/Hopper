@@ -1,3 +1,9 @@
+//---------------------------------------------------------------------------
+// Filename: SideBarTests.cpp
+// Author: Charles Bassani
+// Description: Sidebar navigation, favorites and scrolling
+//---------------------------------------------------------------------------
+
 #include <QtTest>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>

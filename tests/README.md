@@ -14,6 +14,18 @@ deployed beside it with `windeployqt --qmldir qml`. The tests use the offscreen
 platform plugin; include `plugins/platforms/qoffscreen.dll` in the deployed
 `platforms` directory if using a standalone build.
 
+`FeatureTests.cpp`, `SettingsTests.cpp` and `DashboardTests.cpp` only hold `main`.
+Their test classes live in `features/`, `settings/` and `dashboard/`, and shared
+fixtures and helpers in `support/`. Each executable compiles the whole app, so add
+a class to an existing one instead of a new executable: create it in the matching
+folder, list it in `main` and add its source to `cmake/HopperTests.cmake`.
+
+The executables accept Qt Test's options. Name functions to run only those,
+whichever class they are in, such as `settingsTests settingsPage` or
+`featureTests "liveFlavors:Paper"`; `-functions` lists them all. Results are
+reported per class, so writing them to a file with `-o` only keeps the last
+class. Name functions from a single class when using it, or redirect stdout.
+
 Coverage includes first launch, existing servers and cached versions, settings
 and database failures, repeated boot requests, UI responsiveness while startup
 is blocked, QObject/SQL thread handoff, and shutdown during initialization.
@@ -82,8 +94,9 @@ manifest parsers (fed the same shapes the live APIs return), NeoForge and Forge
 version mapping, launch targets for jar, args-file and legacy Forge servers,
 Java version requirements, server.properties escaping and round trips, the
 properties model's staging and external-change handling, MOTD formatting,
-command suggestions, plain and gzipped log reading, and download integrity
-checks against a local HTTP server.
+command suggestions (including malformed command data and ranking), plain and
+gzipped log reading, zip archives with unsafe paths or damaged entries, and
+download integrity checks against a local HTTP server.
 
 Set `HOPPER_TEST_LIVE=1` to also run `liveFlavors` and `liveCommandData`, which
 refresh every flavor's manifest from its real API, install a 1.21.4 server of
