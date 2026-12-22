@@ -83,13 +83,6 @@ private:
     //-----------------------------------------------------------------------
     QJsonObject mf_resolveRedirect(const QJsonObject& arg_node) const;
     QList<QJsonObject> mf_walk(const QStringList& arg_tokens, const QString& arg_command) const;
-    QList<Suggestion> mf_argumentCandidates(const QString& arg_name,
-                                            const QJsonObject& arg_node,
-                                            const QStringList& arg_onlinePlayers,
-                                            const QStringList& arg_offlinePlayers,
-                                            const QString& arg_prefix) const;
-    QStringList mf_registryEntries(const QString& arg_registry) const;
-    static QList<Suggestion> mf_rank(const QList<Suggestion>& arg_candidates, const QString& arg_prefix);
 
     //-----------------------------------------------------------------------
     // Private Variables

@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: SettingsField.qml
+// Author: Charles Bassani
+// Description: Labelled row holding the controls of one setting
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -29,7 +34,7 @@ RowLayout {
             text: root.description
             visible: text.length > 0
             color: ThemeManager.contrastDull
-            font.pixelSize: 12
+            font: ThemeManager.captionFont
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
         }

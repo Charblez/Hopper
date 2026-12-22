@@ -3,31 +3,31 @@
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
 #include "NetworkTicket.h"
-#include "NetworkAccessManager.h"
 //---------------------------------------------------------------------------
 
-#include <QNetworkReply>
-#include <QIODevice>
 #include <QFileDevice>
+#include <algorithm>
+#include <climits>
 
 #include "src/core/Logging.h"
+#include "src/network/NetworkAccessManager.h"
 
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-quint64 NetworkTicket::id() const { return m_id; };
-NetworkTicket::eState NetworkTicket::state() const { return m_state; };
-int NetworkTicket::priority() const { return m_priority; };
-QUrl NetworkTicket::url() const { return m_request.url(); };
-bool NetworkTicket::isPost() const { return m_isPost; };
-int NetworkTicket::retryCount() const { return m_retryCount; };
-int NetworkTicket::maxRetries() const { return m_maxRetries; };
-bool NetworkTicket::autoDelete() const { return m_autoDelete; };
+quint64 NetworkTicket::id() const { return m_id; }
+NetworkTicket::eState NetworkTicket::state() const { return m_state; }
+int NetworkTicket::priority() const { return m_priority; }
+QUrl NetworkTicket::url() const { return m_request.url(); }
+bool NetworkTicket::isPost() const { return m_isPost; }
+int NetworkTicket::retryCount() const { return m_retryCount; }
+int NetworkTicket::maxRetries() const { return m_maxRetries; }
+bool NetworkTicket::autoDelete() const { return m_autoDelete; }
 
 void NetworkTicket::setMaxRetries(int arg_count)
 {
     m_maxRetries = arg_count;
-};
+}
 
 void NetworkTicket::setAutoDelete(bool arg_on)
 {
@@ -56,6 +56,7 @@ bool NetworkTicket::mf_openDevice()
 {
     if(!mp_device) return false;
 
+    m_writeError.clear();
     if(mp_device->isOpen()) mp_device->close();
     return mp_device->open(QIODevice::WriteOnly);
 }
@@ -79,8 +80,23 @@ void NetworkTicket::mf_onReadyRead()
 {
     if(!mp_reply) return;
 
-    if(m_writeFile && mp_device) mp_device->write(mp_reply->readAll());
+    if(m_writeFile && mp_device) mf_writeToDevice(mp_reply->readAll());
     else m_buffer.append(mp_reply->readAll());
+}
+
+void NetworkTicket::mf_writeToDevice(const QByteArray& arg_data)
+{
+    if(!m_writeError.isEmpty() || mp_device->write(arg_data) == arg_data.size()) return;
+    m_writeError = mp_device->errorString();
+}
+
+void NetworkTicket::mf_closeDevice()
+{
+    mp_device->close();
+
+    //Buffered data is only flushed on close, so a full disk can surface here
+    const QFileDevice* p_file = qobject_cast<QFileDevice*>(mp_device);
+    if(p_file && m_writeError.isEmpty() && p_file->error() != QFileDevice::NoError) m_writeError = p_file->errorString();
 }
 
 void NetworkTicket::mf_onFinished()
@@ -94,7 +110,7 @@ void NetworkTicket::mf_onFinished()
     {
         bool ok = false;
         const int secs = mp_reply->rawHeader("Retry-After").toInt(&ok);
-        if(ok) m_retryAfterMs = secs * 1000;
+        if(ok) m_retryAfterMs = int(std::min<qint64>(qint64(secs) * 1000, INT_MAX));
     }
 
     const QNetworkReply::NetworkError err = mp_reply->error();
@@ -121,20 +137,29 @@ void NetworkTicket::mf_onFinished()
     else
     {
         const QByteArray rest = mp_reply->readAll();
+        m_settledOk = true;
 
         if(m_writeFile && mp_device)
         {
-            if(!rest.isEmpty()) mp_device->write(rest);
-            mp_device->close();
+            if(!rest.isEmpty()) mf_writeToDevice(rest);
+            mf_closeDevice();
 
-            QString name;
-            if(QFileDevice* p_file = qobject_cast<QFileDevice*>(mp_device))
+            const QFileDevice* p_file = qobject_cast<QFileDevice*>(mp_device);
+            const QString name = p_file ? p_file->fileName() : QString();
+
+            if(m_writeError.isEmpty())
             {
-                name = p_file->fileName();
+                qCDebug(NETWORK) << "Reply received from" << url().toString()
+                                 << "- Written to:" << name << "- ID:" << m_id;
             }
-
-            qCDebug(NETWORK) << "Reply received from" <<url().toString()
-                             << "- Written to:" << name << "- ID:" << m_id;
+            else
+            {
+                m_settledOk = false;
+                m_settledError = tr("Couldn't write the download to disk: %1").arg(m_writeError);
+                m_retryableError = false;
+                qCCritical(NETWORK) << "Couldn't write reply from" << url().toString()
+                                    << "- To:" << name << "- Error:" << m_writeError << "- ID:" << m_id;
+            }
         }
         else
         {
@@ -142,8 +167,6 @@ void NetworkTicket::mf_onFinished()
             m_settledData = m_buffer;
             qCDebug(NETWORK) << "Reply received from" << url().toString() << "- ID:" << m_id;
         }
-
-        m_settledOk = true;
     }
 
     mp_reply->deleteLater();

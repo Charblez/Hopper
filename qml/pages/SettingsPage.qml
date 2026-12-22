@@ -7,8 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -17,6 +15,11 @@ import QtQuick.Layouts
 Item
 {
     //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    readonly property UnsavedEdits edits: unsavedEdits    //Checked before leaving the page
+
+    //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
@@ -24,85 +27,81 @@ Item
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    UnsavedEdits
+    {
+        id: unsavedEdits
+        objectName: "settingsEdits"
+        editors: [appTab, defaultsTab, networkTab]
+        onSaved: NotificationManager.show(qsTr("Saved."), "good")
+    }
+
     Rectangle /* Background */
     {
         anchors.fill: parent
         color: ThemeManager.surface0
     }
 
+    ActiveFocusCatcher {}
+
     StyledColumnLayout
     {
         anchors.fill: parent
-        anchors.margins: 12
+        anchors.margins: ThemeManager.contentSpacingPx
 
-        StyledRowLayout /* Header */
+        ContainerRect /* Title & Tabs */
         {
             Layout.fillWidth: true
-            implicitHeight: ThemeManager.fieldHeightPx
+            implicitHeight: headerColumn.implicitHeight + ThemeManager.contentSpacingPx * 2
 
-            StyledText
+            StyledColumnLayout
             {
-                text: "Settings"
-                font.pixelSize: 26
-                Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                id: headerColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: ThemeManager.contentSpacingPx * 2
+                anchors.bottomMargin: 0
+
+                StyledText
+                {
+                    text: qsTr("Settings")
+                    font: ThemeManager.titleFont
+                }
+
+                PageTabBar
+                {
+                    Layout.alignment: Qt.AlignHCenter
+                    namePrefix: "settingsTab"
+                    currentIndex: tabStack.currentIndex
+                    onTabSelected: (index) => tabStack.currentIndex = index
+                    tabs: [
+                        { name: qsTr("App"), icon: "../../rsc/icons/window.svg" },
+                        { name: qsTr("Defaults"), icon: "../../rsc/icons/sliders.svg" },
+                        { name: qsTr("Network"), icon: "../../rsc/icons/globe.svg" }
+                    ]
+                }
             }
-
-            HorizontalSpacer {}
-
-            Item { implicitHeight: ThemeManager.fieldHeightPx }
         }
 
-        ContainerRect /* Main content */
+        Item
         {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            StyledColumnLayout
+            PageColumn
             {
-                anchors.fill: parent
-                anchors.margins: ThemeManager.contentSpacingPx
-
-                StyledRowLayout /* Settings tab selectors */
-                {
-                    Layout.alignment: Qt.AlignHCenter
-
-                    TabSelectorRadioButton
-                    {
-                        text: "App"
-                        checked: settingsPageStackView.currentIndex === 0
-                        iconSource: "../../rsc/icons/window.svg"
-                        onClicked: settingsPageStackView.currentIndex = 0
-                    }
-
-                    TabSelectorRadioButton
-                    {
-                        text: "Defaults"
-                        checked: settingsPageStackView.currentIndex === 1
-                        iconSource: "../../rsc/icons/sliders.svg"
-                        onClicked: settingsPageStackView.currentIndex = 1
-                    }
-
-                    TabSelectorRadioButton
-                    {
-                        text: "Network"
-                        checked: settingsPageStackView.currentIndex === 2
-                        iconSource: "../../rsc/icons/globe.svg"
-                        onClicked: settingsPageStackView.currentIndex = 2
-                    }
-                }
-
-                Separator {}
-
                 StackLayout
                 {
-                    id: settingsPageStackView
+                    id: tabStack
                     objectName: "settingsTabs"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    AppSettingsTab { objectName: "appSettingsTab" }
-                    DefaultsSettingsTab { objectName: "defaultsSettingsTab" }
-                    NetworkSettingsTab { objectName: "networkSettingsTab" }
+                    AppSettingsTab { id: appTab; objectName: "appSettingsTab" }
+                    DefaultsSettingsTab { id: defaultsTab; objectName: "defaultsSettingsTab" }
+                    NetworkSettingsTab { id: networkTab; objectName: "networkSettingsTab" }
                 }
+
+                SaveBar { edits: unsavedEdits }
             }
         }
     }

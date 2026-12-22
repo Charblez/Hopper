@@ -5,19 +5,17 @@
 #include "ServerCreationHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QProcess>
-#include <QTextStream>
 #include <QDateTime>
-#include <QImage>
-
-#include <algorithm>
+#include <QProcess>
 
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
+#include "../flavor/FlavorJarDownloader_Base.h"
 #include "../flavor/FlavorRegistry.h"
 #include "../java/JavaRuntimeManager.h"
 #include "../server/JsonServerMetadataHandler.h"
-#include "../server/ServerLaunchResolver.h"
+#include "../server/ServerFileActions.h"
+#include "../server/ServerFilesGenerator.h"
 
 //---------------------------------------------------------------------------
 // Macros
@@ -98,22 +96,12 @@ void ServerCreationHandler::signEULA()
     //Debug announcement
     qCDebug(SERVER) << "Signing EULA for" << m_serverName;
 
-    //Create and sign the eula file
-    QFile eulaFile(m_serverDir.filePath("eula.txt"));
-    if(!eulaFile.open(QIODevice::WriteOnly))
+    QString error;
+    if(!ServerFileActions::signEula(m_serverDir, error))
     {
-        mf_handleCreationError("Couldn't open EULA file for writing");
+        mf_handleCreationError(error);
         return;
     }
-
-    if(eulaFile.write("eula=true") == -1)
-    {
-        eulaFile.close();
-        mf_handleCreationError("Couldn't write EULA file");
-        return;
-    }
-
-    eulaFile.close();
     m_pendingEULA = false;
 
     //Turn server state back to generating
@@ -138,97 +126,55 @@ void ServerCreationHandler::cancel()
     emit serverCreationFailed("Creation cancelled: " + m_serverName);
 }
 
-bool ServerCreationHandler::isCreating()
-{
-    return m_creating;
-}
-
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-void ServerCreationHandler::mf_ensureServersDir()
-{
-    QDir baseDir = SettingsManager::instance().appSettings()->serversDir();
-
-    if(!baseDir.exists())
-    {
-        baseDir.mkpath(".");
-        qCWarning(CORE) << "Servers dir missing. Recreated";
-    }
-}
-
 void ServerCreationHandler::mf_createServerFolder()
 {
     //Debug announcement
     qCDebug(SERVER) << "Creating server folder for" << m_serverName;
 
-    //Ensure servers dir exists
-    mf_ensureServersDir();
-
-    //Check servers dir to see if server exists. Not an error to clean up:
-    //the existing folder belongs to another server.
-    QStringList servers = QDir(SettingsManager::instance().appSettings()->serversDir()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
-    if(servers.contains(m_cleanedServerName, Qt::CaseInsensitive))
+    //Nothing to clean up on failure: an existing folder belongs to another server
+    QString error;
+    if(!ServerFileActions::createServerFolder(SettingsManager::instance().appSettings()->serversDir(),
+                                              m_cleanedServerName, error))
     {
         m_creating = false;
+        mf_releaseServerDir();
         mp_server->setStatus(Server::BROKEN);
-        emit serverCreationFailed("Server already exists: " + m_serverName);
+        qCWarning(SERVER) << "Server creation failed for" << m_serverName << ":" << error;
+        emit serverCreationFailed(error + ": " + m_serverName);
         return;
     }
-
-    //Create server dir
-    if(!m_serverDir.mkpath("."))
-    {
-        m_creating = false;
-        mp_server->setStatus(Server::BROKEN);
-        emit serverCreationFailed("Couldn't create server folder: " + m_serverName);
-        return;
-    }
+    m_ownsServerDir = true;
 
     //Go to next step
     mf_nextStep();
 }
 
-void ServerCreationHandler::mf_copyAndStructureServerIcon()
+void ServerCreationHandler::mf_releaseServerDir()
 {
-    if(!m_iconPath.isEmpty() && m_iconPath != QUrl(""))
+    //The failed server stays listed and can still be edited or deleted, which
+    //must not reach a folder that belongs, or will later belong, to another
+    //server. Point it at a folder that never exists instead.
+    m_ownsServerDir = false;
+    mp_server->setServerDir(QDir(SettingsManager::instance().appSettings()->serversDir()).filePath(mp_server->id()));
+}
+
+void ServerCreationHandler::mf_generateServerIcon()
+{
+    if(m_iconPath.isEmpty())
+    {
+        qCDebug(SERVER) << "No icon path provided for" << m_serverName << ": continuing";
+    }
+    else
     {
         //Debug announcement
         qCDebug(SERVER) << "Generating images for" << m_serverName;
 
-        //Convert QML file URLS to local OS path
-        QString sourcePath = m_iconPath.isLocalFile() ? m_iconPath.toLocalFile() : m_iconPath.toString();
-        QString highResIconPath = m_serverDir.filePath("icon.png");
-        QString serverIconPath = m_serverDir.filePath("server-icon.png");
-
-        QImage originalImage(sourcePath);
-        if(!originalImage.isNull())
-        {
-            int size = std::min(originalImage.width(), originalImage.height());
-            int x = (originalImage.width() - size) / 2;
-            int y = (originalImage.height() - size) / 2;
-
-            QImage squareImage = originalImage.copy(x, y, size, size);
-            QImage squareDownscale = squareImage.scaled(64, 64, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-
-            bool savedSquare = squareImage.save(highResIconPath);
-            bool savedDownscale = squareDownscale.save(serverIconPath);
-
-            if(!(savedSquare && savedDownscale))
-            {
-                qCWarning(SERVER) << "Couldn't save icons for" << m_serverName << ": continuing";
-            }
-
-            mp_server->setHasIcon(true);
-        }
-        else
-        {
-            qCWarning(SERVER) << "Icon path null for" << m_serverName << ": continuing";
-        }
-    }
-    else
-    {
-        qCDebug(SERVER) << "No icon path provided for" << m_serverName << ": continuing";
+        QString error;
+        if(ServerFileActions::writeIcons(m_serverDir, m_iconPath, error)) mp_server->setHasIcon(true);
+        else qCWarning(SERVER) << error << m_serverName << ": continuing";
     }
 
     //Go to next step
@@ -269,33 +215,12 @@ void ServerCreationHandler::mf_generateFiles()
     //Debug announcement
     qCDebug(SERVER) << "Generating files for" << m_serverName;
 
-    const ServerLaunchCommand command = ServerLaunchResolver::resolve(*mp_server);
-    if(!command.isValid())
-    {
-        mf_handleCreationError(command.error);
-        return;
-    }
-
-    //Create and setup the qprocess
-    mp_process = new QProcess(this);
-    mp_process->setWorkingDirectory(m_serverDir.absolutePath());
-    mp_process->setProgram(command.program);
-    mp_process->setArguments(command.arguments);
-
-    //Connect process signals
-    QObject::connect(mp_process, &QProcess::finished,
-                     this, &ServerCreationHandler::ms_onProcessFinished,
-                     Qt::SingleShotConnection);
-
-    QObject::connect(mp_process, &QProcess::errorOccurred,
-                     this, &ServerCreationHandler::ms_onProcessError,
-                     Qt::SingleShotConnection);
-
-    QObject::connect(mp_process, &QProcess::readyReadStandardOutput,
-                     this, &ServerCreationHandler::ms_onProcessReadyReadStandardOutput);
-
-    //Start process to generate files
-    mp_process->start();
+    mp_filesGenerator = new ServerFilesGenerator(this);
+    QObject::connect(mp_filesGenerator, &ServerFilesGenerator::generated,
+                     this, &ServerCreationHandler::ms_onFilesGenerated);
+    QObject::connect(mp_filesGenerator, &ServerFilesGenerator::failed,
+                     this, &ServerCreationHandler::mf_handleCreationError);
+    mp_filesGenerator->start(*mp_server);
 }
 
 void ServerCreationHandler::mf_generateMetaDataJson()
@@ -323,9 +248,9 @@ void ServerCreationHandler::mf_finishCreation()
     mp_server->setStatusMessage("");
     mp_server->setStatus(Server::STOPPED);
 
-    //Clear flags
+    //The folder now belongs to the server
+    m_ownsServerDir = false;
     m_creating = false;
-    m_goodExit = false;
 
     //Success
     emit creationProgress("Done", 100);
@@ -346,7 +271,7 @@ void ServerCreationHandler::mf_nextStep()
                 break;
             case 1:
                 mf_setProgress("Generating server icons", 5);
-                mf_copyAndStructureServerIcon();
+                mf_generateServerIcon();
                 break;
             case 2:
                 mf_setProgress("Downloading server jar", JAR_PROGRESS_START);
@@ -409,27 +334,19 @@ void ServerCreationHandler::mf_cleanup()
         mp_downloader = nullptr;
     }
 
-    //Stop process
-    if(mp_process)
+    //Stop generating files
+    if(mp_filesGenerator)
     {
-        mp_process->disconnect(this);
-        if(mp_process->state() != QProcess::NotRunning)
-        {
-            mp_process->kill();
-            mp_process->waitForFinished(500);
-        }
-        mp_process->deleteLater();
-        mp_process = nullptr;
+        mp_filesGenerator->disconnect(this);
+        mp_filesGenerator->cancel();
+        mp_filesGenerator->deleteLater();
+        mp_filesGenerator = nullptr;
     }
 
-    //Clear folder
-    if(m_serverDir.exists())
-    {
-        if(!m_serverDir.removeRecursively())
-        {
-            qCWarning(SERVER) << "Failed to cleanup server folder for" << m_serverName;
-        }
-    }
+    //Clear the folder, unless creation stopped before this handler made it
+    if(m_ownsServerDir && !m_serverDir.removeRecursively())
+        qCWarning(SERVER) << "Failed to cleanup server folder for" << m_serverName;
+    else mf_releaseServerDir();
 
     //Set flags
     m_creating = false;
@@ -439,6 +356,13 @@ void ServerCreationHandler::mf_cleanup()
 //---------------------------------------------------------------------------
 // Private Slots
 //---------------------------------------------------------------------------
+void ServerCreationHandler::ms_onFilesGenerated()
+{
+    mp_filesGenerator->deleteLater();
+    mp_filesGenerator = nullptr;
+    mf_nextStep();
+}
+
 void ServerCreationHandler::ms_onJarDownloaded()
 {
     //Record the build/loader that was actually installed
@@ -462,51 +386,4 @@ void ServerCreationHandler::ms_onJarDownloadProgress(qint64 arg_received, qint64
     const int span = JAR_PROGRESS_END - JAR_PROGRESS_START;
     emit creationProgress(mp_server->statusMessage(),
                           JAR_PROGRESS_START + int(span * arg_received / arg_total));
-}
-
-void ServerCreationHandler::ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error)
-{
-    mp_process->deleteLater();
-    mp_process = nullptr;
-    if(arg_error != QProcess::NormalExit)
-    {
-        mf_handleCreationError("Server process exited unexpectedly");
-    }
-    else if(m_goodExit)
-    {
-        //Go to next step
-        mf_nextStep();
-    }
-    else
-    {
-        mf_handleCreationError(QString("Server stopped before finishing setup (exit code %1)").arg(arg_returnCode));
-    }
-}
-
-void ServerCreationHandler::ms_onProcessError()
-{
-    //Crashes are reported through finished; only launch failures end here
-    if(!mp_process || mp_process->state() != QProcess::NotRunning
-       || mp_process->error() != QProcess::FailedToStart) return;
-
-    const QString reason = "Couldn't start Java: " + mp_process->errorString();
-    mp_process->deleteLater();
-    mp_process = nullptr;
-    mf_handleCreationError(reason);
-}
-
-void ServerCreationHandler::ms_onProcessReadyReadStandardOutput()
-{
-    QTextStream stream(mp_process->readAllStandardOutput());
-
-    while(!stream.atEnd())
-    {
-        QString line = stream.readLine().trimmed();
-        if(line.contains("Done (") && line.contains(")! For help, type"))
-        {
-            //Close the process
-            m_goodExit = true;
-            mp_process->write("stop\n");
-        }
-    }
 }

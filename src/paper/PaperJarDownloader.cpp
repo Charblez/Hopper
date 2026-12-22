@@ -44,7 +44,6 @@ void PaperJarDownloader::mf_onBuildFetched(const QByteArray& arg_build)
 
     m_resolvedFlavorInfo.build = build;
     mf_setStatus("Downloading Paper " + m_request.version + " build " + QString::number(build));
-    mf_downloadFile(url, mf_jarPath(), [this]() { mf_finish(); },
-                    serverObj.value("checksums").toObject().value("sha256").toString().toLatin1(),
-                    QCryptographicHash::Sha256);
+    mf_downloadServerJar(url, serverObj.value("checksums").toObject().value("sha256").toString().toLatin1(),
+                         QCryptographicHash::Sha256);
 }

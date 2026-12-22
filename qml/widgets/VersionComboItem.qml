@@ -7,8 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -43,15 +41,13 @@ Item
             {
                text: versionInfo.version
                color: ThemeManager.contrast
-               font.family: ThemeManager.font
-               font.pixelSize: 12
+               font: ThemeManager.captionFont
                Layout.fillWidth: true
             }
 
             Text
             {
-                font.family: ThemeManager.font
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
 
                 text:
                 {

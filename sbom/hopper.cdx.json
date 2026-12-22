@@ -1,0 +1,147 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:6fea2e6e-88d8-4725-9d75-0165da4286c3",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-21T00:00:00Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "hopper",
+      "name": "Hopper",
+      "version": "0.1.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "qt",
+      "name": "Qt",
+      "version": "6.9.1",
+      "scope": "required",
+      "description": "Release builds use 6.9.1 (release.yml); minimum 6.8. Modules linked: Core, Gui, Quick, Qml, Network, Sql, Svg, Widgets. Quick Controls, Layouts, Effects and Dialogs load as QML modules.",
+      "licenses": [
+        {
+          "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zlib",
+      "name": "zlib",
+      "scope": "required",
+      "description": "Qt's bundled copy (Qt6::ZlibPrivate) where the kit provides it, otherwise the system library. Version follows the Qt kit or system.",
+      "licenses": [
+        {
+          "license": {
+            "id": "Zlib"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "sqlite",
+      "name": "SQLite",
+      "scope": "required",
+      "description": "Bundled in Qt's qsqlite plugin; the version follows the Qt kit.",
+      "licenses": [
+        {
+          "license": {
+            "name": "Public Domain"
+          }
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "inter",
+      "name": "Inter",
+      "version": "4.1",
+      "scope": "required",
+      "description": "UI font (Regular, Medium and SemiBold), embedded in the executable with its licence. From the inter 4.1 release zip, extras/ttf.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/rsms/inter/releases/tag/v4.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cxx-runtime",
+      "name": "C++ runtime",
+      "scope": "required",
+      "description": "MinGW (libstdc++, libgcc, winpthreads) or the Microsoft Visual C++ runtime on Windows, copied in by the installer script. The system runtime elsewhere."
+    },
+    {
+      "type": "application",
+      "bom-ref": "java",
+      "name": "Java runtime",
+      "scope": "excluded",
+      "description": "Not shipped. Found on the user's machine and launched to run servers, installers and Minecraft's data generator."
+    },
+    {
+      "type": "application",
+      "bom-ref": "git",
+      "name": "Git",
+      "scope": "excluded",
+      "description": "Not shipped. Needed on the user's machine by Spigot BuildTools."
+    },
+    {
+      "type": "application",
+      "bom-ref": "buildtools",
+      "name": "Spigot BuildTools",
+      "scope": "excluded",
+      "description": "Not shipped. Downloaded and launched when a Spigot server is created. No published checksum is verified."
+    },
+    {
+      "type": "application",
+      "bom-ref": "forge-installers",
+      "name": "Forge and NeoForge installers",
+      "scope": "excluded",
+      "description": "Not shipped. Downloaded from their Maven repositories and launched when such a server is created. No published checksum is verified."
+    },
+    {
+      "type": "application",
+      "bom-ref": "server-jars",
+      "name": "Minecraft server jars",
+      "scope": "excluded",
+      "description": "Not shipped. Downloaded per server: Vanilla, Fabric, Paper and Purpur."
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "hopper",
+      "dependsOn": [
+        "qt",
+        "zlib",
+        "sqlite",
+        "inter",
+        "cxx-runtime"
+      ]
+    }
+  ]
+}

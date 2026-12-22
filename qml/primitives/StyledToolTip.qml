@@ -8,8 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -35,8 +33,8 @@ ToolTip
     contentItem: StyledText
     {
         text: root.text
-        font.pixelSize: 12
-        font.weight: Font.Normal
+        textFormat: Text.PlainText
+        font: ThemeManager.captionFont
         wrapMode: Text.WordWrap
     }
 

@@ -4,6 +4,8 @@
 // Description: Compact category filter button with a popover of checkable
 //              category rows, grouped by header, and a selection badge
 //---------------------------------------------------------------------------
+pragma ComponentBehavior: Bound
+
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
@@ -104,8 +106,7 @@ StyledButton
             id: badgeLabel
             anchors.centerIn: parent
             text: String(parent.count)
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
+            font: ThemeManager.captionFont
             color: ThemeManager.primary1
         }
     }
@@ -179,7 +180,7 @@ StyledButton
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 text: categoryRow.labelText
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
                 color: categoryRow.active ? ThemeManager.contrast : ThemeManager.contrastDull
             }
         }
@@ -272,7 +273,7 @@ StyledButton
                 StyledText
                 {
                     text: root.loading ? qsTr("Loading categories…") : qsTr("No categories")
-                    font.pixelSize: 12
+                    font: ThemeManager.captionFont
                     color: ThemeManager.contrastDull
                 }
             }
@@ -317,7 +318,7 @@ StyledButton
                                 Layout.topMargin: categoryEntry.index === 0 ? 2 : 8
                                 text: root._grouped && categoryEntry.firstOfHeader
                                       ? String(categoryEntry.modelData.headerName || "") : ""
-                                font.pixelSize: 10
+                                font: ThemeManager.captionFont
                                 color: ThemeManager.contrastDull
                             }
 
@@ -377,7 +378,7 @@ StyledButton
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
                         text: qsTr("Clear")
-                        font.pixelSize: 12
+                        font: ThemeManager.captionFont
                         color: clearRow.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
                     }
                 }

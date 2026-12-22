@@ -11,6 +11,7 @@
 #include "../core/NotificationManager.h"
 #include "../core/SettingsManager.h"
 
+#include "../theme/BundledFonts.h"
 #include "../theme/ThemeManager.h"
 
 #include "../network/NetworkConnectionManager.h"
@@ -33,6 +34,9 @@
 #include "../files/ServerFileLocationsModel.h"
 
 #include "../mods/ModManager.h"
+
+#include "../players/PlayerFilterProxyModel.h"
+#include "../players/PlayerManager.h"
 
 #include "../logs/ServerLogFilesModel.h"
 #include "../logs/ServerLogDocument.h"
@@ -158,6 +162,9 @@ void Bootstrapper::mf_finish(const QString& arg_error)
 
 void Bootstrapper::registerQmlTypes()
 {
+    //The first page loads right after this, so its font has to be there already
+    BundledFonts::install();
+
     qmlRegisterSingletonInstance("Hopper", 1, 0, "Bootstrapper", this);
 
     //Uncreatable Types
@@ -171,6 +178,7 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterUncreatableType<JavaRuntimeListModel>("Hopper", 1, 0, "JavaRuntimeListModel", "");
     qmlRegisterUncreatableType<ModBrowserModel>("Hopper", 1, 0, "ModBrowserModel", "");
     qmlRegisterUncreatableType<InstalledModsModel>("Hopper", 1, 0, "InstalledModsModel", "");
+    qmlRegisterUncreatableType<PlayerListModel>("Hopper", 1, 0, "PlayerListModel", "");
 
     //Singletons
     qmlRegisterSingletonInstance("Hopper", 1, 0, "SettingsManager", &SettingsManager::instance());
@@ -192,6 +200,8 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterType<ServerPropertiesFilterProxyModel>("Hopper", 1, 0, "ServerPropertiesFilterProxyModel");
     qmlRegisterType<ServerFileLocationsModel>("Hopper", 1, 0, "ServerFileLocationsModel");
     qmlRegisterType<ModManager>("Hopper", 1, 0, "ModManager");
+    qmlRegisterType<PlayerManager>("Hopper", 1, 0, "PlayerManager");
+    qmlRegisterType<PlayerFilterProxyModel>("Hopper", 1, 0, "PlayerFilterProxyModel");
     qmlRegisterType<ServerLogFilesModel>("Hopper", 1, 0, "ServerLogFilesModel");
     qmlRegisterType<ServerLogDocument>("Hopper", 1, 0, "ServerLogDocument");
     qmlRegisterType<ConsoleCompleter>("Hopper", 1, 0, "ConsoleCompleter");

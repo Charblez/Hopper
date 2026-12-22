@@ -7,8 +7,8 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QFont>
 #include <QObject>
-#include <QtQml/qqmlregistration.h>
 
 #include "src/theme/Theme.h"
 
@@ -44,6 +44,12 @@ class ThemeManager : public QObject
     Q_PROPERTY(QColor dangerFill READ dangerFill NOTIFY themeLoaded)
     Q_PROPERTY(QString font READ font NOTIFY themeLoaded)
     Q_PROPERTY(QString monoFont READ monoFont CONSTANT)
+    Q_PROPERTY(QFont titleFont READ titleFont NOTIFY themeLoaded)
+    Q_PROPERTY(QFont headingFont READ headingFont NOTIFY themeLoaded)
+    Q_PROPERTY(QFont subheadingFont READ subheadingFont NOTIFY themeLoaded)
+    Q_PROPERTY(QFont bodyFont READ bodyFont NOTIFY themeLoaded)
+    Q_PROPERTY(QFont captionFont READ captionFont NOTIFY themeLoaded)
+    Q_PROPERTY(QFont consoleFont READ consoleFont CONSTANT)
     Q_PROPERTY(int outerRadiusPx READ outerRadiusPx NOTIFY themeLoaded)
     Q_PROPERTY(int innerRadiusPx READ innerRadiusPx NOTIFY themeLoaded)
     Q_PROPERTY(int borderWidthPx READ borderWidthPx NOTIFY themeLoaded)
@@ -98,6 +104,12 @@ public:
     QColor dangerFill() const;
     QString font() const;
     QString monoFont() const;
+    QFont titleFont() const;
+    QFont headingFont() const;
+    QFont subheadingFont() const;
+    QFont bodyFont() const;
+    QFont captionFont() const;
+    QFont consoleFont() const;
     int outerRadiusPx() const;
     int innerRadiusPx() const;
     int borderWidthPx() const;
@@ -110,6 +122,11 @@ private:
     // Private Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ThemeManager(QObject* argp_parent = nullptr);
+
+    //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    QFont mf_textStyle(int arg_pixelSize, QFont::Weight arg_weight) const;
 
     //-----------------------------------------------------------------------
     // Private Variables

@@ -66,11 +66,11 @@ Rectangle
     id: root
     implicitHeight: 64
     radius: ThemeManager.innerRadiusPx
-    color: ThemeManager.surface2
+    color: ThemeManager.surface1
     border.width: ThemeManager.borderWidthPx
     border.color: root.conflict ? ThemeManager.warning
                   : rowHover.hovered ? ThemeManager.primary0
-                  : ThemeManager.surface3
+                  : ThemeManager.surface2
 
     //-----------------------------------------------------------------------
     // Behaviors
@@ -110,7 +110,6 @@ Rectangle
             opacity: root.modEnabled ? 1.0 : 0.5
             source: root.iconUrl
             serverName: root.displayName
-            font.pixelSize: 16
         }
 
         StyledColumnLayout /* Name & Summary */
@@ -127,10 +126,11 @@ Rectangle
                 StyledText /* Name */
                 {
                     Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
                     text: root.displayName
+                    textFormat: Text.PlainText
                     color: root.modEnabled ? ThemeManager.contrast : ThemeManager.contrastDull
-                    font.pixelSize: 14
+                    font: ThemeManager.subheadingFont
                 }
 
                 Rectangle /* Update Dot */
@@ -182,8 +182,9 @@ Rectangle
             {
                 Layout.fillWidth: true
                 text: root.summaryText()
+                textFormat: Text.PlainText
                 color: ThemeManager.contrastDull
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
             }
         }
 
@@ -223,7 +224,7 @@ Rectangle
                 background: Rectangle /* Track */
                 {
                     radius: height / 2
-                    color: root.modEnabled ? ThemeManager.primary0 : ThemeManager.surface1
+                    color: root.modEnabled ? ThemeManager.primary0 : ThemeManager.surface2
                     border.width: ThemeManager.borderWidthPx
                     border.color: enableSwitch.hovered ? ThemeManager.primary1
                                 : root.modEnabled ? ThemeManager.primary0

@@ -8,8 +8,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -84,7 +82,7 @@ StyledRowLayout
         StyledText /* Label */
         {
             Layout.fillWidth: true
-            Layout.maximumWidth: implicitWidth
+            Layout.maximumWidth: Math.ceil(implicitWidth)    //Fractions would elide or wrap it
             text: root.label
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

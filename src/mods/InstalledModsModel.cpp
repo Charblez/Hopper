@@ -6,15 +6,13 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
-#include <QFileInfo>
 #include <QHash>
 #include <QJsonObject>
-#include <QRegularExpression>
 #include <QSet>
 
 #include <utility>
 
-#include "ModrinthApi.h"
+#include "ModSidecar.h"
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -28,8 +26,8 @@ InstalledModsModel::InstalledModsModel(QObject* argp_parent)
 void InstalledModsModel::refresh()
 {
     //Update results are only known for the files they were checked against
-    QHash<QString, ModRow> previous;
-    for(const ModRow& row : std::as_const(m_allRows)) previous.insert(row.fileName, row);
+    QHash<QString, InstalledMod> previous;
+    for(const InstalledMod& row : std::as_const(m_allRows)) previous.insert(row.fileName, row);
 
     m_allRows.clear();
 
@@ -37,44 +35,13 @@ void InstalledModsModel::refresh()
     if(!dirPath.isEmpty())
     {
         const QDir dir(dirPath);
-        const QJsonObject sidecar = ModrinthApi::readSidecar(dirPath);
-        const QStringList entries = dir.entryList({"*.jar", QStringLiteral("*.jar") + ModrinthApi::DISABLED_SUFFIX},
+        const QJsonObject sidecar = ModSidecar::read(dirPath);
+        const QStringList entries = dir.entryList({"*.jar", QStringLiteral("*.jar") + ModSidecar::DISABLED_SUFFIX},
                                                   QDir::Files, QDir::Name);
 
         for(const QString& fileName : entries)
         {
-            ModRow row;
-            row.fileName = fileName;
-            row.baseFileName = ModrinthApi::baseFileName(fileName);
-            row.enabled = row.baseFileName == fileName;
-            row.filePath = dir.absoluteFilePath(fileName);
-
-            const QJsonObject meta = sidecar.value(row.baseFileName).toObject();
-            if(!meta.isEmpty())
-            {
-                row.projectId = meta.value("projectId").toString();
-                row.slug = meta.value("slug").toString();
-                row.displayName = meta.value("name").toString();
-                row.version = meta.value("version").toString();
-                row.author = meta.value("author").toString();
-                row.description = meta.value("description").toString();
-                row.iconUrl = meta.value("iconUrl").toString();
-                row.websiteUrl = meta.value("websiteUrl").toString();
-
-                //Entries written before CurseForge support are Modrinth's
-                row.source = meta.value("source").toString();
-                if(row.source.isEmpty() && !row.projectId.isEmpty())
-                    row.source = QString::fromLatin1(ModrinthApi::SOURCE_NAME);
-            }
-
-            if(row.displayName.isEmpty() || row.version.isEmpty())
-            {
-                QString derivedName;
-                QString derivedVersion;
-                mf_deriveFromFileName(row.baseFileName, &derivedName, &derivedVersion);
-                if(row.displayName.isEmpty()) row.displayName = derivedName;
-                if(row.version.isEmpty()) row.version = derivedVersion;
-            }
+            InstalledMod row = InstalledMod::fromFile(dir, fileName, sidecar);
 
             const auto it = previous.constFind(fileName);
             if(it != previous.constEnd() && it->projectId == row.projectId)
@@ -96,20 +63,20 @@ void InstalledModsModel::refresh()
 QVariantMap InstalledModsModel::modAt(int arg_row) const
 {
     if(arg_row < 0 || arg_row >= m_rows.size()) return {};
-    return mf_mapFor(m_rows.at(arg_row));
+    return m_rows.at(arg_row).toMap();
 }
 
 QVariantMap InstalledModsModel::allModAt(int arg_row) const
 {
     if(arg_row < 0 || arg_row >= m_allRows.size()) return {};
-    return mf_mapFor(m_allRows.at(arg_row));
+    return m_allRows.at(arg_row).toMap();
 }
 
 bool InstalledModsModel::isProjectInstalled(const QString& arg_projectId) const
 {
     if(arg_projectId.isEmpty()) return false;
 
-    for(const ModRow& row : m_allRows)
+    for(const InstalledMod& row : m_allRows)
     {
         if(row.projectId == arg_projectId) return true;
     }
@@ -121,10 +88,10 @@ QVariantList InstalledModsModel::conflictGroups() const
     //Bucket every row, not just the filtered view, then keep shared buckets
     QHash<QString, QVariantList> buckets;
     QStringList order;
-    for(const ModRow& row : m_allRows)
+    for(const InstalledMod& row : m_allRows)
     {
         if(!buckets.contains(row.conflictKey)) order.append(row.conflictKey);
-        buckets[row.conflictKey].append(mf_mapFor(row));
+        buckets[row.conflictKey].append(row.toMap());
     }
 
     QVariantList groups;
@@ -176,7 +143,7 @@ void InstalledModsModel::setUpdateInfo(const QString& arg_fileName,
                                        const QString& arg_latestVersionName,
                                        bool arg_hasUpdate)
 {
-    for(ModRow& row : m_allRows)
+    for(InstalledMod& row : m_allRows)
     {
         if(row.fileName == arg_fileName)
         {
@@ -190,7 +157,7 @@ void InstalledModsModel::setUpdateInfo(const QString& arg_fileName,
     const int viewRow = mf_indexOfFileInView(arg_fileName);
     if(viewRow >= 0)
     {
-        ModRow& row = m_rows[viewRow];
+        InstalledMod& row = m_rows[viewRow];
         row.latestVersionId = arg_latestVersionId;
         row.latestVersionName = arg_latestVersionName;
         row.hasUpdate = arg_hasUpdate;
@@ -250,14 +217,14 @@ void InstalledModsModel::setSearchText(const QString& arg_text)
 //---------------------------------------------------------------------------
 void InstalledModsModel::mf_applyFilter()
 {
-    QList<ModRow> nextRows;
-    for(const ModRow& row : std::as_const(m_allRows))
+    QList<InstalledMod> nextRows;
+    for(const InstalledMod& row : std::as_const(m_allRows))
     {
         if(mf_matchesFilter(row)) nextRows.append(row);
     }
 
     QSet<QString> nextFileNames;
-    for(const ModRow& row : std::as_const(nextRows)) nextFileNames.insert(row.fileName);
+    for(const InstalledMod& row : std::as_const(nextRows)) nextFileNames.insert(row.fileName);
 
     //Remove rows that left the view, then insert or update in order so
     //delegates animate instead of the whole list resetting
@@ -302,10 +269,10 @@ void InstalledModsModel::mf_recomputeConflicts()
     //Prefer the Modrinth project id; otherwise a normalized display name so
     //two copies of the same jar with different file names still collide
     QHash<QString, int> counts;
-    for(ModRow& row : m_allRows)
+    for(InstalledMod& row : m_allRows)
     {
         row.conflictKey = !row.projectId.isEmpty() ? ("p:" + row.projectId)
-                                                   : ("n:" + mf_normalizeName(row.displayName));
+                                                   : ("n:" + row.normalizedName());
         counts[row.conflictKey] += 1;
     }
 
@@ -315,13 +282,13 @@ void InstalledModsModel::mf_recomputeConflicts()
         if(it.value() > 1) conflictedKeys.insert(it.key());
     }
 
-    for(ModRow& row : m_allRows) row.conflict = conflictedKeys.contains(row.conflictKey);
+    for(InstalledMod& row : m_allRows) row.conflict = conflictedKeys.contains(row.conflictKey);
 
     m_conflictCount = conflictedKeys.size();
     emit conflictsChanged();
 }
 
-bool InstalledModsModel::mf_matchesFilter(const ModRow& arg_row) const
+bool InstalledModsModel::mf_matchesFilter(const InstalledMod& arg_row) const
 {
     const QString needle = m_searchText.trimmed();
     if(needle.isEmpty()) return true;
@@ -341,7 +308,7 @@ int InstalledModsModel::mf_indexOfFileInView(const QString& arg_fileName) const
     return -1;
 }
 
-QVariant InstalledModsModel::mf_valueFor(const ModRow& arg_row, int arg_role) const
+QVariant InstalledModsModel::mf_valueFor(const InstalledMod& arg_row, int arg_role) const
 {
     switch(arg_role)
     {
@@ -363,62 +330,4 @@ QVariant InstalledModsModel::mf_valueFor(const ModRow& arg_row, int arg_role) co
         case WEBSITE_URL_ROLE: return arg_row.websiteUrl;
         default: return {};
     }
-}
-
-QVariantMap InstalledModsModel::mf_mapFor(const ModRow& arg_row) const
-{
-    QVariantMap map;
-    map["fileName"] = arg_row.fileName;
-    map["baseFileName"] = arg_row.baseFileName;
-    map["displayName"] = arg_row.displayName;
-    map["version"] = arg_row.version;
-    map["author"] = arg_row.author;
-    map["description"] = arg_row.description;
-    map["projectId"] = arg_row.projectId;
-    map["slug"] = arg_row.slug;
-    map["iconUrl"] = arg_row.iconUrl;
-    map["enabled"] = arg_row.enabled;
-    map["filePath"] = arg_row.filePath;
-    map["hasUpdate"] = arg_row.hasUpdate;
-    map["latestVersionId"] = arg_row.latestVersionId;
-    map["latestVersionName"] = arg_row.latestVersionName;
-    map["conflict"] = arg_row.conflict;
-    map["source"] = arg_row.source;
-    map["websiteUrl"] = arg_row.websiteUrl;
-    return map;
-}
-
-QString InstalledModsModel::mf_normalizeName(const QString& arg_name)
-{
-    static const QRegularExpression nonAlphaNumeric("[^a-z0-9]");
-    QString normalized = arg_name.toLower();
-    normalized.remove(nonAlphaNumeric);
-    return normalized;
-}
-
-void InstalledModsModel::mf_deriveFromFileName(const QString& arg_base, QString* argp_name, QString* argp_version)
-{
-    //"sodium-fabric-0.5.3+mc1.20.1.jar" becomes "Sodium fabric", "0.5.3+mc1.20.1"
-    QString stem = arg_base;
-    if(stem.endsWith(".jar", Qt::CaseInsensitive)) stem.chop(4);
-
-    QString name = stem;
-    QString version;
-
-    //The first separator followed by a digit marks the version boundary
-    static const QRegularExpression versionBoundary("[-_ +](?=\\d)");
-    const QRegularExpressionMatch match = versionBoundary.match(stem);
-    if(match.hasMatch())
-    {
-        name = stem.left(match.capturedStart());
-        version = stem.mid(match.capturedEnd());
-    }
-
-    name.replace('_', ' ');
-    name.replace('-', ' ');
-    name = name.trimmed();
-    if(!name.isEmpty()) name[0] = name[0].toUpper();
-
-    if(argp_name) *argp_name = name.isEmpty() ? stem : name;
-    if(argp_version) *argp_version = version;
 }

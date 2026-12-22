@@ -7,9 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -51,8 +48,7 @@ Rectangle
     {
         id: statusText
         anchors.centerIn: parent
-        font.family: ThemeManager.font
-        font.weight: Font.DemiBold
+        font: ThemeManager.captionFont
         text: getStatusTheme(status).text
         color: getStatusTheme(status).color
     }

@@ -1,3 +1,8 @@
+//---------------------------------------------------------------------------
+// Filename: SettingsTabFrame.qml
+// Author: Charles Bassani
+// Description: Settings tab layout of cards whose edits are staged until saved
+//---------------------------------------------------------------------------
 import Hopper 1.0
 import QtQuick
 import QtQuick.Controls.Basic
@@ -5,78 +10,58 @@ import QtQuick.Layouts
 
 Item {
     id: root
-    default property alias fields: form.data
-    property string title
-    property string description
-    property bool dirty: false
+    default property alias cards: column.data
+
+    //Saved and discarded with the other tabs; see UnsavedEdits.qml
+    property var changes: []
     property bool valid: true
     property string validationMessage
-    property string feedback
     property bool saveFailed: false
+    property string failure
+    readonly property bool dirty: changes.length > 0
+    readonly property string problem: !valid ? validationMessage : saveFailed ? failure : ""
+
     signal saveRequested()
     signal revertRequested()
 
+    function save() {
+        saveRequested()
+        return !saveFailed
+    }
+
+    function revert() {
+        saveFailed = false
+        revertRequested()
+    }
+
+    function fail(reason) {
+        failure = reason
+        saveFailed = true
+    }
+
+    //Puts the old values back when they can't be written
     function commit(settings, values, writer) {
         let previous = {}
         for(let key in values) { previous[key] = settings[key]; settings[key] = values[key] }
         if(!writer()) {
             for(let key in previous) settings[key] = previous[key]
-            saveFailed = true
-            feedback = qsTr("Could not save settings. Your edits are kept; try again.")
+            fail(qsTr("Couldn't save %1. Your edits are kept.").arg(root.changes.join(", ")))
             return false
         }
         saveFailed = false
-        feedback = qsTr("Settings saved.")
         return true
     }
 
-    data: ColumnLayout {
+    data: ScrollView {
+        id: scroll
         anchors.fill: parent
-        spacing: 16
-        TabHeader {
-            title: root.title
-            description: root.description
-        }
-        ScrollView {
-            id: scroll
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: availableWidth
-            clip: true
-            ColumnLayout {
-                id: form
-                width: scroll.availableWidth
-                spacing: 12
-            }
-        }
-        Separator { Layout.fillWidth: true }
-        RowLayout {
-            Layout.fillWidth: true
-            StyledButton {
-                text: qsTr("Revert changes")
-                secondary: true
-                enabled: root.dirty || root.saveFailed
-                onClicked: {
-                    root.revertRequested()
-                    root.feedback = ""
-                    root.saveFailed = false
-                }
-            }
+        contentWidth: availableWidth
+        clip: true
 
-            HorizontalSpacer {}
-            StyledText {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignRight
-                color: !root.valid || root.saveFailed ? ThemeManager.bad : ThemeManager.contrastDull
-                text: !root.valid ? root.validationMessage
-                      : root.dirty && !root.saveFailed ? qsTr("Unsaved changes") : root.feedback
-            }
-            StyledButton {
-                text: qsTr("Save changes")
-                enabled: (root.dirty || root.saveFailed) && root.valid
-                onClicked: root.saveRequested()
-            }
+        StyledColumnLayout {
+            id: column
+            width: scroll.availableWidth
+            spacing: ThemeManager.contentSpacingPx * 1.5
         }
     }
 }

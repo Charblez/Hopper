@@ -5,9 +5,10 @@
 #include "ServerListProxyModel.h"
 //---------------------------------------------------------------------------
 
-#include <QVersionNumber>
 #include <algorithm>
 
+#include "../core/SettingsManager.h"
+#include "../server/ServerListCriteria.h"
 #include "../server/ServerListModel.h"
 
 //---------------------------------------------------------------------------
@@ -41,14 +42,8 @@ QModelIndex ServerListProxyModel::mapToSource(const QModelIndex &arg_proxyIndex)
 QModelIndex ServerListProxyModel::mapFromSource(const QModelIndex &arg_sourceIndex) const
 {
     if(!arg_sourceIndex.isValid()) return {};
-    const QModelIndex sourceBase = sourceModel()->index(arg_sourceIndex.row(), 0, arg_sourceIndex.parent());
-
-    for(int i = 0; i < m_rows.size(); ++i)
-    {
-        if(m_rows[i] == sourceBase) return index(i, arg_sourceIndex.column());
-    }
-
-    return {};
+    const int proxyRow = mf_findProxyRow(arg_sourceIndex);
+    return proxyRow >= 0 ? index(proxyRow, arg_sourceIndex.column()) : QModelIndex();
 }
 
 QModelIndex ServerListProxyModel::index(int arg_row, int arg_column, const QModelIndex &arg_parent) const
@@ -59,7 +54,7 @@ QModelIndex ServerListProxyModel::index(int arg_row, int arg_column, const QMode
     return createIndex(arg_row, arg_column);
 }
 
-QModelIndex ServerListProxyModel::parent(const QModelIndex &arg_index) const
+QModelIndex ServerListProxyModel::parent(const QModelIndex&) const
 {
     return {};
 }
@@ -97,13 +92,10 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
     {
         QAbstractItemModel* p_source = sourceModel();
 
-        m_sourceConnections.append(
+        m_sourceConnections = {
             QObject::connect(p_source, &QAbstractItemModel::dataChanged,
-                             this, &ServerListProxyModel::mf_sourceDataChanged)
+                             this, &ServerListProxyModel::mf_sourceDataChanged),
 
-        );
-
-        m_sourceConnections.append(
             QObject::connect(p_source, &QAbstractItemModel::rowsInserted,
                              this, [this](const QModelIndex& arg_parent, int arg_first, int arg_last)
             {
@@ -112,16 +104,10 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
                 {
                     const QModelIndex sourceIndex = sourceModel()->index(sourceRow, 0);
                     if(!mf_filterAccepts(sourceIndex)) continue;
-                    const int proxyRow = mf_findInsertionRow(sourceIndex);
-
-                    beginInsertRows(QModelIndex(), proxyRow, proxyRow);
-                    m_rows.insert(proxyRow, QPersistentModelIndex(sourceIndex));
-                    endInsertRows();
+                    mf_insertRow(sourceIndex);
                 }
-            })
-        );
+            }),
 
-        m_sourceConnections.append(
             QObject::connect(p_source, &QAbstractItemModel::rowsAboutToBeRemoved,
                              this, [this](const QModelIndex& arg_parent, int arg_first, int arg_last)
             {
@@ -131,32 +117,24 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
                     const QPersistentModelIndex& sourceIndex = m_rows[proxyRow];
                     if(sourceIndex.row() < arg_first || sourceIndex.row() > arg_last) continue;
 
-                    beginRemoveRows(QModelIndex(), proxyRow, proxyRow);
-                    m_rows.removeAt(proxyRow);
-                    endRemoveRows();
+                    mf_removeRow(proxyRow);
                 }
-            })
-        );
+            }),
 
-        m_sourceConnections.append(
             QObject::connect(p_source, &QAbstractItemModel::modelAboutToBeReset,
                              this, [this]()
             {
                 beginResetModel();
                 m_rows.clear();
-            })
-        );
+            }),
 
-        m_sourceConnections.append(
             QObject::connect(p_source, &QAbstractItemModel::modelReset,
                              this, [this]()
             {
                 mf_populateRows();
                 endResetModel();
-            })
-        );
+            }),
 
-        m_sourceConnections.append(
             QObject::connect(p_source, &QObject::destroyed,
                              this, [this]()
             {
@@ -164,7 +142,7 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
                 m_rows.clear();
                 endResetModel();
             })
-        );
+        };
 
         mf_populateRows();
     }
@@ -175,48 +153,49 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
+Server* ServerListProxyModel::mf_server(const QModelIndex& arg_sourceIndex) const
+{
+    return sourceModel()->data(arg_sourceIndex, ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+}
+
 bool ServerListProxyModel::mf_filterAccepts(const QModelIndex &arg_sourceIndex) const
 {
-    Server* p_info = sourceModel()->data(arg_sourceIndex, ServerListModel::MODEL_DATA_ROLE).value<Server*>();
-
-    if(!p_info) return false;
-    if(m_hideUnfavorited && !p_info->favorited()) return false;
-    if(m_filterText.isEmpty()) return true;
-
-    return p_info->name().contains(m_filterText, Qt::CaseInsensitive)
-           || p_info->versionInfo().version.contains(m_filterText, Qt::CaseInsensitive)
-           || p_info->flavorInfo().flavorString().contains(m_filterText, Qt::CaseInsensitive);
+    const Server* p_server = mf_server(arg_sourceIndex);
+    return p_server && ServerListCriteria::accepts(*p_server, m_filterText, m_hideUnfavorited);
 }
 
 bool ServerListProxyModel::mf_lessThan(const QModelIndex &arg_left, const QModelIndex &arg_right) const
 {
-    Server* p_left = sourceModel()->data(arg_left, ServerListModel::MODEL_DATA_ROLE).value<Server*>();
-    Server* p_right = sourceModel()->data(arg_right, ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+    const Server* p_left = mf_server(arg_left);
+    const Server* p_right = mf_server(arg_right);
+    return p_left && p_right
+           && ServerListCriteria::lessThan(*p_left, *p_right, mp_homePageSettings->sortMode(),
+                                           mp_homePageSettings->sortDirection());
+}
 
-    if(!p_left || !p_right) return false;
-    if(p_left->favorited() != p_right->favorited()) return p_left->favorited();
-
-    int comparison = 0;
-
-    switch(mp_homePageSettings->sortMode())
+void ServerListProxyModel::mf_sortRows()
+{
+    std::stable_sort(m_rows.begin(), m_rows.end(),
+                     [this](const QPersistentModelIndex& arg_left, const QPersistentModelIndex& arg_right)
     {
-        case HomePageSettings::ALPHABETICAL:
-            comparison = QString::compare(p_left->name(), p_right->name(), Qt::CaseInsensitive);
-            break;
-        case HomePageSettings::VERSION:
-            comparison = QVersionNumber::compare(
-                QVersionNumber::fromString(p_left->versionInfo().version),
-                QVersionNumber::fromString(p_right->versionInfo().version));
-            break;
-        case HomePageSettings::FLAVOR:
-            comparison = static_cast<int>(p_left->flavorInfo().flavor) - static_cast<int>(p_right->flavorInfo().flavor);
-            break;
-        default: break;
-    }
+        return mf_lessThan(arg_left, arg_right);
+    });
+}
 
-    if(comparison == 0) return false;
+void ServerListProxyModel::mf_insertRow(const QModelIndex& arg_sourceIndex)
+{
+    const int proxyRow = mf_findInsertionRow(arg_sourceIndex);
 
-    return mp_homePageSettings->sortDirection() == HomePageSettings::ASCENDING ? comparison < 0 : comparison > 0;
+    beginInsertRows(QModelIndex(), proxyRow, proxyRow);
+    m_rows.insert(proxyRow, QPersistentModelIndex(arg_sourceIndex));
+    endInsertRows();
+}
+
+void ServerListProxyModel::mf_removeRow(int arg_proxyRow)
+{
+    beginRemoveRows(QModelIndex(), arg_proxyRow, arg_proxyRow);
+    m_rows.removeAt(arg_proxyRow);
+    endRemoveRows();
 }
 
 void ServerListProxyModel::mf_populateRows()
@@ -231,11 +210,7 @@ void ServerListProxyModel::mf_populateRows()
         if(mf_filterAccepts(sourceIndex)) m_rows.append(QPersistentModelIndex(sourceIndex));
     }
 
-    std::stable_sort(m_rows.begin(), m_rows.end(),
-                     [this](const QPersistentModelIndex& arg_left, const QPersistentModelIndex& arg_right)
-    {
-        return mf_lessThan(arg_left, arg_right);
-    });
+    mf_sortRows();
 }
 
 void ServerListProxyModel::mf_rebuild()
@@ -261,11 +236,7 @@ void ServerListProxyModel::mf_rebuildSort()
 
     emit layoutAboutToBeChanged({}, QAbstractItemModel::VerticalSortHint);
 
-    std::stable_sort(m_rows.begin(), m_rows.end(),
-                     [this](const QPersistentModelIndex& arg_left, const QPersistentModelIndex& arg_right)
-    {
-        return mf_lessThan(arg_left, arg_right);
-    });
+    mf_sortRows();
 
     QModelIndexList newProxyIndexes;
     newProxyIndexes.reserve(sourceIndexes.size());
@@ -288,9 +259,7 @@ void ServerListProxyModel::mf_refilter()
     {
         if(mf_filterAccepts(m_rows[proxyRow])) continue;
 
-        beginRemoveRows(QModelIndex(), proxyRow, proxyRow);
-        m_rows.removeAt(proxyRow);
-        endRemoveRows();
+        mf_removeRow(proxyRow);
     }
 
     for(int sourceRow = 0; sourceRow < sourceModel()->rowCount(); ++sourceRow)
@@ -301,11 +270,7 @@ void ServerListProxyModel::mf_refilter()
 
         if(mf_findProxyRow(sourceIndex) >= 0) continue;
 
-        const int proxyRow = mf_findInsertionRow(sourceIndex);
-
-        beginInsertRows(QModelIndex(), proxyRow, proxyRow);
-        m_rows.insert(proxyRow, QPersistentModelIndex(sourceIndex));
-        endInsertRows();
+        mf_insertRow(sourceIndex);
     }
 }
 
@@ -326,19 +291,13 @@ void ServerListProxyModel::mf_sourceDataChanged(const QModelIndex &arg_topLeft, 
 
     if(wasAccepted && !isAccepted)
     {
-        beginRemoveRows(QModelIndex(), oldProxyRow, oldProxyRow);
-        m_rows.removeAt(oldProxyRow);
-        endRemoveRows();
+        mf_removeRow(oldProxyRow);
         return;
     }
 
     if(!wasAccepted && isAccepted)
     {
-        const int newProxyRow = mf_findInsertionRow(sourceIndex);
-
-        beginInsertRows(QModelIndex(), newProxyRow, newProxyRow);
-        m_rows.insert(newProxyRow, QPersistentModelIndex(sourceIndex));
-        endInsertRows();
+        mf_insertRow(sourceIndex);
         return;
     }
 
@@ -395,17 +354,9 @@ int ServerListProxyModel::mf_findInsertionRow(const QModelIndex &arg_sourceIndex
             continue;
         }
 
-        const bool equivelant = !mf_lessThan(arg_sourceIndex, other) && !mf_lessThan(other, arg_sourceIndex);
-
-        if(!equivelant) continue;
-
-        if(arg_ignoreProxyRow < 0)
-        {
-            ++insertionRow;
-            continue;
-        }
-
-        if(proxyRow < arg_ignoreProxyRow) ++insertionRow;
+        //New rows go after their equals; a row being moved keeps its order among them
+        const bool equivalent = !mf_lessThan(arg_sourceIndex, other);
+        if(equivalent && (arg_ignoreProxyRow < 0 || proxyRow < arg_ignoreProxyRow)) ++insertionRow;
     }
 
     return insertionRow;
@@ -436,7 +387,3 @@ void ServerListProxyModel::setHideUnfavorited(const bool arg_hide)
         mf_refilter();
     }
 }
-
-
-
-

@@ -8,7 +8,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -90,7 +89,7 @@ ContainerRect
             {
                 text: root._completed + " / " + Math.max(root._total, root._completed)
                 color: ThemeManager.contrastDull
-                font.pixelSize: 12
+                font: ThemeManager.captionFont
             }
         }
 
@@ -98,8 +97,9 @@ ContainerRect
         {
             Layout.fillWidth: true
             text: root.installing && root._currentName.length > 0 ? root._currentName : " "
+            textFormat: Text.PlainText
             color: ThemeManager.contrastDull
-            font.pixelSize: 11
+            font: ThemeManager.captionFont
         }
 
         Rectangle /* Progress Track */
