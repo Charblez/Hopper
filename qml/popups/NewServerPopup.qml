@@ -18,7 +18,7 @@ StyledPopup
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property bool _valid: identityForm.nameValid && versionPicker.currentIndex >= 0 && memoryEditor.valid
+    readonly property bool _valid: identityForm.nameValid && versionPicker.currentIndex >= 0 && javaSection.memoryValid
 
     readonly property DefaultsSettings _defaults: SettingsManager.defaultsSettings
     property int _flavor: FlavorInfo.VANILLA
@@ -33,7 +33,7 @@ StyledPopup
     {
         setFlavor(FlavorInfo.VANILLA)
         identityForm.reset()
-        memoryEditor.setRange(_defaults.javaXms, _defaults.javaXmx)
+        javaSection.setMemoryRange(_defaults.javaXms, _defaults.javaXmx)
         javaSection.open = false
         javaSection.javaPath = _defaults.javaBinary
         javaSection.javaArgs = _defaults.javaArgs
@@ -77,8 +77,8 @@ StyledPopup
                                    usesBuild ? "" : secondary,
                                    "",
                                    identityForm.iconUrl,
-                                   memoryEditor.minimumText,
-                                   memoryEditor.maximumText,
+                                   javaSection.minimumRam,
+                                   javaSection.maximumRam,
                                    javaSection.javaArgs,
                                    javaSection.javaPath)
     }
@@ -198,13 +198,6 @@ StyledPopup
                     color: ThemeManager.warning
                     text: buildSection.visible && VersionManifestManager.secondariesError.length > 0
                           ? qsTr("Couldn't load choices; the latest will be installed.") : ""
-                }
-
-                MemoryRangeEditor
-                {
-                    id: memoryEditor
-                    namePrefix: "newServer"
-                    Layout.fillWidth: true
                 }
 
                 NewServerJavaSection

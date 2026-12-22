@@ -39,7 +39,17 @@ StyledColumnLayout
 
     readonly property string _title: String(_project.title || _project.displayName || _project.fileName
                                             || root.contentSingular)
-    readonly property string _html: _descriptionHtml()
+    //Rich text takes its link color from here, not from linkColor
+    readonly property string _pageStyle: "<style>a { color: " + ThemeManager.primary1 + "; }"
+                                         + "table { border-color: " + ThemeManager.surface3 + "; border-collapse: collapse;"
+                                         + " margin-top: 6px; margin-bottom: 12px; }"
+                                         + "pre { background-color: " + ThemeManager.surface2 + "; margin-top: 6px; margin-bottom: 12px; }"
+                                         + "hr { background-color: " + ThemeManager.surface3 + "; }"
+                                         + "li { margin-bottom: 4px; }</style>"
+
+    //In steps, so dragging the window edge doesn't rebuild the page every frame
+    readonly property int _imageWidth: Math.max(160, Math.floor((detailsScroll.availableWidth - 4) / 40) * 40)
+    readonly property string _html: _descriptionHtml(_imageWidth)
 
     //-----------------------------------------------------------------------
     // Signals
@@ -91,11 +101,11 @@ StyledColumnLayout
 
     //CurseForge pages arrive as HTML, Modrinth ones as Markdown; the short
     //summary fills in until the full page is loaded
-    function _descriptionHtml()
+    function _descriptionHtml(imageWidth)
     {
         const html = String(root._project.bodyHtml || "").trim()
-        if(html.length > 0) return ModHtml.fromHtml(html)
-        return ModHtml.fromMarkdown(String(root._project.body || root._project.description || "").trim())
+        if(html.length > 0) return ModHtml.clean(html, imageWidth)
+        return ModHtml.fromMarkdown(String(root._project.body || root._project.description || "").trim(), imageWidth)
     }
 
     //-----------------------------------------------------------------------
@@ -205,12 +215,11 @@ StyledColumnLayout
 
             StyledText
             {
+                objectName: "modsDetailsText"
                 width: Math.max(1, detailsScroll.availableWidth)
-                text: root._html
+                text: root._pageStyle + root._html
                 textFormat: Text.RichText
-                linkColor: ThemeManager.primary1
                 font: ThemeManager.bodyFont
-                lineHeight: 1.2
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 onLinkActivated: (link) => ModProject.openUrl(link)

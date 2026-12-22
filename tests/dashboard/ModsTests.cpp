@@ -5,6 +5,7 @@
 #include "ModsTests.h"
 //---------------------------------------------------------------------------
 
+#include <QElapsedTimer>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQmlComponent>
@@ -106,6 +107,13 @@ void ModsTests::modsTab()
     auto* browser = manager->property("browserModel").value<QObject*>();
     QVERIFY(browser);
     QCOMPARE(browser->property("serverSideOnly").toBool(), true);
+
+    //The search field starts at the edge of the list below it
+    auto* search = qobject_cast<QQuickItem*>(findObject(page.data(), "modsBrowserSearch"));
+    auto* results = qobject_cast<QQuickItem*>(findObject(page.data(), "modsBrowserList"));
+    QVERIFY(search && results);
+    QTRY_COMPARE(search->mapToScene({}).x(), results->mapToScene({}).x());
+
     auto* hideInstalledChip = qobject_cast<QQuickItem*>(findObject(page.data(), "modsHideInstalledChip"));
     auto* serverSideChip = qobject_cast<QQuickItem*>(findObject(page.data(), "modsServerSideChip"));
     auto* serverSideToolTip = findObject(page.data(), "modsServerSideToolTip");
@@ -234,4 +242,83 @@ void ModsTests::modBrowserServerSideFilter()
     QVERIFY2(!paperOffFacets.contains(QStringLiteral("server_side:")), qPrintable(paperOffFacets));
 
     model.clear();
+}
+
+void ModsTests::modPageText_data()
+{
+    QTest::addColumn<QString>("markdown");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("wrapped lines") << "one **bold\nrun** _it_ a_b_c 2 * 3 * 4"
+                                   << "<p>one <b>bold\nrun</b> <i>it</i> a_b_c 2 * 3 * 4</p>";
+    QTest::newRow("headings") << "# Big #\nSmall\n---\n***" << "<h1>Big</h1>\n<h2>Small</h2>\n<hr>";
+    QTest::newRow("html") << "<center>\n\n**Hi**\n\n</center>" << "<center>\n<p><b>Hi</b></p>\n</center>";
+    QTest::newRow("html block") << "<p align=\"center\" class=\"x\">A<br>B</p>" << "<p align=\"center\">A<br>B</p>";
+    QTest::newRow("nested list") << "- a\n  more\n  - b\n- c" << "<ul><li>a\nmore\n<ul><li>b</li></ul></li><li>c</li></ul>";
+    QTest::newRow("numbered from 3") << "3. x\n4. y" << "<ol start=\"3\"><li>x</li><li>y</li></ol>";
+    QTest::newRow("quote") << "> a\n> b" << "<blockquote><p>a\nb</p></blockquote>";
+    QTest::newRow("code") << "```\n<b>**x**\n```" << "<pre>&lt;b&gt;**x**</pre>";
+    QTest::newRow("code span") << "`<a>` &copy; A & B \\*x\\*" << "<p><code>&lt;a&gt;</code> &copy; A &amp; B *x*</p>";
+    QTest::newRow("table") << "| A | B |\n|---|--:|\n| `x` | y\\|z |"
+        << "<table border=\"1\" cellspacing=\"0\" cellpadding=\"6\"><tr><th>A</th><th align=\"right\">B</th></tr>"
+           "<tr><td><code>x</code></td><td align=\"right\">y|z</td></tr></table>";
+    QTest::newRow("links") << "[a](https://a.example/x_(y)) [b][ref] https://c.example/a_b_.\n\n[ref]: https://b.example"
+        << "<p><a href=\"https://a.example/x_(y)\">a</a> <a href=\"https://b.example\">b</a> "
+           "<a href=\"https://c.example/a_b\">https://c.example/a_b</a>_.</p>";
+}
+
+void ModsTests::modPageText()
+{
+    QFETCH(QString, markdown);
+    QFETCH(QString, expected);
+    QCOMPARE(mf_modHtml("fromMarkdown", markdown), expected);
+}
+
+void ModsTests::hostileModPages()
+{
+    //Badges keep their size, large images shrink to the page
+    const QString badge = mf_modHtml("fromMarkdown", "[![Badge](https://a.example/b.png)](https://a.example)");
+    QVERIFY2(badge.contains("<a href=\"https://a.example\">") && badge.contains("max-width: 400px")
+             && !badge.contains(" width="), qPrintable(badge));
+    QVERIFY(mf_modHtml("clean", "<img src='https://a.example/b.png' width=9000>").contains(" width=\"400\""));
+
+    //Nothing local, scripted or styled gets through, in HTML or Markdown
+    const QString hostile = "<script>x()</script><style>a{}</style><iframe src='https://a.example'>f</iframe>"
+                            "<img src='file:///etc/passwd'><img src=\"\\\\host\\share\"><img/src='file:///a'>"
+                            "<table background='file:///b'><tr><td style='background:url(file:///c)'>cell</td></tr></table>"
+                            "<a href='javascript:x()'>a</a><a href='file:///d'>b</a>< img src='file:///e'><body background='file:///f'>";
+    for(const char* function : {"clean", "fromMarkdown"})
+    {
+        const QString html = mf_modHtml(function, hostile);
+        QVERIFY(html.contains("cell"));
+        for(const char* bad : {"script", "url(", "background", "javascript", "<img", "href", "<body", "style="})
+            QVERIFY2(!html.contains(bad), qPrintable(QString(bad) + " in " + html));
+    }
+    QVERIFY(!mf_modHtml("fromMarkdown", "![x](file:///a) [y](file:///b)").contains("file:"));
+
+    //Pages made to be slow still open quickly
+    for(const QString part : {"<a ", "<a \"", "`x ", "[", "![", "**a ", "_a ", "> ", "- ", "|-", "<!--", "<script>", "***"})
+    {
+        QElapsedTimer timer;
+        timer.start();
+        mf_modHtml("fromMarkdown", part.repeated(65536 / part.size()));
+        QVERIFY2(timer.elapsed() < 3000, qPrintable(QString("%1: %2 ms").arg(part).arg(timer.elapsed())));
+    }
+}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+QString ModsTests::mf_modHtml(const char* function, const QString& page)
+{
+    QQmlComponent component(&m_fixture.engine());
+    component.setData("import QtQml\nimport \"qrc:/qt/qml/Hopper/qml/widgets/mods/ModHtml.js\" as ModHtml\n"
+                      "QtObject { function run(name, page) { return ModHtml[name](page, 400) } }", QUrl());
+    QScopedPointer<QObject> object(component.create());
+    if(!object) return component.errorString();
+
+    QVariant result;
+    QMetaObject::invokeMethod(object.data(), "run", Q_RETURN_ARG(QVariant, result),
+                              Q_ARG(QVariant, QString::fromLatin1(function)), Q_ARG(QVariant, page));
+    return result.toString();
 }

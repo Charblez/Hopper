@@ -68,6 +68,43 @@ StyledRowLayout
         }
     }
 
+    Rectangle /* Source Switch */
+    {
+        objectName: "modsSourceSwitch"
+        visible: root._curseForgeAvailable
+        enabled: root.networkOnline
+        opacity: enabled ? 1.0 : 0.4
+        implicitWidth: sourceRow.implicitWidth + 8
+        implicitHeight: ThemeManager.fieldHeightPx
+        radius: ThemeManager.innerRadiusPx
+        color: "transparent"
+        border.width: ThemeManager.borderWidthPx
+        border.color: ThemeManager.surface3
+
+        Row
+        {
+            id: sourceRow
+            anchors.centerIn: parent
+            spacing: 2
+
+            ModSegmentButton
+            {
+                objectName: "modsSourceModrinth"
+                text: "Modrinth"
+                selected: root.browser.source !== "curseforge"
+                onClicked: root.browser.source = "modrinth"
+            }
+
+            ModSegmentButton
+            {
+                objectName: "modsSourceCurseForge"
+                text: "CurseForge"
+                selected: root.browser.source === "curseforge"
+                onClicked: root.browser.source = "curseforge"
+            }
+        }
+    }
+
     PageToolbar
     {
         id: toolbar
@@ -75,43 +112,6 @@ StyledRowLayout
         searchEnabled: root.networkOnline
         resultText: root.browser.totalHits > 0 ? qsTr("%1 results").arg(root.browser.totalHits) : ""
         onTextChanged: searchDebounce.restart()
-
-        leading: Rectangle /* Source Switch */
-        {
-            objectName: "modsSourceSwitch"
-            visible: root._curseForgeAvailable
-            enabled: root.networkOnline
-            opacity: enabled ? 1.0 : 0.4
-            implicitWidth: sourceRow.implicitWidth + 8
-            implicitHeight: ThemeManager.fieldHeightPx
-            radius: ThemeManager.innerRadiusPx
-            color: "transparent"
-            border.width: ThemeManager.borderWidthPx
-            border.color: ThemeManager.surface3
-
-            Row
-            {
-                id: sourceRow
-                anchors.centerIn: parent
-                spacing: 2
-
-                ModSegmentButton
-                {
-                    objectName: "modsSourceModrinth"
-                    text: "Modrinth"
-                    selected: root.browser.source !== "curseforge"
-                    onClicked: root.browser.source = "modrinth"
-                }
-
-                ModSegmentButton
-                {
-                    objectName: "modsSourceCurseForge"
-                    text: "CurseForge"
-                    selected: root.browser.source === "curseforge"
-                    onClicked: root.browser.source = "curseforge"
-                }
-            }
-        }
 
         IconButton /* Mods Type */
         {

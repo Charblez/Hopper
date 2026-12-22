@@ -106,6 +106,8 @@ set(qml_sources
         qml/widgets/mods/ModDetailsView.qml
         qml/widgets/EmptyState.qml
         qml/widgets/mods/ModHtml.js
+        qml/widgets/mods/ModMarkdown.js
+        qml/widgets/mods/ModMarkdownInline.js
         qml/widgets/mods/ModInstalledView.qml
         qml/widgets/mods/ModInstaller.qml
         qml/widgets/RowListView.qml

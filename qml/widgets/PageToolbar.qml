@@ -50,6 +50,7 @@ StyledRowLayout
     StyledRowLayout /* Leading Controls */
     {
         id: leadingRow
+        Layout.fillWidth: false    //Only the search field stretches
         visible: children.length > 0
     }
 
@@ -73,6 +74,7 @@ StyledRowLayout
     StyledRowLayout /* Actions */
     {
         id: actionsRow
+        Layout.fillWidth: false
         visible: children.length > 0
     }
 }

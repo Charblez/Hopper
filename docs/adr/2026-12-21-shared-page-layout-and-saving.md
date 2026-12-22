@@ -14,7 +14,7 @@ Search fields sat above, inside or beside cards depending on the page, with diff
 - **Saving.** A page declares one `UnsavedEdits` listing its editors. An editor is any object with `changes` (names), `valid`, `problem`, `save()` and `revert()`. One `SaveBar` per page appears while something is unsaved, names it, and saves or discards everything. An edit that fails to save stays, and the bar says why.
 - **Leaving.** `SideBar`, closing the window and the tray's Quit go through `UnsavedChangesPopup`, which offers Save, Discard and Cancel. Opening the server that is already open does nothing. Deleting a server skips the prompt.
 - **One properties model.** `ServerDashboardPage` owns the only `ServerPropertiesModel`; General and Properties both edit it.
-- **New Server.** Type (Vanilla, Plugins, Mods) then flavor. Memory uses the same slider as the dashboard and Settings, ending at the computer's installed memory (`SystemMemory`). Java runtime and JVM arguments open from an Advanced row.
+- **New Server.** Type (Vanilla, Plugins, Mods) then flavor. Memory uses the same slider as the dashboard and Settings, ending at the computer's installed memory (`SystemMemory`). It opens from an Advanced row together with the Java runtime and JVM arguments, since the defaults suit most servers.
 
 Actions that were instant stay instant: favorite, icon, start and stop, mods and port forwarding.
 

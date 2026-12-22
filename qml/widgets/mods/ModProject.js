@@ -15,10 +15,15 @@ function isWebUrl(url)
 
 //Links come from project pages and metadata files, so anything that could
 //start a program or open a network share is refused
+function isLink(url)
+{
+    return isWebUrl(url) || /^mailto:/i.test(String(url || "").trim())
+}
+
 function openUrl(url)
 {
     const target = String(url || "").trim()
-    if(!isWebUrl(target) && !/^mailto:/i.test(target))
+    if(!isLink(target))
     {
         console.warn("Refused to open a link that is not a web address:", target)
         return

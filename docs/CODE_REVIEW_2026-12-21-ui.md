@@ -10,6 +10,8 @@
 - Chat or plugin messages ending in "Alex left the game" could change the online list.
 - Leaving a page with unsaved edits dropped them without asking.
 - General and Properties could overwrite each other's view of `server.properties`.
+- The mod browser's search field sat in the middle of its row (a slip in the new toolbar).
+- Mod pages showed HTML tags as text, split wrapped paragraphs and stretched badges to 720 pixels. `ModMarkdown.js` now reads the Markdown, and `ModHtml.js` rebuilds every tag from a fixed list.
 
 ## Findings
 
@@ -44,7 +46,8 @@ Use a test servers folder so real servers stay out of it.
 - [ ] Look at Home, Settings and each dashboard tab: text is Inter, search bars sit on the page.
 - [ ] Change the MOTD on General and the difficulty on Properties: one bar names both, and Save stores both.
 - [ ] Change something and click another server, close the window, and use Quit in the tray: each asks first, and Cancel stays.
-- [ ] Create a Paper and a Fabric server: pick the type, then the flavor, and drag the memory slider.
+- [ ] Create a Paper and a Fabric server: pick the type, then the flavor, open Advanced and drag the memory slider.
+- [ ] Open a few Modrinth and CurseForge pages in the mod browser: headings, lists, tables and badges look like the website.
 - [ ] Start a server and join it: you appear online with your skin, and your chat shows in the panel.
 - [ ] Op, whitelist, kick and ban a second account: each is confirmed. Unban it.
 - [ ] Stop the server and op someone: `ops.json` has them, and they are still op after a start.

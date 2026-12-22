@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: NewServerJavaSection.qml
 // Author: Charles Bassani
-// Description: Advanced Java choices for a new server, opened from a
-//              chevron row
+// Description: Advanced memory and Java choices for a new server, opened from
+//              a chevron row
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -21,12 +21,23 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     property bool open: false
     property string minecraftVersion: ""
+    readonly property bool memoryValid: memoryEditor.valid
 
     //-----------------------------------------------------------------------
     // Aliases
     //-----------------------------------------------------------------------
     property alias javaArgs: javaArgsTF.text
     property alias javaPath: javaPicker.path
+    property alias minimumRam: memoryEditor.minimumText
+    property alias maximumRam: memoryEditor.maximumText
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function setMemoryRange(minimumMb, maximumMb)
+    {
+        memoryEditor.setRange(minimumMb, maximumMb)
+    }
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -71,7 +82,7 @@ StyledColumnLayout
                 horizontalAlignment: Text.AlignRight
                 font: ThemeManager.captionFont
                 color: ThemeManager.warning
-                text: root.open ? "" : javaPicker.issue
+                text: root.open ? "" : memoryEditor.problem || javaPicker.issue
             }
 
             HorizontalSpacer {}
@@ -89,8 +100,16 @@ StyledColumnLayout
             anchors.right: parent.right
             spacing: 4
 
+            MemoryRangeEditor
+            {
+                id: memoryEditor
+                namePrefix: "newServer"
+                Layout.fillWidth: true
+            }
+
             StyledText
             {
+                Layout.topMargin: 4
                 text: qsTr("Java runtime")
                 font: ThemeManager.captionFont
                 color: ThemeManager.contrastDull

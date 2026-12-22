@@ -5,174 +5,64 @@
 //              CurseForge, into rich text that is safe to show
 //---------------------------------------------------------------------------
 .pragma library
+.import "ModMarkdown.js" as Markdown
+.import "ModMarkdownInline.js" as Inline
 .import "ModProject.js" as ModProject
+
+//---------------------------------------------------------------------------
+// Constants
+//---------------------------------------------------------------------------
+//Only these reach the page; the text inside any other tag stays
+const TAGS = ["a", "b", "big", "blockquote", "br", "center", "code", "dd", "div", "dl", "dt", "em", "h1", "h2",
+              "h3", "h4", "h5", "h6", "hr", "i", "li", "ol", "p", "pre", "s", "small", "span", "strong", "sub",
+              "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "tt", "u", "ul"]
+
+//Written differently in Qt's rich text
+const RENAMED = { "del": "s", "ins": "u", "kbd": "code", "samp": "code", "section": "div", "strike": "s", "summary": "h4" }
 
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-//Drops scripts and embeds and sizes images like Modrinth pages
-function fromHtml(value)
+//Images wider than imageWidth are scaled down
+function fromMarkdown(value, imageWidth)
 {
-    return String(value || "")
-        .replace(/<script[\s\S]*?<\/script>/gi, "")
-        .replace(/<style[\s\S]*?<\/style>/gi, "")
-        .replace(/<iframe[\s\S]*?<\/iframe>/gi, "")
-        .replace(/<!--[\s\S]*?-->/g, "")
-
-        //Qt accepts tag names with spaces or entities, which the image rule
-        //below would miss, so those stay plain text
-        .replace(/<(?!\/?[a-z][a-z0-9]*[\s\/>])/gi, "&lt;")
-
-        //CSS and table backgrounds load images from any scheme
-        .replace(/\burl\s*\(/gi, "none(")
-        .replace(/\bbackground\s*=/gi, "data-background=")
-
-        .replace(/<img\b[^>]*(?:>|$)/gi, function(tag)
-        {
-            const image = parseImageTag(tag)
-            return image ? imageHtml(image.source, image.alt) : ""
-        })
+    return clean(Markdown.toHtml(value), imageWidth)
 }
 
-//Minimal Markdown to rich text for Modrinth project pages
-function fromMarkdown(value)
+//Rebuilds every tag from the lists above, so scripts, styles, embeds and
+//addresses that aren't on the web never reach the page
+function clean(value, imageWidth)
 {
-    var lines = String(value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
-    var html = []
-    var listType = ""
-    var inCodeBlock = false
-
-    function closeList()
-    {
-        if(listType.length > 0)
+    let roomForImage = imageWidth
+    return String(value || "")
+        .replace(/<(script|style|iframe)\b[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+        .replace(/<!--[\s\S]*?(?:-->|$)/g, "")
+        .replace(/<(\/?)([a-z][a-z0-9]*)((?:\s|\/)(?:"[^"]{0,4000}"|'[^']{0,4000}'|[^<>"']){0,4000})?>|</gi,
+                 function(match, slash, name, attributes, offset, page)
         {
-            html.push("</" + listType + ">")
-            listType = ""
-        }
-    }
+            if(!name) return "&lt;"
 
-    function openList(type)
-    {
-        if(listType !== type)
-        {
-            closeList()
-            html.push("<" + type + " style=\"margin: 0 0 10px 18px;\">")
-            listType = type
-        }
-    }
+            const lower = name.toLowerCase()
+            if(lower === "img") return imageHtml(attributes, roomForImage)
 
-    function pushParagraph(text)
-    {
-        var trimmed = String(text || "").trim()
-        if(trimmed.length > 0)
-            html.push("<p style=\"margin: 0 0 10px 0;\">" + inlineMarkdownToHtml(trimmed) + "</p>")
-    }
+            if(lower === "tr" && !slash) roomForImage = cellWidth(page, offset, imageWidth)
+            else if(lower === "table") roomForImage = imageWidth
 
-    for(var i = 0; i < lines.length; ++i)
-    {
-        var line = normalizeMarkdownLine(lines[i]).replace(/\t/g, "    ")
-        var trimmed = line.trim()
-
-        if(trimmed.indexOf("```") === 0)
-        {
-            closeList()
-            if(inCodeBlock)
-                html.push("</pre>")
-            else
-                html.push("<pre style=\"margin: 0 0 10px 0;\">")
-            inCodeBlock = !inCodeBlock
-            continue
-        }
-
-        if(inCodeBlock)
-        {
-            html.push(escapeHtml(line) + "\n")
-            continue
-        }
-
-        if(trimmed.length === 0)
-        {
-            closeList()
-            continue
-        }
-
-        if(/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(trimmed))
-        {
-            closeList()
-            continue
-        }
-
-        var heading = /^(#{1,6})\s+(.+)$/.exec(trimmed)
-        if(heading)
-        {
-            closeList()
-            var level = Math.min(3, heading[1].length)
-            html.push("<h" + level + " style=\"margin: 12px 0 8px 0;\">" +
-                      inlineMarkdownToHtml(heading[2]) +
-                      "</h" + level + ">")
-            continue
-        }
-
-        var unordered = /^\s*[-+*]\s+(.+)$/.exec(line)
-        if(unordered)
-        {
-            openList("ul")
-            html.push("<li>" + inlineMarkdownToHtml(unordered[1]) + "</li>")
-            continue
-        }
-
-        var ordered = /^\s*\d+[\.)]\s+(.+)$/.exec(line)
-        if(ordered)
-        {
-            openList("ol")
-            html.push("<li>" + inlineMarkdownToHtml(ordered[1]) + "</li>")
-            continue
-        }
-
-        if(trimmed.indexOf("|") >= 0 && /^\|?[^|]+\|/.test(trimmed))
-        {
-            closeList()
-            var rawCells = trimmed.replace(/^\|/, "")
-                                  .replace(/\|$/, "")
-                                  .split("|")
-            var cellText = []
-            var cellHtml = []
-            for(var c = 0; c < rawCells.length; ++c)
-            {
-                var cell = rawCells[c].trim()
-                var plain = stripMarkdownImages(cell).trim()
-                if(plain.length > 0)
-                    cellText.push(plain)
-                if(cell.length > 0)
-                    cellHtml.push(inlineMarkdownToHtml(cell))
-            }
-
-            var joined = cellText.join(" ").toLowerCase()
-            if(cellHtml.length > 0 && joined !== "icon description")
-                html.push("<p style=\"margin: 0 0 10px 0;\">" + cellHtml.join(" - ") + "</p>")
-            continue
-        }
-
-        closeList()
-        pushParagraph(trimmed)
-    }
-
-    closeList()
-    if(inCodeBlock)
-        html.push("</pre>")
-    return html.join("")
+            const tag = RENAMED[lower] || lower
+            if(TAGS.indexOf(tag) < 0) return ""
+            return slash ? "</" + tag + ">" : "<" + tag + attributesHtml(tag, attributes) + ">"
+        })
 }
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-function escapeHtml(value)
+//Images share the width of a table row, less the cells' padding
+function cellWidth(page, rowStart, pageWidth)
 {
-    return String(value || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
+    const row = page.slice(rowStart, rowStart + 20000).split(/<\/tr/i)[0]
+    const cells = row.match(/<t[dh]\b/gi)
+    return Math.max(16, Math.floor(pageWidth / (cells ? cells.length : 1)) - 16)
 }
 
 function unescapeHtml(value)
@@ -185,95 +75,64 @@ function unescapeHtml(value)
         .replace(/&amp;/g, "&")
 }
 
-//{ source, alt } of an <img> tag, or null without a source
-function parseImageTag(tag)
+function attribute(attributes, name)
 {
-    const src = /\bsrc=["']([^"']+)["']/i.exec(tag)
-    const alt = /\balt=["']([^"']*)["']/i.exec(tag)
-    return src ? { source: unescapeHtml(src[1]), alt: unescapeHtml(alt ? alt[1] : "") } : null
+    const found = new RegExp("(?:^|[\\s\"'/])" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))", "i")
+                      .exec(attributes || "")
+    return found ? unescapeHtml(found[1] || found[2] || found[3] || "").trim() : ""
 }
 
-function imageHtml(source, alt)
+function attributesHtml(tag, attributes)
 {
-    var src = String(source || "").trim()
-    if(src.indexOf("//") === 0)
-        src = "https:" + src
+    let html = tag === "table" ? " border=\"1\" cellspacing=\"0\" cellpadding=\"6\"" : ""
 
-    // Other schemes would read local files or network shares
-    if(!ModProject.isWebUrl(src))
-        return ""
-
-    // QTextDocument may retain every decoded frame of an animated GIF. Keep
-    // animation available without letting a single README consume tens of MB.
-    if(/\.gif(?:[?#].*)?$/i.test(src))
+    if(tag === "a")
     {
-        var label = String(alt || "Animated image").trim()
-        if(label.length === 0)
-            label = "Animated image"
-        return "<p><a href=\"" + escapeHtml(src) + "\">View "
-             + escapeHtml(label) + "</a></p>"
+        const href = attribute(attributes, "href")
+        if(ModProject.isLink(href)) html += " href=\"" + Inline.escapeHtml(href) + "\""
     }
 
-    return "<br><img src=\"" + escapeHtml(src) + "\" width=\"720\" alt=\"" +
-           escapeHtml(alt || "") + "\"><br>"
+    const styled = /text-align\s*:\s*(left|center|right)/i.exec(attribute(attributes, "style"))
+    const align = (styled ? styled[1] : attribute(attributes, "align")).toLowerCase()
+    if(/^(left|center|right)$/.test(align)) html += " align=\"" + align + "\""
+
+    for(const name of ["colspan", "rowspan", "start"])
+    {
+        const number = attribute(attributes, name)
+        if(/^\d{1,3}$/.test(number)) html += " " + name + "=\"" + number + "\""
+    }
+    return html
 }
 
-function stripMarkdownImages(value)
+//Pixels of "120", "120px" or "50%"; 0 when unset
+function pixels(size, whole)
 {
-    return String(value || "")
-        .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
-        .replace(/<img\b[^>]*>/gi, "")
+    const parts = /^(\d{1,5})(?:\.\d+)?\s*(px|%)?$/i.exec(size)
+    if(!parts) return 0
+    return parts[2] === "%" ? Math.round(whole * Math.min(100, Number(parts[1])) / 100) : Number(parts[1])
 }
 
-function normalizeMarkdownLine(value)
+function imageHtml(attributes, imageWidth)
 {
-    return String(value || "")
-        .replace(/<\/?details[^>]*>/gi, "")
-        .replace(/<summary[^>]*>/gi, "")
-        .replace(/<\/summary>/gi, "")
-        .replace(/<br\s*\/?>/gi, " ")
-}
+    let source = attribute(attributes, "src")
+    const alt = attribute(attributes, "alt")
+    if(source.indexOf("//") === 0) source = "https:" + source
 
-function inlineMarkdownToHtml(value)
-{
-    var images = []
+    //Other schemes would read local files or network shares
+    if(!ModProject.isWebUrl(source)) return ""
 
-    // Images wait as private-use placeholders while the text is escaped
-    var raw = String(value || "").replace(/[\uE000\uE001]/g, "")
+    //QTextDocument may retain every decoded frame of an animated GIF. Keep
+    //animation available without letting a single page use tens of MB.
+    if(/\.gif(?:[?#].*)?$/i.test(source))
+        return "<a href=\"" + Inline.escapeHtml(source) + "\">" + Inline.escapeHtml(qsTr("View %1").arg(alt || qsTr("animation"))) + "</a>"
 
-    raw = raw.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g,
-                      function(match, alt, src)
-                      {
-                          var index = images.length
-                          images.push({ source: src, alt: alt })
-                          return "\uE000" + index + "\uE001"
-                      })
-    raw = raw.replace(/<img\b[^>]*>/gi, function(tag)
-                      {
-                          var image = parseImageTag(tag)
-                          if(!image) return tag
+    const width = pixels(attribute(attributes, "width"), imageWidth)
+    const height = pixels(attribute(attributes, "height"), 0)
+    let size = " style=\"max-width: " + Math.round(imageWidth) + "px;\""
+    if(width > 0) size += " width=\"" + Math.min(width, Math.round(imageWidth)) + "\""
+    else if(height > 0) size += " height=\"" + height + "\""
 
-                          images.push(image)
-                          return "\uE000" + (images.length - 1) + "\uE001"
-                      })
-
-    var text = escapeHtml(raw)
-
-    text = text.replace(/\uE000(\d+)\uE001/g,
-                        function(match, index)
-                        {
-                            var image = images[Number(index)]
-                            return image ? imageHtml(image.source, image.alt) : ""
-                        })
-
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+[^)]*)?\)/g,
-                        function(match, label, url)
-                        {
-                            return "<a href=\"" + url + "\">" + label + "</a>"
-                        })
-    text = text.replace(/`([^`]+)`/g, "<span style=\"font-family: monospace;\">$1</span>")
-    text = text.replace(/\*\*([^*]+?)\*\*/g, "<b>$1</b>")
-    text = text.replace(/\*([^*]+)\*/g, "<i>$1</i>")
-    text = text.replace(/\*\*/g, "")
-    return text
+    //Qt draws an image that starts a centered line at the left edge, so a
+    //tiny space goes first
+    return "<span style=\"font-size: 1px; text-decoration: none;\">&nbsp;</span><img src=\"" + Inline.escapeHtml(source) + "\"" + size + " alt=\"" + Inline.escapeHtml(alt) + "\">"
 }

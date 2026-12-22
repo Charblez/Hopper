@@ -112,8 +112,8 @@ and take several minutes. Spigot's BuildTools run is skipped unless
 The `dashboard` test loads every server dashboard tab and the New Server popup
 against a fixture Paper server, failing on any QML warning. It checks that
 properties decode, save, and keep drafts across tab switches; that logs load;
-that the console offers suggestions; that every flavor is offered; and that the
-Players tab filters, asks before a ban and edits the stopped server's files.
+that the console offers suggestions; that every flavor is offered; that mod
+pages turn into safe rich text quickly; and that the Players tab filters, asks before a ban and edits the stopped server's files.
 `StyleTests` checks that Inter is bundled and that QML files use the shared text
 styles. Network
 access is blocked through an unreachable proxy. Its servers live in a real

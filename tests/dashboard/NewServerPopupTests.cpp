@@ -57,6 +57,14 @@ void NewServerPopupTests::newServerPopup()
         return button && button->isVisible();
     };
     const auto click = [&](const char* name) { QMetaObject::invokeMethod(findObject(popup.data(), name), "click"); };
+
+    //Memory waits under Advanced
+    QVERIFY(!visible("newServerMaxRam"));
+    click("newServerAdvancedButton");
+    QTRY_VERIFY(visible("newServerMaxRam"));
+    click("newServerAdvancedButton");
+    QTRY_VERIFY(!visible("newServerMaxRam"));
+
     for(const char* flavor : {"Paper", "Purpur", "Spigot", "Fabric", "Forge", "NeoForge"})
         QVERIFY2(findObject(popup.data(), QString("flavorButton") + flavor), flavor);
 
