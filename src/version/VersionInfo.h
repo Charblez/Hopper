@@ -49,16 +49,14 @@ public:
 
     bool operator!=(const VersionInfo& arg_check) const
     {
-        return arg_check.version != version
-               || arg_check.releaseType != releaseType
-               || arg_check.releaseTime != releaseTime;
+        return !(*this == arg_check);
     }
 
     //-----------------------------------------------------------------------
     // Public Variables
     //-----------------------------------------------------------------------
     QString version;
-    eReleaseTypes releaseType;
+    eReleaseTypes releaseType = RELEASE;
     QDateTime releaseTime;
 };
 Q_DECLARE_METATYPE(VersionInfo)

@@ -43,7 +43,6 @@ void PurpurJarDownloader::mf_onBuildFetched(const QByteArray& arg_build)
                         + QString::number(build) + "/download";
 
     mf_setStatus("Downloading Purpur " + m_request.version + " build " + QString::number(build));
-    mf_downloadFile(url, mf_jarPath(), [this]() { mf_finish(); },
-                    buildObj.value("md5").toString().toLatin1(),
-                    QCryptographicHash::Md5);
+    mf_downloadServerJar(url, buildObj.value("md5").toString().toLatin1(),
+                         QCryptographicHash::Md5);
 }

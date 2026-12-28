@@ -1,7 +1,9 @@
 //---------------------------------------------------------------------------
 // Filename: UpnpHandler.cpp
+// Author: Charles Bassani
 //---------------------------------------------------------------------------
 #include "UpnpHandler.h"
+//---------------------------------------------------------------------------
 
 #include "src/core/Logging.h"
 #include "src/network/UpnpPortMapper.h"
@@ -11,9 +13,13 @@ UpnpHandler::UpnpHandler(QObject* argp_parent)
 
 UpnpHandler::~UpnpHandler()
 {
-    // Results are posted back to this object, so the worker can't outlive it.
+    //Results are posted back to this object, so the worker can't outlive it
     m_requests.clear();
-    if(mp_worker) mp_worker->wait();
+    if(mp_worker)
+    {
+        mp_worker->wait();
+        delete mp_worker;
+    }
 }
 
 void UpnpHandler::addPortMapping(const QString& arg_requestId,

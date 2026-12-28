@@ -5,13 +5,22 @@
 #include "JsonSettingsHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QStandardPaths>
+#include <QDir>
+#include <QFile>
 #include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
 
+#include "../core/AppSettings.h"
+#include "../core/DefaultsSettings.h"
+#include "../core/FileSystemStager.h"
+#include "../core/HomePageSettings.h"
 #include "../core/JsonUtils.h"
 #include "../core/Logging.h"
+#include "../core/NetworkSettings.h"
+
+//---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define SETTINGS_DIR "settings"
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -44,18 +53,6 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
 
 bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
 {
-    //Ensure files
-    mf_ensureSettingsDir();
-
-    QFile jsonFile(settingsFilePath("app_settings"));
-
-    if(!jsonFile.open(QIODevice::WriteOnly))
-    {
-        qCCritical(FS).noquote() << "Cannot open app_settings.json for writing";
-        return false;
-    }
-
-    QJsonDocument doc;
     QJsonObject obj;
 
     obj.insert("active_theme", arg_settings.activeTheme());
@@ -66,19 +63,7 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
     obj.insert("console_lines_buffer_limit", arg_settings.consoleLinesBufferLimit());
     obj.insert("curseforge_api_key", arg_settings.curseForgeApiKey());
 
-    doc.setObject(obj);
-
-    const QByteArray bytes = doc.toJson();
-    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
-    {
-        jsonFile.close();
-        qCCritical(FS) << "Couldn't write to app_settings.json" << jsonFile.errorString();
-        return false;
-    }
-
-    jsonFile.close();
-    qCDebug(FS).noquote() << "Wrote data to app_settings.json";
-    return true;
+    return mf_writeJsonFile("app_settings", obj);
 }
 
 bool JsonSettingsHandler::loadDefaultsSettings(DefaultsSettings &arg_settings)
@@ -102,18 +87,6 @@ bool JsonSettingsHandler::loadDefaultsSettings(DefaultsSettings &arg_settings)
 
 bool JsonSettingsHandler::saveDefaultsSettings(const DefaultsSettings &arg_settings)
 {
-    //Ensure files
-    mf_ensureSettingsDir();
-
-    QFile jsonFile(settingsFilePath("defaults_settings"));
-
-    if(!jsonFile.open(QIODevice::WriteOnly))
-    {
-        qCCritical(FS).noquote() << "Cannot open defaults_settings.json for writing";
-        return false;
-    }
-
-    QJsonDocument doc;
     QJsonObject obj;
 
     obj.insert("java_xms", arg_settings.javaXms());
@@ -121,19 +94,7 @@ bool JsonSettingsHandler::saveDefaultsSettings(const DefaultsSettings &arg_setti
     obj.insert("java_binary", arg_settings.javaBinary());
     obj.insert("java_args", arg_settings.javaArgs());
 
-    doc.setObject(obj);
-
-    const QByteArray bytes = doc.toJson();
-    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
-    {
-        jsonFile.close();
-        qCCritical(FS) << "Couldn't write to defaults_settings.json";
-        return false;
-    }
-
-    jsonFile.close();
-    qCDebug(FS).noquote() << "Wrote data to defaults_settings.json";
-    return true;
+    return mf_writeJsonFile("defaults_settings", obj);
 }
 
 bool JsonSettingsHandler::loadHomePageSettings(HomePageSettings &arg_settings)
@@ -146,9 +107,9 @@ bool JsonSettingsHandler::loadHomePageSettings(HomePageSettings &arg_settings)
 
     if(obj.isEmpty()) return false;
 
-    arg_settings.setCardSize((HomePageSettings::eCardSizes)obj.value("card_size").toInt());
-    arg_settings.setSortDirection((HomePageSettings::eSortDirection)obj.value("sort_direction").toInt());
-    arg_settings.setSortMode((HomePageSettings::eSortMode)obj.value("sort_mode").toInt());
+    arg_settings.setCardSize(static_cast<HomePageSettings::eCardSizes>(obj.value("card_size").toInt()));
+    arg_settings.setSortDirection(static_cast<HomePageSettings::eSortDirection>(obj.value("sort_direction").toInt()));
+    arg_settings.setSortMode(static_cast<HomePageSettings::eSortMode>(obj.value("sort_mode").toInt()));
 
     qCDebug(FS) << "Loaded home_page_settings.json";
     return true;
@@ -156,37 +117,13 @@ bool JsonSettingsHandler::loadHomePageSettings(HomePageSettings &arg_settings)
 
 bool JsonSettingsHandler::saveHomePageSettings(const HomePageSettings &arg_settings)
 {
-    //Ensure files
-    mf_ensureSettingsDir();
-
-    QFile jsonFile(settingsFilePath("home_page_settings"));
-
-    if(!jsonFile.open(QIODevice::WriteOnly))
-    {
-        qCCritical(FS).noquote() << "Cannot open home_page_settings.json for writing";
-        return false;
-    }
-
-    QJsonDocument doc;
     QJsonObject obj;
 
     obj.insert("card_size", arg_settings.cardSize());
     obj.insert("sort_direction", arg_settings.sortDirection());
     obj.insert("sort_mode", arg_settings.sortMode());
 
-    doc.setObject(obj);
-
-    const QByteArray bytes = doc.toJson();
-    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
-    {
-        jsonFile.close();
-        qCCritical(FS) << "Couldn't write to home_page_settings.json";
-        return false;
-    }
-
-    jsonFile.close();
-    qCDebug(FS).noquote() << "Wrote data to home_page_settings.json";
-    return true;
+    return mf_writeJsonFile("home_page_settings", obj);
 }
 
 bool JsonSettingsHandler::loadNetworkSettings(NetworkSettings &arg_settings)
@@ -207,70 +144,45 @@ bool JsonSettingsHandler::loadNetworkSettings(NetworkSettings &arg_settings)
 
 bool JsonSettingsHandler::saveNetworkSettings(const NetworkSettings &arg_settings)
 {
-    //Ensure files
-    mf_ensureSettingsDir();
-
-    QFile jsonFile(settingsFilePath("network_settings"));
-
-    if(!jsonFile.open(QIODevice::WriteOnly))
-    {
-        qCCritical(FS).noquote() << "Cannot open network_settings.json for writing";
-        return false;
-    }
-
-    QJsonDocument doc;
     QJsonObject obj;
 
     obj.insert("concurrent_operations", arg_settings.concurrentOperations());
 
-    doc.setObject(obj);
-
-    const QByteArray bytes = doc.toJson();
-    if(jsonFile.write(bytes) != bytes.size() || !jsonFile.flush())
-    {
-        jsonFile.close();
-        qCCritical(FS) << "Couldn't write to network_settings.json";
-        return false;
-    }
-
-    jsonFile.close();
-    qCDebug(FS).noquote() << "Wrote data to network_settings.json";
-    return true;
+    return mf_writeJsonFile("network_settings", obj);
 }
-
 
 QString JsonSettingsHandler::settingsFilePath(const QString& arg_path)
 {
-    QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    return QDir::cleanPath(base + "/settings/" + arg_path + ".json");
+    return QDir::cleanPath(FileSystemStager::directoryPath(SETTINGS_DIR) + "/" + arg_path + ".json");
 }
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-void JsonSettingsHandler::mf_ensureSettingsDir()
+bool JsonSettingsHandler::mf_writeJsonFile(const QString& arg_fileName, const QJsonObject& arg_object)
 {
-    QDir baseDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
-    QDir configDir(baseDir.filePath("settings"));
+    FileSystemStager::ensureDirectory(SETTINGS_DIR);
 
-    if(!configDir.exists())
+    QString error;
+    if(!JsonUtils::writeObject(settingsFilePath(arg_fileName), arg_object, &error))
     {
-        configDir.mkpath(".");
-        qCWarning(CORE) << "Settings dir missing. Recreated";
+        qCCritical(FS).noquote() << "Couldn't write to" << arg_fileName + ".json:" << error;
+        return false;
     }
+
+    qCDebug(FS).noquote() << "Wrote data to" << arg_fileName + ".json";
+    return true;
 }
 
 QJsonObject JsonSettingsHandler::mf_checkJsonFile(const QString &arg_fileName, const QStringList& arg_keys)
 {
-    //Ensure Files
-    mf_ensureSettingsDir();
+    FileSystemStager::ensureDirectory(SETTINGS_DIR);
 
     QFile jsonFile(settingsFilePath(arg_fileName));
 
     if(!jsonFile.open(QIODevice::ReadOnly))
     {
-        jsonFile.close();
-        qCCritical(FS).noquote() << arg_fileName + ".json for reading";
+        qCCritical(FS).noquote() << "Couldn't open" << arg_fileName + ".json for reading:" << jsonFile.errorString();
         return QJsonObject();
     }
 

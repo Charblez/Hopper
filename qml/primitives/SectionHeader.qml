@@ -7,8 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -41,7 +39,7 @@ RowLayout
     //-----------------------------------------------------------------------
     Rectangle /* Left Bar */
     {
-        visible: (leftBarOn || !rightBarOn)
+        visible: (root.leftBarOn || !root.rightBarOn)
         Layout.fillWidth: true
         height: root.rightBarOn ? 2 : 0
         color: root.barColor
@@ -61,5 +59,5 @@ RowLayout
         Layout.fillWidth: true
         height: root.rightBarOn ? 2 : 0
         color: root.barColor
-    }    
+    }
 }

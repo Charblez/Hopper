@@ -19,5 +19,4 @@ struct ServerValidationReport
     bool worldPresent = false;
     bool hasIcon = false;
     bool valid = false;
-    bool allMissing = true;
 };

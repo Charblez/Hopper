@@ -7,9 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -20,7 +17,6 @@ Item
     // Properties
     //-----------------------------------------------------------------------
     property bool open: false
-    property int transitionTime: ThemeManager.transitionTime
 
     //-----------------------------------------------------------------------
     // Aliases

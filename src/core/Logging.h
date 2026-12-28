@@ -12,13 +12,11 @@
 // Qt Macros
 //---------------------------------------------------------------------------
 Q_DECLARE_LOGGING_CATEGORY(CORE)
-Q_DECLARE_LOGGING_CATEGORY(SQL)
 Q_DECLARE_LOGGING_CATEGORY(NETWORK)
 Q_DECLARE_LOGGING_CATEGORY(FS)
 Q_DECLARE_LOGGING_CATEGORY(SERVER)
 Q_DECLARE_LOGGING_CATEGORY(THEME)
 Q_DECLARE_LOGGING_CATEGORY(DB)
-Q_DECLARE_LOGGING_CATEGORY(TEST)
 
 //---------------------------------------------------------------------------
 // Functions

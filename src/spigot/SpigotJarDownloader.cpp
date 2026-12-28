@@ -58,7 +58,8 @@ void SpigotJarDownloader::mf_runBuildTools(const QString& arg_buildToolsPath)
         const QString output = mf_processOutputTail();
 
         //BuildTools clones several repositories; none are needed afterwards
-        QDir(mf_workDir()).removeRecursively();
+        if(!QDir(mf_workDir()).removeRecursively())
+            qCWarning(SERVER) << "Couldn't remove BuildTools folder" << mf_workDir();
 
         if(arg_exitCode != 0)
         {

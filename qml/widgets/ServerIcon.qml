@@ -1,15 +1,13 @@
 //---------------------------------------------------------------------------
-// Filename: .qml
+// Filename: ServerIcon.qml
 // Author: Charles Bassani
-// Description:
+// Description: Server icon with rounded corners, or initials without one
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -50,6 +48,10 @@ Item
         {
             id: nameText
             anchors.centerIn: parent
+            //Scales with the icon
+            font.family: ThemeManager.font
+            font.weight: Font.DemiBold
+            font.pixelSize: Math.max(10, Math.round(root.height * 0.28))
 
             text:
             {
@@ -143,7 +145,6 @@ Item
     //-----------------------------------------------------------------------
     property alias text: nameText.text
     property alias textColor: nameText.color
-    property alias font: nameText.font
 
     //-----------------------------------------------------------------------
     // Properties
@@ -162,7 +163,6 @@ Item
     property real zoomAmount: 1.2
     property bool blur: false
     property real blurAmount: 0.5
-    property bool dim: false
 
     property string source: ""
     property string serverName: ""

@@ -7,7 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -109,8 +108,9 @@ Item
                 {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    font.pixelSize: 13
+                    font: ThemeManager.bodyFont
                     text: toastCard.message
+                    textFormat: Text.PlainText
                     color: ThemeManager.contrast
                 }
 

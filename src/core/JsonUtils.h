@@ -6,8 +6,10 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QJsonValue>
 #include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QStringList>
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -18,14 +20,9 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
-    static QStringList stringListFromValue(const QJsonValue& arg_value)
-    {
-        QStringList ret;
-        for(const QJsonValue& arg_val : arg_value.toArray())
-        {
-            ret.append(arg_val.toString());
-        }
+    static QStringList stringListFromValue(const QJsonValue& arg_value);
 
-        return ret;
-    }
+    //Both replace the file atomically, so a failed write keeps the old contents
+    static bool writeObject(const QString& arg_path, const QJsonObject& arg_object, QString* argp_error = nullptr);
+    static bool writeArray(const QString& arg_path, const QJsonArray& arg_array, QString* argp_error = nullptr);
 };

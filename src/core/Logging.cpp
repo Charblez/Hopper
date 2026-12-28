@@ -17,14 +17,12 @@
 //---------------------------------------------------------------------------
 // Qt Macros
 //---------------------------------------------------------------------------
-Q_LOGGING_CATEGORY(CORE, "CORE");
-Q_LOGGING_CATEGORY(SQL, "SQL");
-Q_LOGGING_CATEGORY(NETWORK, "NETWORK");
-Q_LOGGING_CATEGORY(FS, "FILESYSTEM");
-Q_LOGGING_CATEGORY(SERVER, "SERVER");
-Q_LOGGING_CATEGORY(THEME, "THEME");
-Q_LOGGING_CATEGORY(DB, "DATABASE");
-Q_LOGGING_CATEGORY(TEST, "TEST");
+Q_LOGGING_CATEGORY(CORE, "CORE")
+Q_LOGGING_CATEGORY(NETWORK, "NETWORK")
+Q_LOGGING_CATEGORY(FS, "FILESYSTEM")
+Q_LOGGING_CATEGORY(SERVER, "SERVER")
+Q_LOGGING_CATEGORY(THEME, "THEME")
+Q_LOGGING_CATEGORY(DB, "DATABASE")
 
 //---------------------------------------------------------------------------
 // Functions
@@ -54,11 +52,6 @@ void customMessagePattern(QtMsgType arg_type,
         default:            levelColor = resetColor; break;
     }
 
-    const QString plainLine = '[' + time + "] "
-                              + "[TID " + QString::number(tid) + "] "
-                              + catText + ' '
-                              + arg_msg + '\n';
-
     //Build and send message
     QTextStream stream(stderr);
     stream << levelColor
@@ -68,8 +61,6 @@ void customMessagePattern(QtMsgType arg_type,
            << arg_msg
            << resetColor
            << '\n';
-
-    stream.flush();
 
     stream.flush();
 

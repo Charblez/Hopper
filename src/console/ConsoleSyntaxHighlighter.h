@@ -8,6 +8,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QPointer>
 #include <QQuickTextDocument>
 #include <QSyntaxHighlighter>
 
@@ -48,7 +49,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QQuickTextDocument* mp_quickDocument = nullptr;
+    QPointer<QQuickTextDocument> mp_quickDocument;
     QString m_searchText;
 
 signals:

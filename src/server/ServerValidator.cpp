@@ -6,9 +6,10 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
-#include <QTextStream>
+#include <QFile>
 
 #include "src/core/SettingsManager.h"
+#include "src/properties/ServerPropertiesFile.h"
 #include "src/server/ServerLaunchResolver.h"
 
 //---------------------------------------------------------------------------
@@ -50,36 +51,13 @@ ServerValidationReport ServerValidator::validate(QString arg_cleanedServerName,
     //Check world file from properties name
     if(ret.propertiesPresent)
     {
-        QFile propertiesFile(serverDir.filePath("server.properties"));
-
-        if(propertiesFile.open(QIODevice::ReadOnly))
-        {
-            QString levelName;
-            QTextStream fileContents(&propertiesFile);
-            while(!fileContents.atEnd())
-            {
-                QString line = fileContents.readLine().trimmed();
-
-                if(line.startsWith("level-name="))
-                {
-                    levelName = line.section('=', 1);
-                }
-                else continue;
-            }
-            propertiesFile.close();
-
-            if(!levelName.isEmpty())
-            {
-                QStringList dirs = serverDir.entryList(QDir::Dirs);
-                ret.worldPresent = dirs.contains(levelName);
-            }
-        }
+        const QString levelName = ServerPropertiesFile::value(serverDir.filePath("server.properties"),
+                                                              "level-name").trimmed();
+        if(!levelName.isEmpty()) ret.worldPresent = serverDir.entryList(QDir::Dirs).contains(levelName);
     }
 
-    //Set valid and allMissing
+    //Every part is needed to run
     ret.valid = ret.eulaPresent && ret.eulaSigned && ret.metadataPresent
                 && ret.propertiesPresent && ret.serverJarPresent && ret.worldPresent;
-    ret.allMissing = !(ret.eulaPresent || ret.eulaSigned || ret.metadataPresent
-                       || ret.propertiesPresent || ret.serverJarPresent || ret.worldPresent);
     return ret;
 }

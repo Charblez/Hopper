@@ -8,7 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -19,44 +18,11 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
-    readonly property bool dirty: serverProperties.dirty
-
-    //-----------------------------------------------------------------------
-    // Internal Properties
-    //-----------------------------------------------------------------------
-    readonly property bool _running: server.status === Server.RUNNING
-                                     || server.status === Server.STARTING
-    property string _feedback: ""
-    property bool _saveFailed: false
-    property bool _showSaved: false
-    readonly property int _barHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
-    readonly property bool _saveBarShown: serverProperties.exists
-                                          && (dirty || _saveFailed || _showSaved)
-    property real _saveBarReveal: _saveBarShown ? 1.0 : 0.0
-    Behavior on _saveBarReveal { StyledNumberAnimation {} }
+    required property ServerPropertiesModel propertiesModel
 
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    function save()
-    {
-        _saveFailed = !serverProperties.save()
-        _feedback = _saveFailed ? serverProperties.errorText
-                  : _running ? qsTr("Saved · restart to apply")
-                  : qsTr("Saved")
-        _showSaved = !_saveFailed
-        if(_showSaved) savedTimer.restart()
-    }
-
-    function revert()
-    {
-        serverProperties.revert()
-        _feedback = ""
-        _saveFailed = false
-        _showSaved = false
-    }
-
     function _categoryIcon(category)
     {
         switch(category)
@@ -88,30 +54,11 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     id: root
     objectName: "serverPropertiesTab"
-    spacing: ThemeManager.contentSpacingPx * 2
+    spacing: ThemeManager.contentSpacingPx * 1.5
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ServerPropertiesModel
-    {
-        id: serverProperties
-        server: root.server
-        onDirtyChanged:
-        {
-            if(!dirty) return
-            root._feedback = ""
-            root._showSaved = false
-        }
-    }
-
-    Timer /* Hides The Save Bar After "Saved" */
-    {
-        id: savedTimer
-        interval: 2000
-        onTriggered: root._showSaved = false
-    }
-
     NumberAnimation /* Jump-Chip Scrolling */
     {
         id: scrollAnimation
@@ -124,29 +71,22 @@ StyledColumnLayout
     ServerPropertiesFilterProxyModel /* All Matches */
     {
         id: allMatches
-        sourceModel: serverProperties
-        filterText: searchField.text
+        sourceModel: root.propertiesModel
+        filterText: toolbar.text
         hiddenKeys: ["motd"]
     }
 
     StyledColumnLayout /* Search & Jump Chips */
     {
         Layout.fillWidth: true
-        visible: serverProperties.exists
+        visible: root.propertiesModel.exists
         spacing: ThemeManager.contentSpacingPx
 
-        //Matches the tab bar: same surface and height
-        StyledTextField
+        PageToolbar
         {
-            id: searchField
-            objectName: "propertiesSearch"
-            Layout.fillWidth: true
-            implicitHeight: root._barHeight
-            radius: ThemeManager.outerRadiusPx
-            backgroundColor: ThemeManager.surface1
-            borderColor: ThemeManager.surface2
-            iconSourceEmpty: "../../rsc/icons/search.svg"
-            placeholderText: qsTr("Search")
+            id: toolbar
+            searchName: "propertiesSearch"
+            resultText: text.length > 0 ? qsTr("%1 matches").arg(allMatches.count) : ""
         }
 
         Flow /* Jump Chips */
@@ -156,10 +96,11 @@ StyledColumnLayout
 
             Repeater
             {
-                model: serverProperties.categories
+                model: root.propertiesModel.categories
 
                 StyledButton
                 {
+                    id: chip
                     required property string modelData
                     required property int index
 
@@ -180,9 +121,9 @@ StyledColumnLayout
                     ServerPropertiesFilterProxyModel
                     {
                         id: chipProxy
-                        sourceModel: serverProperties
-                        category: modelData
-                        filterText: searchField.text
+                        sourceModel: root.propertiesModel
+                        category: chip.modelData
+                        filterText: toolbar.text
                         hiddenKeys: ["motd"]
                     }
                 }
@@ -190,10 +131,16 @@ StyledColumnLayout
         }
     }
 
+    FeedbackBanner /* Unreadable File */
+    {
+        kind: "bad"
+        text: root.propertiesModel.dirty ? "" : root.propertiesModel.errorText
+    }
+
     FeedbackBanner /* Changed Outside Hopper */
     {
         kind: "warning"
-        text: serverProperties.changedOnDisk ? qsTr("server.properties changed outside Hopper.") : ""
+        text: root.propertiesModel.changedOnDisk ? qsTr("server.properties changed outside Hopper.") : ""
 
         StyledButton
         {
@@ -202,7 +149,7 @@ StyledColumnLayout
             secondary: true
             iconSource: "../../rsc/icons/refresh.svg"
             iconSize: 14
-            onClicked: serverProperties.reload()
+            onClicked: root.propertiesModel.reload()
 
             StyledToolTip
             {
@@ -217,64 +164,37 @@ StyledColumnLayout
         id: scrollView
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: serverProperties.exists
+        visible: root.propertiesModel.exists
         clip: true
         contentWidth: availableWidth
 
         StyledColumnLayout
         {
             width: parent.width
-            spacing: ThemeManager.contentSpacingPx * 2
+            spacing: ThemeManager.contentSpacingPx * 1.5
 
             Repeater /* One Card Per Category */
             {
                 id: cardRepeater
-                model: serverProperties.categories
+                model: root.propertiesModel.categories
 
-                DashboardCard
+                PropertyCategoryCard
                 {
                     required property string modelData
-                    visible: categoryProxy.count > 0
-                    title: modelData
+                    propertiesModel: root.propertiesModel
+                    category: modelData
                     iconSource: root._categoryIcon(modelData)
-
-                    ServerPropertiesFilterProxyModel
-                    {
-                        id: categoryProxy
-                        sourceModel: serverProperties
-                        category: modelData
-                        filterText: searchField.text
-                        hiddenKeys: ["motd"]
-                    }
-
-                    Repeater /* One Row Per Property */
-                    {
-                        model: categoryProxy
-
-                        PropertyEditorRow
-                        {
-                            propertiesModel: serverProperties
-                            key: model.key
-                            label: model.label
-                            tooltip: model.description.length > 0 ? model.description + "\n" + model.key : model.key
-                            type: model.type
-                            options: model.options
-                            minimum: model.minimum
-                            maximum: model.maximum
-                            value: model.value
-                            modified: model.modified
-                        }
-                    }
+                    filterText: toolbar.text
                 }
             }
 
             StyledText /* No Matches */
             {
                 Layout.fillWidth: true
-                visible: allMatches.count === 0 && searchField.text.length > 0
+                visible: allMatches.count === 0 && toolbar.text.length > 0
                 horizontalAlignment: Text.AlignHCenter
                 color: ThemeManager.contrastDull
-                text: qsTr("No matches for “%1”").arg(searchField.text)
+                text: qsTr("No matches for “%1”").arg(toolbar.text)
             }
         }
     }
@@ -283,7 +203,7 @@ StyledColumnLayout
     {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: !serverProperties.exists
+        visible: !root.propertiesModel.exists
 
         StyledColumnLayout
         {
@@ -303,7 +223,7 @@ StyledColumnLayout
             {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: 15
+                font: ThemeManager.subheadingFont
                 color: ThemeManager.contrast
                 text: qsTr("No server.properties yet")
             }
@@ -314,91 +234,6 @@ StyledColumnLayout
                 horizontalAlignment: Text.AlignHCenter
                 color: ThemeManager.contrastDull
                 text: qsTr("Created on first start")
-            }
-        }
-    }
-
-    //-----------------------------------------------------------------------
-    // Save Bar (slides in while there are edits or save feedback)
-    //-----------------------------------------------------------------------
-    Item
-    {
-        id: saveBarSlot
-        Layout.fillWidth: true
-        Layout.preferredHeight: saveBar.implicitHeight * root._saveBarReveal
-        //Root spacing is skipped once fully hidden
-        visible: root._saveBarReveal > 0
-        opacity: root._saveBarReveal
-        clip: true
-
-        Rectangle
-        {
-            id: saveBar
-            objectName: "propertiesSaveBar"
-
-            readonly property color accent: root._saveFailed ? ThemeManager.bad
-                                          : root.dirty ? ThemeManager.primary0
-                                          : ThemeManager.good
-
-            //Anchored to the slot's bottom so it slides up into view
-            anchors.left: parent.left
-            anchors.right: parent.right
-            y: parent.height - height
-            implicitHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx * 2
-            height: implicitHeight
-            radius: ThemeManager.outerRadiusPx
-            color: ThemeManager.surface1
-            border.color: accent
-            border.width: ThemeManager.borderWidthPx
-
-            StyledRowLayout
-            {
-                anchors.fill: parent
-                anchors.leftMargin: ThemeManager.contentSpacingPx * 2
-                anchors.rightMargin: ThemeManager.contentSpacingPx * 1.5
-                anchors.topMargin: ThemeManager.contentSpacingPx
-                anchors.bottomMargin: ThemeManager.contentSpacingPx
-                spacing: ThemeManager.contentSpacingPx * 1.25
-
-                Rectangle
-                {
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: saveBar.accent
-                }
-
-                StyledText
-                {
-                    Layout.fillWidth: true
-                    color: root._saveFailed ? ThemeManager.bad : ThemeManager.contrast
-                    text: root._saveFailed ? root._feedback
-                        : root.dirty ? qsTr("Unsaved changes")
-                        : root._feedback
-                }
-
-                StyledButton
-                {
-                    implicitWidth: 100
-                    iconSize: 15
-                    iconSource: "../../rsc/icons/undo.svg"
-                    text: qsTr("Revert")
-                    secondary: true
-                    visible: root.dirty || root._saveFailed
-                    onClicked: root.revert()
-                }
-
-                StyledButton
-                {
-                    objectName: "propertiesSaveButton"
-                    implicitWidth: 100
-                    iconSize: 15
-                    iconSource: "../../rsc/icons/check.svg"
-                    text: qsTr("Save")
-                    visible: root.dirty || root._saveFailed
-                    enabled: root.dirty
-                    onClicked: root.save()
-                }
             }
         }
     }

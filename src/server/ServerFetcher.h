@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: ServerFetcher.h
 // Author: Charles Bassani
-// Description:
+// Description: Loads the servers found in the servers folder
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -19,6 +19,6 @@ public:
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
+    //The caller owns the list and its servers
     static QList<Server*>* fetchServers();
 };
-

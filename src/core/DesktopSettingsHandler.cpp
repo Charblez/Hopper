@@ -1,4 +1,9 @@
+//---------------------------------------------------------------------------
+// Filename: DesktopSettingsHandler.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
 #include "DesktopSettingsHandler.h"
+//---------------------------------------------------------------------------
 
 #include <QApplication>
 #include <QDir>
@@ -7,51 +12,67 @@
 #include <QSystemTrayIcon>
 #include <QWindow>
 
-DesktopSettingsHandler::DesktopSettingsHandler(QObject* parent) : QObject(parent) {}
+//---------------------------------------------------------------------------
+// Constructors/Destructor
+//---------------------------------------------------------------------------
+DesktopSettingsHandler::DesktopSettingsHandler(QObject* argp_parent)
+    : QObject(argp_parent) {}
+
 DesktopSettingsHandler::~DesktopSettingsHandler()
 {
-    if(m_tray) m_tray->hide();
-    delete m_menu;
+    if(mp_tray) mp_tray->hide();
+    delete mp_menu;
 }
 
-void DesktopSettingsHandler::attachWindow(QWindow* window)
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+void DesktopSettingsHandler::attachWindow(QWindow* argp_window)
 {
-    m_window = window;
-    if(m_tray || !qobject_cast<QApplication*>(QCoreApplication::instance())) return;
+    mp_window = argp_window;
+    if(mp_tray || !qobject_cast<QApplication*>(QCoreApplication::instance())) return;
     QIcon trayIcon(QStringLiteral(":/qt/qml/Hopper/rsc/icons/hopper.png"));
     if(trayIcon.isNull()) trayIcon = QApplication::windowIcon();
-    m_tray = new QSystemTrayIcon(trayIcon, this);
-    m_tray->setToolTip(tr("Hopper Server Manager"));
-    m_menu = new QMenu;
+    mp_tray = new QSystemTrayIcon(trayIcon, this);
+    mp_tray->setToolTip(tr("Hopper Server Manager"));
+    mp_menu = new QMenu;
     auto restore = [this]() {
-        if(!m_window) return;
-        if(m_window->windowStates() & Qt::WindowMinimized)
-            m_window->showNormal();
+        if(!mp_window) return;
+        if(mp_window->windowStates() & Qt::WindowMinimized)
+            mp_window->showNormal();
         else
-            m_window->show();
-        m_window->raise();
-        m_window->requestActivate();
-        m_tray->hide();
+            mp_window->show();
+        mp_window->raise();
+        mp_window->requestActivate();
+        mp_tray->hide();
     };
-    m_menu->addAction(tr("Open Hopper"), this, restore);
-    m_menu->addSeparator();
-    m_menu->addAction(tr("Quit Hopper"), this, [this]() {
+    mp_menu->addAction(tr("Open Hopper"), this, restore);
+    mp_menu->addSeparator();
+    mp_menu->addAction(tr("Quit Hopper"), this, [this, restore]() {
         m_quitting = true;
-        if(m_tray) m_tray->hide();
+        if(mp_window && mp_window->property("hasUnsavedEdits").toBool())
+        {
+            //The window asks what to do with them, and closes itself after
+            restore();
+            mp_window->close();
+            m_quitting = false;
+            return;
+        }
+        if(mp_tray) mp_tray->hide();
         QCoreApplication::quit();
     });
-    m_tray->setContextMenu(m_menu);
-    connect(m_tray, &QSystemTrayIcon::activated, this,
-            [restore](QSystemTrayIcon::ActivationReason reason) {
-        if(reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick) restore();
+    mp_tray->setContextMenu(mp_menu);
+    connect(mp_tray, &QSystemTrayIcon::activated, this,
+            [restore](QSystemTrayIcon::ActivationReason arg_reason) {
+        if(arg_reason == QSystemTrayIcon::Trigger || arg_reason == QSystemTrayIcon::DoubleClick) restore();
     });
 }
 
 bool DesktopSettingsHandler::hideToTray()
 {
-    if(m_quitting || !m_window || !m_tray || !QSystemTrayIcon::isSystemTrayAvailable()) return false;
-    m_tray->show();
-    m_window->hide();
+    if(m_quitting || !mp_window || !mp_tray || !QSystemTrayIcon::isSystemTrayAvailable()) return false;
+    mp_tray->show();
+    mp_window->hide();
     return true;
 }
 
@@ -64,18 +85,18 @@ bool DesktopSettingsHandler::startupSupported()
 #endif
 }
 
-bool DesktopSettingsHandler::setLaunchOnLogin(bool enabled)
+bool DesktopSettingsHandler::setLaunchOnLogin(bool arg_enabled)
 {
 #ifdef Q_OS_WIN
     QSettings startup(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
                       QSettings::NativeFormat);
-    if(enabled)
+    if(arg_enabled)
         startup.setValue("Hopper", '"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + '"');
     else
         startup.remove("Hopper");
     startup.sync();
     return startup.status() == QSettings::NoError;
 #else
-    return !enabled;
+    return !arg_enabled;
 #endif
 }

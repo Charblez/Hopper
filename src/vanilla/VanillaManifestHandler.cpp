@@ -18,7 +18,7 @@
 // Constructors/Destructor
 //---------------------------------------------------------------------------
 VanillaManifestHandler::VanillaManifestHandler(QObject *argp_parent)
-    : FlavorManifestHandler_Base(argp_parent) {};
+    : FlavorManifestHandler_Base(argp_parent) {}
 
 //---------------------------------------------------------------------------
 // Public Functions

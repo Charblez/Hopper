@@ -7,7 +7,6 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QByteArray>
 #include <QFile>
 #include <QList>
 #include <QString>
@@ -52,12 +51,6 @@ public:
     //Reads the central directory; false with a reason when unreadable
     bool open(QString* argp_error);
 
-    const QList<Entry>& entries() const;
-    const Entry* find(const QString& arg_name) const;
-
-    //Whole entry in memory, for small files like manifests
-    QByteArray read(const Entry& arg_entry, QString* argp_error);
-
     //Every entry below arg_destDir; fails on any unsafe path or bad CRC
     bool extractAll(const QString& arg_destDir, QString* argp_error);
 
@@ -72,7 +65,6 @@ private:
     // Private Constants
     //-----------------------------------------------------------------------
     static constexpr qint64 CHUNK_SIZE = 65536;
-    static constexpr qint64 MAX_IN_MEMORY = 64 * 1024 * 1024;
 
     //-----------------------------------------------------------------------
     // Private Functions

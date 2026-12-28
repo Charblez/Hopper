@@ -6,9 +6,10 @@
 //---------------------------------------------------------------------------
 
 #include <QFontDatabase>
+
 #include "src/core/Logging.h"
-#include "src/theme/JsonThemeHandler.h"
 #include "src/core/SettingsManager.h"
+#include "src/theme/JsonThemeHandler.h"
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -98,13 +99,12 @@ bool ThemeManager::init()
 
             if(!JsonThemeHandler::saveTheme(defaultTheme, &errorMsg))
             {
-                qCCritical(CORE) << "Couldn't regenerate default theme."
+                qCCritical(CORE) << "Couldn't regenerate default theme. "
                                  "Error:" << errorMsg;
                 return false;
             }
 
             m_activeTheme = defaultTheme;
-            SettingsManager::instance().appSettings()->setActiveTheme(m_activeTheme.name);
         }
     }
 
@@ -142,6 +142,19 @@ QColor ThemeManager::danger() const { return m_activeTheme.danger; }
 QColor ThemeManager::dangerFill() const { return m_activeTheme.dangerFill; }
 QString ThemeManager::font() const { return m_activeTheme.font; }
 QString ThemeManager::monoFont() const { return QFontDatabase::systemFont(QFontDatabase::FixedFont).family(); }
+//The app's only text sizes and weights. They live here rather than in theme
+//files because a theme file missing a key is rejected.
+QFont ThemeManager::titleFont() const { return mf_textStyle(24, QFont::DemiBold); }
+QFont ThemeManager::headingFont() const { return mf_textStyle(18, QFont::DemiBold); }
+QFont ThemeManager::subheadingFont() const { return mf_textStyle(15, QFont::DemiBold); }
+QFont ThemeManager::bodyFont() const { return mf_textStyle(13, QFont::Medium); }
+QFont ThemeManager::captionFont() const { return mf_textStyle(12, QFont::Normal); }
+QFont ThemeManager::consoleFont() const
+{
+    QFont font(monoFont());
+    font.setPixelSize(12);
+    return font;
+}
 int ThemeManager::outerRadiusPx() const { return m_activeTheme.outerRadiusPx; }
 int ThemeManager::innerRadiusPx() const { return m_activeTheme.innerRadiusPx; }
 int ThemeManager::borderWidthPx() const { return m_activeTheme.borderWidthPx; }
@@ -154,3 +167,14 @@ int ThemeManager::contentSpacingPx() const { return m_activeTheme.contentSpacing
 //---------------------------------------------------------------------------
 ThemeManager::ThemeManager(QObject* argp_parent)
     : QObject(argp_parent) {}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+QFont ThemeManager::mf_textStyle(int arg_pixelSize, QFont::Weight arg_weight) const
+{
+    QFont font(m_activeTheme.font);
+    font.setPixelSize(arg_pixelSize);
+    font.setWeight(arg_weight);
+    return font;
+}

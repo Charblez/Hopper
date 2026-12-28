@@ -1,3 +1,9 @@
+//---------------------------------------------------------------------------
+// Filename: BootstrapperTests.cpp
+// Author: Charles Bassani
+// Description: Startup, startup failure and shutdown scenarios
+//---------------------------------------------------------------------------
+
 #include <QtTest>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>

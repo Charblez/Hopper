@@ -23,17 +23,9 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    int concurrentOperations() const { return m_concurrentOperations; }
+    int concurrentOperations() const;
 
-    void setConcurrentOperations(const int arg_concurrent)
-    {
-        if(arg_concurrent < 1 || arg_concurrent > 64) return;
-        if(arg_concurrent != m_concurrentOperations)
-        {
-            m_concurrentOperations = arg_concurrent;
-            emit concurrentOperationsChanged();
-        }
-    }
+    void setConcurrentOperations(const int arg_concurrent);
 
 private:
     //-----------------------------------------------------------------------

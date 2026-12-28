@@ -6,6 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include <QFileInfo>
+#include <algorithm>
 
 #include "src/core/Logging.h"
 #include "src/properties/ServerPropertiesFile.h"
@@ -44,6 +45,7 @@ void ServerPropertiesModel::setValue(const QString& arg_key, const QString& arg_
 
     emit dataChanged(index(row), index(row), {VALUE_ROLE, MODIFIED_ROLE});
     if(wasDirty != dirty()) emit dirtyChanged();
+    emit editsChanged();
 }
 
 bool ServerPropertiesModel::save()
@@ -72,6 +74,7 @@ bool ServerPropertiesModel::save()
 
     emit dataChanged(index(0), index(rowCount() - 1), {VALUE_ROLE, MODIFIED_ROLE});
     emit dirtyChanged();
+    emit editsChanged();
     mf_watch();
     return true;
 }
@@ -80,8 +83,10 @@ void ServerPropertiesModel::revert()
 {
     if(!dirty()) return;
     m_edits.clear();
+    mf_setError("");
     emit dataChanged(index(0), index(rowCount() - 1), {VALUE_ROLE, MODIFIED_ROLE});
     emit dirtyChanged();
+    emit editsChanged();
 }
 
 void ServerPropertiesModel::revertKey(const QString& arg_key)
@@ -124,6 +129,7 @@ void ServerPropertiesModel::reload()
     mf_watch();
     emit loaded();
     emit dirtyChanged();
+    emit editsChanged();
 }
 
 //---------------------------------------------------------------------------
@@ -177,6 +183,14 @@ QHash<int, QByteArray> ServerPropertiesModel::roleNames() const
 Server* ServerPropertiesModel::server() const { return mp_server; }
 bool ServerPropertiesModel::exists() const { return m_exists; }
 bool ServerPropertiesModel::dirty() const { return !m_edits.isEmpty(); }
+QStringList ServerPropertiesModel::editedLabels() const
+{
+    QStringList labels;
+    for(const Row& row : m_rows)
+        if(m_edits.contains(row.schema.key)) labels << row.schema.label;
+    return labels;
+}
+
 bool ServerPropertiesModel::changedOnDisk() const { return m_changedOnDisk; }
 QString ServerPropertiesModel::errorText() const { return m_errorText; }
 QStringList ServerPropertiesModel::categories() const { return ServerPropertySchema::categories(); }

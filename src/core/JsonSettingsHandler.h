@@ -1,20 +1,23 @@
 //---------------------------------------------------------------------------
 // Filename: JsonSettingsHandler.h
 // Author: Charles Bassani
-// Description: Handles saving and retrieving themes to and from the
+// Description: Handles saving and retrieving settings to and from the
 //              filesystem via json objects
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QDir>
-#include <QString>
 #include <QJsonObject>
+#include <QString>
+#include <QStringList>
 
-#include "../core/AppSettings.h"
-#include "../core/DefaultsSettings.h"
-#include "../core/HomePageSettings.h"
-#include "../core/NetworkSettings.h"
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class AppSettings;
+class DefaultsSettings;
+class HomePageSettings;
+class NetworkSettings;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -43,7 +46,6 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    static void mf_ensureSettingsDir();
+    static bool mf_writeJsonFile(const QString& arg_fileName, const QJsonObject& arg_object);
     static QJsonObject mf_checkJsonFile(const QString& arg_fileName, const QStringList& arg_keys);
 };
-

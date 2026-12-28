@@ -37,9 +37,7 @@ public:
     //-----------------------------------------------------------------------
     bool init();
     bool moveConnectionToThread(QThread* argp_thread);
-    bool insertVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo>& arg_versions);
     bool replaceVersionList(FlavorInfo::eFlavors arg_flavor, const QList<VersionInfo>& arg_versions);
-    bool insertVersion(FlavorInfo::eFlavors arg_flavor, VersionInfo arg_version);
     bool getVersionList(QList<VersionInfo>& arg_list, FlavorInfo::eFlavors arg_flavor);
 
 private:
@@ -47,12 +45,11 @@ private:
     // Private Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit DatabaseManager(QObject* argp_parent = nullptr);
-    ~DatabaseManager();
+    ~DatabaseManager() override;
 
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    void mf_ensureDatabaseDir();
     QString databaseFilePath();
 
     //-----------------------------------------------------------------------

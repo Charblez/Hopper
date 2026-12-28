@@ -80,5 +80,5 @@ void FabricJarDownloader::mf_downloadLauncher()
                         + m_resolvedFlavorInfo.loader + "/" + m_resolvedFlavorInfo.installer + "/server/jar";
 
     mf_setStatus("Downloading Fabric loader " + m_resolvedFlavorInfo.loader);
-    mf_downloadFile(url, mf_jarPath(), [this]() { mf_finish(); });
+    mf_downloadServerJar(url);
 }

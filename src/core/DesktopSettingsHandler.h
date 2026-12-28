@@ -1,26 +1,41 @@
+//---------------------------------------------------------------------------
+// Filename: DesktopSettingsHandler.h
+// Author: Charles Bassani
+// Description: Tray icon and launch on login. Owned by SettingsManager, on
+//              the UI thread.
+//---------------------------------------------------------------------------
 #pragma once
+//---------------------------------------------------------------------------
 
 #include <QObject>
 #include <QPointer>
+#include <QWindow>
 
-class QWindow;
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
 class QSystemTrayIcon;
 class QMenu;
 
-// Native desktop integration is owned by SettingsManager, on the UI thread.
+//---------------------------------------------------------------------------
+// Class Definition
+//---------------------------------------------------------------------------
 class DesktopSettingsHandler : public QObject
 {
     Q_OBJECT
+
 public:
-    explicit DesktopSettingsHandler(QObject* parent);
+    explicit DesktopSettingsHandler(QObject* argp_parent);
     ~DesktopSettingsHandler() override;
-    void attachWindow(QWindow* window);
+
+    void attachWindow(QWindow* argp_window);
     bool hideToTray();
     static bool startupSupported();
-    static bool setLaunchOnLogin(bool enabled);
+    static bool setLaunchOnLogin(bool arg_enabled);
+
 private:
-    QPointer<QWindow> m_window;
-    QSystemTrayIcon* m_tray = nullptr;
-    QMenu* m_menu = nullptr;
+    QPointer<QWindow> mp_window;
+    QSystemTrayIcon* mp_tray = nullptr;
+    QMenu* mp_menu = nullptr;
     bool m_quitting = false;
 };

@@ -7,19 +7,35 @@
 
 #include <QNetworkReply>
 #include <QTimer>
-#include <QIODevice>
 #include <algorithm>
-#include <cmath>
 #include <chrono>
 
-#include "../core/SettingsManager.h"
 #include "src/core/Logging.h"
+#include "src/core/SettingsManager.h"
 
 //---------------------------------------------------------------------------
 // Macros
 //---------------------------------------------------------------------------
 //Some APIs (PaperMC's Fill) reject requests without an identifying agent
 #define HOPPER_USER_AGENT "Hopper/" HOPPER_VERSION
+#define TRANSFER_TIMEOUT_MS 5000
+#define MAX_PER_HOST 6u
+#define DEFAULT_MAX_RETRIES 1
+
+//---------------------------------------------------------------------------
+// Internal Helpers
+//---------------------------------------------------------------------------
+namespace
+{
+    QNetworkRequest sf_request(const QString& arg_url, const NetworkAccessManager::HeaderList& arg_headers = {})
+    {
+        QNetworkRequest request{QUrl(arg_url)};
+        request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
+        request.setTransferTimeout(std::chrono::milliseconds(TRANSFER_TIMEOUT_MS));
+        for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
+        return request;
+    }
+}
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -42,32 +58,11 @@ void NetworkAccessManager::init()
     {
         setConcurrentOperations(qMax(1, p_settings->concurrentOperations()));
     });
-
-    //Might check trading-post later on
 }
 
 NetworkTicket *NetworkAccessManager::fetchData(const QString &arg_url, QIODevice *argp_device, int arg_priority)
 {
-    QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
-    request.setTransferTimeout(std::chrono::milliseconds(5000));
-    return mf_makeTicket(request, false, QByteArray(), argp_device, arg_priority);
-}
-
-NetworkTicket* NetworkAccessManager::sendData(const QString &arg_url,
-                                              const QByteArray &arg_data,
-                                              QIODevice* argp_device,
-                                              int arg_priority)
-{
-    QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
-    request.setTransferTimeout(std::chrono::milliseconds(5000));
-    return mf_makeTicket(request, /*isPost*/true, arg_data, argp_device, arg_priority);
-}
-
-NetworkBatch* NetworkAccessManager::whenAll(const QList<NetworkTicket*> &arg_tickets)
-{
-    return new NetworkBatch(arg_tickets, this);
+    return mf_makeTicket(sf_request(arg_url), false, QByteArray(), argp_device, arg_priority);
 }
 
 NetworkTicket* NetworkAccessManager::fetchDataWithHeaders(const QString& arg_url,
@@ -75,11 +70,7 @@ NetworkTicket* NetworkAccessManager::fetchDataWithHeaders(const QString& arg_url
                                                           QIODevice* argp_device,
                                                           int arg_priority)
 {
-    QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
-    request.setTransferTimeout(std::chrono::milliseconds(5000));
-    for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
-    return mf_makeTicket(request, false, QByteArray(), argp_device, arg_priority);
+    return mf_makeTicket(sf_request(arg_url, arg_headers), false, QByteArray(), argp_device, arg_priority);
 }
 
 NetworkTicket* NetworkAccessManager::sendJson(const QString& arg_url,
@@ -87,11 +78,8 @@ NetworkTicket* NetworkAccessManager::sendJson(const QString& arg_url,
                                               const HeaderList& arg_headers,
                                               int arg_priority)
 {
-    QNetworkRequest request{QUrl(arg_url)};
-    request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
+    QNetworkRequest request = sf_request(arg_url, arg_headers);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/json"));
-    request.setTransferTimeout(std::chrono::milliseconds(5000));
-    for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
     return mf_makeTicket(request, /*isPost*/true, arg_json, nullptr, arg_priority);
 }
 
@@ -100,7 +88,6 @@ NetworkTicket* NetworkAccessManager::sendJson(const QString& arg_url,
 //---------------------------------------------------------------------------
 unsigned int NetworkAccessManager::concurrentOperations() const { return m_concurrentOperations; }
 unsigned int NetworkAccessManager::activeOperations() const { return m_inFlight; }
-unsigned int NetworkAccessManager::maxPerHost() const { return m_maxPerHost; }
 
 void NetworkAccessManager::setConcurrentOperations(unsigned int arg_count)
 {
@@ -112,29 +99,6 @@ void NetworkAccessManager::setConcurrentOperations(unsigned int arg_count)
     }
 }
 
-void NetworkAccessManager::setMaxPerHost(unsigned int arg_count)
-{
-    if(arg_count != m_maxPerHost)
-    {
-        m_maxPerHost = arg_count;
-        mf_pumpRequests();
-    }
-}
-
-void NetworkAccessManager::setRateLimit(double arg_requestsPerSecond, double arg_burst)
-{
-    m_refillPerSec  = arg_requestsPerSecond;
-    m_tokenCapacity = arg_burst;
-    m_tokens        = arg_burst;
-    m_lastRefill    = std::chrono::steady_clock::now();
-    mf_pumpRequests();
-}
-
-void NetworkAccessManager::setDefaultMaxRetries(int arg_count)
-{
-    m_defaultMaxRetries = arg_count;
-}
-
 //---------------------------------------------------------------------------
 // Private Constructors/Destructor
 //---------------------------------------------------------------------------
@@ -142,16 +106,7 @@ NetworkAccessManager::NetworkAccessManager(QObject *argp_parent)
     : QObject(argp_parent)
 {
     mp_nam = new QNetworkAccessManager(this);
-
-    mp_wakeTimer = new QTimer(this);
-    mp_wakeTimer->setSingleShot(true);
-    QObject::connect(mp_wakeTimer, &QTimer::timeout,
-                     this, &NetworkAccessManager::mf_pumpRequests);
-
-    m_lastRefill = std::chrono::steady_clock::now();
 }
-
-NetworkAccessManager::~NetworkAccessManager() {}
 
 //---------------------------------------------------------------------------
 // Private Functions
@@ -169,7 +124,7 @@ NetworkTicket* NetworkAccessManager::mf_makeTicket(const QNetworkRequest &arg_re
     p_ticket->m_isPost     = arg_isPost;
     p_ticket->m_data       = arg_data;
     p_ticket->m_priority   = arg_priority;
-    p_ticket->m_maxRetries = m_defaultMaxRetries;
+    p_ticket->m_maxRetries = DEFAULT_MAX_RETRIES;
 
     if(argp_device)
     {
@@ -188,44 +143,39 @@ NetworkTicket* NetworkAccessManager::mf_makeTicket(const QNetworkRequest &arg_re
 
 void NetworkAccessManager::mf_pumpRequests()
 {
-    mf_refillTokens();
+    mf_settleCancelled();
 
     while(m_inFlight < m_concurrentOperations)
     {
-        const bool rateLimited = (m_tokenCapacity > 0.0);
-
-        if(rateLimited && m_tokens < 1.0)
-        {
-            const int wait = mf_msUntilNextToken();
-            if(wait > 0) mp_wakeTimer->start(wait);
-            break;
-        }
-
         NetworkTicket* p_ticket = mf_selectDispatchable();
         if(!p_ticket) break;
+        mf_dispatch(p_ticket);
+    }
+}
 
-        if(mf_dispatch(p_ticket) && rateLimited) m_tokens -= 1.0;
+void NetworkAccessManager::mf_settleCancelled()
+{
+    //Receivers may start requests of their own, which changes the queue
+    QList<NetworkTicket*> cancelled;
+    for(qsizetype i = m_pending.size() - 1; i >= 0; --i)
+    {
+        if(m_pending[i]->m_state == NetworkTicket::eState::CANCELLED) cancelled.append(m_pending.takeAt(i));
+    }
+
+    for(NetworkTicket* p_ticket : std::as_const(cancelled))
+    {
+        p_ticket->mf_deliver();
+        if(p_ticket->m_autoDelete) p_ticket->deleteLater();
     }
 }
 
 NetworkTicket* NetworkAccessManager::mf_selectDispatchable()
 {
-    for(int i = m_pending.size() - 1; i >= 0; --i)
-    {
-        NetworkTicket* p_t = m_pending.at(i);
-        if(p_t->m_state == NetworkTicket::eState::CANCELLED)
-        {
-            m_pending.removeAt(i);
-            p_t->mf_deliver();
-            if(p_t->m_autoDelete) p_t->deleteLater();
-        }
-    }
-
     NetworkTicket* p_best = nullptr;
     for(NetworkTicket* p_t : m_pending)
     {
         const QString host = p_t->url().host();
-        if(m_hostInFlight.value(host, 0) < m_maxPerHost)
+        if(m_hostInFlight.value(host, 0) < MAX_PER_HOST)
         {
             if(!p_best || p_t->m_priority > p_best->m_priority) p_best = p_t;
         }
@@ -235,7 +185,7 @@ NetworkTicket* NetworkAccessManager::mf_selectDispatchable()
     return p_best;
 }
 
-bool NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
+void NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
 {
     if(argp_ticket->m_writeFile && !argp_ticket->mf_openDevice())
     {
@@ -250,7 +200,7 @@ bool NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
             if(guard) mf_onTicketSettled(guard);
         }, Qt::QueuedConnection);
 
-        return false;
+        return;
     }
 
     argp_ticket->mf_setState(NetworkTicket::eState::IN_FLIGHT);
@@ -263,6 +213,7 @@ bool NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
     m_hostInFlight[host] += 1;
     m_inFlightHost.insert(argp_ticket, host);
     ++m_inFlight;
+    emit activeOperationsChanged();
 
     argp_ticket->mf_bind(p_reply);
 
@@ -271,8 +222,6 @@ bool NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
                      << "- ID:" << argp_ticket->m_id
                      << "- host active:" << m_hostInFlight.value(host)
                      << "- total active:" << m_inFlight;
-
-    return true;
 }
 
 void NetworkAccessManager::mf_onTicketSettled(NetworkTicket* argp_ticket)
@@ -329,28 +278,5 @@ void NetworkAccessManager::mf_releaseSlot(NetworkTicket* argp_ticket)
     if(hit != m_hostInFlight.end() && --(hit.value()) <= 0) m_hostInFlight.erase(hit);
 
     if(m_inFlight > 0) --m_inFlight;
-}
-
-//---------------------------------------------------------------------------
-// Token Bucket
-//---------------------------------------------------------------------------
-void NetworkAccessManager::mf_refillTokens()
-{
-    if(m_tokenCapacity <= 0.0) return;
-
-    const auto now  = std::chrono::steady_clock::now();
-    const double dt = std::chrono::duration<double>(now - m_lastRefill).count();
-    m_lastRefill    = now;
-
-    m_tokens = std::min(m_tokenCapacity, m_tokens + dt * m_refillPerSec);
-}
-
-int NetworkAccessManager::mf_msUntilNextToken() const
-{
-    if(m_refillPerSec <= 0.0) return 0;
-
-    const double need = 1.0 - m_tokens;
-    if(need <= 0.0) return 0;
-
-    return static_cast<int>(std::ceil(need / m_refillPerSec * 1000.0));
+    emit activeOperationsChanged();
 }

@@ -8,8 +8,6 @@ import Hopper 1.0
 
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
-import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
 // QML Definition
@@ -19,7 +17,6 @@ Button
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    property int transitionTime: ThemeManager.transitionTime
     property bool secondary: false
 
     property color backgroundColor: secondary ? ThemeManager.surface2 : ThemeManager.primary0

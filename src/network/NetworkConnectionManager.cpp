@@ -44,7 +44,7 @@ void NetworkConnectionManager::init()
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-const NetworkConnectionManager::eNetworkConnectionState NetworkConnectionManager::connectionState() const
+NetworkConnectionManager::eNetworkConnectionState NetworkConnectionManager::connectionState() const
 {
     return m_connectionState;
 }

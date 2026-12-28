@@ -5,73 +5,24 @@
 #include "ServerPlayerTracker.h"
 //---------------------------------------------------------------------------
 
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
 
-//---------------------------------------------------------------------------
-// Internal Helpers
-//---------------------------------------------------------------------------
-namespace
-{
-    //ANSI CSI sequences and Minecraft § formatting codes
-    const QRegularExpression k_ansiRegex(QStringLiteral(R"(\x1B\[[0-9;?]*[ -/]*[@-~])"));
-    const QRegularExpression k_sectionCodeRegex(QStringLiteral(R"(§[0-9A-FK-ORa-fk-or])"));
-
-    //"[12:00:00] [Server thread/INFO]: Steve joined the game"
-    //"[12:00:00 INFO]: Steve (formerly known as OldName) joined the game"
-    const QRegularExpression k_joinRegex(
-        QStringLiteral(R"(:\s*([A-Za-z0-9_]{1,32})(?:\s+\(formerly known as [^)]+\))?\s+joined the game\s*$)"));
-
-    //"[12:00:00] [Server thread/INFO]: Steve left the game"
-    const QRegularExpression k_leaveRegex(
-        QStringLiteral(R"(:\s*([A-Za-z0-9_]{1,32})\s+left the game\s*$)"));
-
-    //"[12:00:00] [Server thread/INFO]: There are 2 of a max of 20 players online: Steve, Alex"
-    const QRegularExpression k_listRegex(
-        QStringLiteral(R"(:\s*There are \d+ of a max of \d+ players online:\s*(.*)$)"));
-
-    //Strip trailing " (uuid)" emitted by `/list uuids`
-    const QRegularExpression k_uuidSuffixRegex(QStringLiteral(R"(\s+\([0-9a-fA-F-]+\)\s*$)"));
-}
+#include "src/players/PlayerListFile.h"
+#include "src/players/PlayerLogLine.h"
 
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-bool ServerPlayerTracker::processLine(const QString& arg_line)
+bool ServerPlayerTracker::processLine(const PlayerLogLine& arg_line)
 {
-    const QString clean = stripFormatting(arg_line).trimmed();
-    if(clean.isEmpty()) return false;
-
-    const QRegularExpressionMatch joinMatch = k_joinRegex.match(clean);
-    if(joinMatch.hasMatch()) return mf_addPlayer(joinMatch.captured(1));
-
-    const QRegularExpressionMatch leaveMatch = k_leaveRegex.match(clean);
-    if(leaveMatch.hasMatch()) return mf_removePlayer(leaveMatch.captured(1));
-
-    const QRegularExpressionMatch listMatch = k_listRegex.match(clean);
-    if(listMatch.hasMatch())
+    switch(arg_line.type)
     {
-        QStringList parsed;
-        const QString tail = listMatch.captured(1).trimmed();
-        if(!tail.isEmpty())
-        {
-            const QStringList parts = tail.split(',', Qt::SkipEmptyParts);
-            for(QString name : parts)
-            {
-                name.remove(k_uuidSuffixRegex);
-                name = name.trimmed();
-                if(!name.isEmpty()) parsed.append(name);
-            }
-        }
-        return mf_replacePlayers(parsed);
+        case PlayerLogLine::JOINED: return mf_addPlayer(arg_line.name);
+        case PlayerLogLine::LEFT: return mf_removePlayer(arg_line.name);
+        case PlayerLogLine::ONLINE_LIST: return mf_replacePlayers(arg_line.names);
+        default: return false;
     }
-
-    return false;
 }
 
 void ServerPlayerTracker::clear()
@@ -86,34 +37,21 @@ QStringList ServerPlayerTracker::onlinePlayers() const
 
 QStringList ServerPlayerTracker::knownPlayers(const QDir& arg_serverDir)
 {
-    static const QStringList k_files = {
-        QStringLiteral("usercache.json"),
-        QStringLiteral("ops.json"),
-        QStringLiteral("whitelist.json"),
-        QStringLiteral("banned-players.json")
-    };
-
     QSet<QString> seenLower;
     QStringList names;
 
-    for(const QString& fileName : k_files)
+    for(const PlayerListFile::eKind kind : {PlayerListFile::NAME_CACHE, PlayerListFile::OPS,
+                                            PlayerListFile::WHITELIST, PlayerListFile::BANS})
     {
-        QFile file(arg_serverDir.filePath(fileName));
-        if(!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
+        QList<PlayerListFile::Entry> entries;
+        if(!PlayerListFile::read(arg_serverDir, kind, entries)) continue;
 
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if(!doc.isArray()) continue;
-
-        const QJsonArray array = doc.array();
-        for(const QJsonValue& value : array)
+        for(const PlayerListFile::Entry& entry : std::as_const(entries))
         {
-            const QString name = value.toObject().value(QStringLiteral("name")).toString().trimmed();
-            if(name.isEmpty()) continue;
-
-            const QString lower = name.toLower();
-            if(seenLower.contains(lower)) continue;
+            const QString lower = entry.name.toLower();
+            if(lower.isEmpty() || seenLower.contains(lower)) continue;
             seenLower.insert(lower);
-            names.append(name);
+            names.append(entry.name);
         }
     }
 
@@ -121,14 +59,6 @@ QStringList ServerPlayerTracker::knownPlayers(const QDir& arg_serverDir)
         return a.compare(b, Qt::CaseInsensitive) < 0;
     });
     return names;
-}
-
-QString ServerPlayerTracker::stripFormatting(const QString& arg_line)
-{
-    QString out = arg_line;
-    out.remove(k_ansiRegex);
-    out.remove(k_sectionCodeRegex);
-    return out;
 }
 
 //---------------------------------------------------------------------------

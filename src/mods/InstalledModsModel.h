@@ -14,6 +14,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "InstalledMod.h"
 #include "../server/Server.h"
 
 //---------------------------------------------------------------------------
@@ -106,49 +107,21 @@ public:
 
 private:
     //-----------------------------------------------------------------------
-    // Private Types
-    //-----------------------------------------------------------------------
-    struct ModRow
-    {
-        QString fileName;       //On disk, may end in .disabled
-        QString baseFileName;   //.disabled stripped
-        QString displayName;
-        QString version;
-        QString author;
-        QString description;
-        QString projectId;
-        QString slug;
-        QString iconUrl;
-        QString source;         //"modrinth", "curseforge" or empty when unmatched
-        QString websiteUrl;
-        bool enabled = true;
-        QString filePath;
-        bool hasUpdate = false;
-        QString latestVersionId;
-        QString latestVersionName;
-        QString conflictKey;
-        bool conflict = false;
-    };
-
-    //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
     void mf_applyFilter();
     void mf_recomputeConflicts();
-    bool mf_matchesFilter(const ModRow& arg_row) const;
+    bool mf_matchesFilter(const InstalledMod& arg_row) const;
     int mf_indexOfFileInView(const QString& arg_fileName) const;
-    QVariant mf_valueFor(const ModRow& arg_row, int arg_role) const;
-    QVariantMap mf_mapFor(const ModRow& arg_row) const;
-    static QString mf_normalizeName(const QString& arg_name);
-    static void mf_deriveFromFileName(const QString& arg_base, QString* argp_name, QString* argp_version);
+    QVariant mf_valueFor(const InstalledMod& arg_row, int arg_role) const;
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<Server> mp_server;
     QString m_searchText;
-    QList<ModRow> m_allRows;   //Everything scanned from disk
-    QList<ModRow> m_rows;      //Filtered view shown to QML
+    QList<InstalledMod> m_allRows;   //Everything scanned from disk
+    QList<InstalledMod> m_rows;      //Filtered view shown to QML
     int m_conflictCount = 0;
 
 signals:

@@ -7,8 +7,14 @@
 //---------------------------------------------------------------------------
 
 #include <QAbstractProxyModel>
+#include <QList>
+#include <QPersistentModelIndex>
 
-#include "../core/SettingsManager.h"
+//---------------------------------------------------------------------------
+// Forward Declarations
+//---------------------------------------------------------------------------
+class HomePageSettings;
+class Server;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -53,8 +59,12 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
+    Server* mf_server(const QModelIndex& arg_sourceIndex) const;
     bool mf_filterAccepts(const QModelIndex& arg_sourceIndex) const;
     bool mf_lessThan(const QModelIndex& arg_left, const QModelIndex& arg_right) const;
+    void mf_sortRows();
+    void mf_insertRow(const QModelIndex& arg_sourceIndex);
+    void mf_removeRow(int arg_proxyRow);
     void mf_populateRows();
     void mf_rebuild();
     void mf_rebuildSort();
@@ -69,8 +79,8 @@ private:
     QString m_filterText = "";
     bool m_hideUnfavorited = false;
     HomePageSettings* mp_homePageSettings = nullptr;
-    QVector<QPersistentModelIndex> m_rows;
-    QVector<QMetaObject::Connection> m_sourceConnections;
+    QList<QPersistentModelIndex> m_rows;
+    QList<QMetaObject::Connection> m_sourceConnections;
 
 signals:
     //-----------------------------------------------------------------------
@@ -79,4 +89,3 @@ signals:
     void filterTextChanged();
     void hideUnfavoritedChanged();
 };
-

@@ -7,7 +7,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QObject>
+#include <QString>
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -19,4 +19,10 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     static bool stage();
+
+    //Path of a folder in the app's data directory
+    static QString directoryPath(const QString& arg_name);
+
+    //Recreates one of the app's folders if it went missing while running
+    static bool ensureDirectory(const QString& arg_name);
 };

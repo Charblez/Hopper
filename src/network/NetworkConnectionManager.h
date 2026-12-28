@@ -49,7 +49,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    const eNetworkConnectionState connectionState() const;
+    eNetworkConnectionState connectionState() const;
 
 private:
     //-----------------------------------------------------------------------

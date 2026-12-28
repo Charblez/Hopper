@@ -44,9 +44,9 @@ class FlavorJarDownloader_Base : public QObject
     Q_OBJECT
 
 public:
-    //---------------------------------------------------------------------------
+    //-----------------------------------------------------------------------
     // Public Constructors/Destructor
-    //---------------------------------------------------------------------------
+    //-----------------------------------------------------------------------
     explicit FlavorJarDownloader_Base(QObject* argp_parent = nullptr);
     virtual ~FlavorJarDownloader_Base();
 
@@ -55,7 +55,6 @@ public:
     //-----------------------------------------------------------------------
     void download(const FlavorInstallRequest& arg_request);
     void cancel();
-    bool isDownloading() const;
 
     //Flavor info with the build/loader that was actually installed
     FlavorInfo resolvedFlavorInfo() const;
@@ -86,6 +85,11 @@ protected:
                          const DoneCallback& arg_onDone,
                          const QByteArray& arg_expectedHex = {},
                          QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256);
+
+    //Downloads server.jar as the last step
+    void mf_downloadServerJar(const QString& arg_url,
+                              const QByteArray& arg_expectedHex = {},
+                              QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256);
 
     //Runs the request's Java with the arguments, merging its output
     void mf_runJava(const QStringList& arg_arguments,

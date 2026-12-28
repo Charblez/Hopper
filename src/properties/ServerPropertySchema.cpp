@@ -94,6 +94,7 @@ namespace
             {"server-ip", sf_text(QObject::tr("Bind address"), k_network, QObject::tr("Leave empty to accept connections on every network interface."))},
             {"network-compression-threshold", sf_int(QObject::tr("Compression threshold"), k_network, QObject::tr("Compress packets larger than this many bytes. -1 turns it off."), -1)},
             {"rate-limit", sf_int(QObject::tr("Packet rate limit"), k_network, QObject::tr("Kick players sending more packets per second than this. 0 turns it off."))},
+            {"motd", sf_text(QObject::tr("MOTD"), k_network, QObject::tr("Message shown under the name in the server list."))},
             {"enable-status", sf_bool(QObject::tr("Show in server list"), k_network, QObject::tr("Answer server list pings with the MOTD and player count."))},
             {"prevent-proxy-connections", sf_bool(QObject::tr("Block proxies"), k_network, QObject::tr("Kick players whose connection comes from a different address than Mojang saw."))},
             {"enable-query", sf_bool(QObject::tr("Query"), k_network, QObject::tr("Answer GameSpy4 query requests."))},

@@ -5,7 +5,7 @@
 #include "ForgeManifestHandler.h"
 //---------------------------------------------------------------------------
 
-#include <QSet>
+#include <algorithm>
 
 #include "src/flavor/MavenMetadata.h"
 #include "src/version/VersionUtils.h"
@@ -22,20 +22,7 @@ bool ForgeManifestHandler::parseManifest(const QByteArray& arg_data,
                                          QList<VersionInfo>& arg_versions,
                                          QString& arg_error) const
 {
-    QStringList artifacts;
-    if(!MavenMetadata::versions(arg_data, artifacts, arg_error)) return false;
-
-    QSet<QString> seen;
-    arg_versions.clear();
-    for(const QString& artifact : artifacts)
-    {
-        const QString version = minecraftVersionFor(artifact);
-        if(version.isEmpty() || seen.contains(version)) continue;
-        seen.insert(version);
-        arg_versions.append({version, VersionUtils::guessReleaseType(version), {}});
-    }
-
-    return true;
+    return MavenMetadata::minecraftVersions(arg_data, &minecraftVersionFor, arg_versions, arg_error);
 }
 
 bool ForgeManifestHandler::parseSecondaries(const QByteArray& arg_data,
@@ -63,11 +50,8 @@ QString ForgeManifestHandler::minecraftVersionFor(const QString& arg_artifact)
 QStringList ForgeManifestHandler::artifactsFor(const QStringList& arg_artifacts,
                                                const QString& arg_minecraftVersion)
 {
-    QStringList matches;
-    for(const QString& artifact : arg_artifacts)
-    {
-        if(minecraftVersionFor(artifact) == arg_minecraftVersion) matches.append(artifact);
-    }
+    QStringList matches = MavenMetadata::artifactsTargeting(arg_artifacts, arg_minecraftVersion,
+                                                            &minecraftVersionFor);
 
     //Compare the forge part; the minecraft part is identical
     std::stable_sort(matches.begin(), matches.end(), [](const QString& arg_left, const QString& arg_right)

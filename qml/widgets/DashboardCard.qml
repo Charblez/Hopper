@@ -7,8 +7,6 @@ import Hopper 1.0
 //---------------------------------------------------------------------------
 
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 
 //---------------------------------------------------------------------------
@@ -27,6 +25,7 @@ ContainerRect
     // Aliases
     //-----------------------------------------------------------------------
     default property alias content: column.data
+    property alias headerContent: titleRow.data     //Extra items after the title
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -48,6 +47,8 @@ ContainerRect
 
         StyledRowLayout /* Title Row */
         {
+            id: titleRow
+
             SvgIcon /* Title Icon */
             {
                 visible: root.iconSource.length > 0
@@ -60,8 +61,7 @@ ContainerRect
             {
                 text: root.title
                 color: root.titleColor
-                font.pixelSize: 17
-                font.weight: Font.DemiBold
+                font: ThemeManager.subheadingFont
             }
         }
 

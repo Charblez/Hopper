@@ -19,7 +19,8 @@ Hopper gives you a clean, lightweight native interface for creating, configuring
 - **7 Server Flavors** — Create and run **Vanilla**, **Fabric**, **Forge**, **NeoForge**, **Paper**, **Spigot** (BuildTools), and **Purpur** servers with automatic version manifest syncing and verified JAR downloads.
 - **Integrated Mod & Plugin Browser** — Browse and install mods, plugins, and modpacks directly from **Modrinth** and **CurseForge** (with an optional user-provided API key), featuring default-on **Server-side** filtering, category filters, automatic dependency resolution, update checks, and conflict review.
 - **Live Syntax-Highlighted Console** — Colorized log stream (`INFO`, `WARN`, `ERROR`, stack traces, player join/leave events, echoed commands) with search, severity filtering, command history, and parameter-aware autocomplete built from Minecraft's own command tree.
-- **Visual MOTD & `server.properties` Editor** — Edit two-line MOTDs with a color/formatting palette and live Minecraft server-list preview, plus a searchable, categorized `server.properties` editor with typed inputs, staged save/revert, and external-change detection.
+- **Visual MOTD & `server.properties` Editor** — Edit two-line MOTDs with a color/formatting palette and live Minecraft server-list preview, plus a searchable, categorized `server.properties` editor with typed inputs, one shared save bar per server, and external-change detection.
+- **Player Management** — See who is online, who has played and for how long, and op, whitelist, kick or ban players from a searchable list, whether the server is running or stopped.
 - **File & Log Browser** — One-click shortcuts to server folders (`world`, `mods`/`plugins`, `logs`, `config`, etc.) and built-in inspection of both active `.log` and rotated `.log.gz` files.
 - **Automatic Java Discovery** — Detects installed Java runtimes, flags version incompatibilities per Minecraft release, and provides per-server heap (`-Xms`/`-Xmx`) sliders, presets, and custom JVM flags.
 - **Networking & Desktop Integration** — Automatic UPnP port forwarding, one-click LAN/Public share address copying, close-to-system-tray with a native tray menu, optional detached servers on quit, launch-at-sign-in (Windows), and customizable JSON themes.
@@ -105,7 +106,7 @@ Generated installers are placed in `installer/output/`.
 
 - **Qt 6.9+** (minimum `6.8` in `CMakeLists.txt`; releases target `6.9.1`) with `Quick`, `Network`, `Sql`, `Svg`, `Widgets`, and `ZlibPrivate` (plus `Test` when building tests)
 - **CMake 3.16+** and **Ninja** (recommended)
-- A **C++17 / C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
+- A **C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
 - **Java** (at runtime for launching Minecraft servers)
 
 ### Configure & Build
@@ -136,8 +137,8 @@ ctest --test-dir build-tests --output-on-failure
 
 Contributions, bug reports, and feature suggestions are welcome!
 
-1. Fork the repository and create a feature branch from `main`.
-2. Build with `-DHOPPER_BUILD_TESTS=ON` and ensure all `ctest` targets pass cleanly with zero QML warnings.
+1. Read [CONVENTIONS.md](CONVENTIONS.md), then fork the repository and create a feature branch from `main`.
+2. Build with `-DHOPPER_BUILD_TESTS=ON` and ensure all `ctest` targets pass cleanly with zero QML warnings. Add `-DHOPPER_WARNINGS_AS_ERRORS=ON` to catch compiler warnings.
 3. Open a pull request describing your changes and testing steps.
 
 ## License

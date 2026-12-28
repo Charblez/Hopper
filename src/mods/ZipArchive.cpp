@@ -8,9 +8,9 @@
 #include <array>
 #include <utility>
 
-#include <QBuffer>
 #include <QDir>
 #include <QFileInfo>
+#include <QStorageInfo>
 #include <QtEndian>
 #include <zlib.h>
 
@@ -129,39 +129,17 @@ bool ZipArchive::open(QString* argp_error)
     return true;
 }
 
-const QList<ZipArchive::Entry>& ZipArchive::entries() const
-{
-    return m_entries;
-}
-
-const ZipArchive::Entry* ZipArchive::find(const QString& arg_name) const
-{
-    for(const Entry& entry : m_entries)
-    {
-        if(entry.name == arg_name) return &entry;
-    }
-    return nullptr;
-}
-
-QByteArray ZipArchive::read(const Entry& arg_entry, QString* argp_error)
-{
-    if(arg_entry.uncompressedSize > MAX_IN_MEMORY)
-    {
-        mf_fail(argp_error, QObject::tr("%1 is too large").arg(arg_entry.name));
-        return {};
-    }
-
-    QByteArray bytes;
-    QBuffer buffer(&bytes);
-    buffer.open(QIODevice::WriteOnly);
-    if(!mf_readEntry(arg_entry, &buffer, argp_error)) return {};
-    buffer.close();
-    return bytes;
-}
-
 bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
 {
     if(!QDir().mkpath(arg_destDir)) return mf_fail(argp_error, QObject::tr("Couldn't create %1").arg(arg_destDir));
+
+    //Declared sizes are enforced per entry, so a bomb that can't fit is refused
+    //before it fills the drive
+    qint64 totalSize = 0;
+    for(const Entry& entry : std::as_const(m_entries)) totalSize += entry.uncompressedSize;
+    const qint64 available = QStorageInfo(arg_destDir).bytesAvailable();
+    if(available >= 0 && totalSize > available)
+        return mf_fail(argp_error, QObject::tr("Not enough disk space to extract the archive"));
 
     for(const Entry& entry : std::as_const(m_entries))
     {
@@ -188,6 +166,9 @@ bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
             out.remove();
             return false;
         }
+
+        //The last buffered bytes can still fail, for example on a full drive
+        if(!out.flush()) return mf_fail(argp_error, QObject::tr("Couldn't write %1").arg(entry.name));
         out.close();
     }
 
@@ -249,6 +230,8 @@ bool ZipArchive::mf_readEntry(const Entry& arg_entry, QIODevice* argp_out, QStri
 
     if(arg_entry.method == ZIP_METHOD_STORED)
     {
+        if(arg_entry.compressedSize != arg_entry.uncompressedSize) return mf_fail(argp_error, damaged);
+
         while(remaining > 0)
         {
             const QByteArray chunk = m_file.read(qMin(remaining, CHUNK_SIZE));

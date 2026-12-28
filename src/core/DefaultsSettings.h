@@ -26,46 +26,15 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    int javaXms() const { return m_javaXms; }
-    int javaXmx() const { return m_javaXmx; }
-    QString javaBinary() const { return m_javaBinary; }
-    QString javaArgs() const { return m_javaArgs; }
+    int javaXms() const;
+    int javaXmx() const;
+    QString javaBinary() const;
+    QString javaArgs() const;
 
-    void setJavaXms(const int arg_xms)
-    {
-        if(arg_xms != m_javaXms)
-        {
-            m_javaXms = arg_xms;
-            emit javaXmsChanged();
-        }
-    }
-
-    void setJavaXmx(const int arg_xmx)
-    {
-        if(arg_xmx != m_javaXmx)
-        {
-            m_javaXmx = arg_xmx;
-            emit javaXmxChanged();
-        }
-    }
-
-    void setJavaBinary(const QString& arg_binary)
-    {
-        if(arg_binary != m_javaBinary)
-        {
-            m_javaBinary = arg_binary;
-            emit javaBinaryChanged();
-        }
-    }
-
-    void setJavaArgs(const QString& arg_args)
-    {
-        if(arg_args != m_javaArgs)
-        {
-            m_javaArgs = arg_args;
-            emit javaArgsChanged();
-        }
-    }
+    void setJavaXms(const int arg_xms);
+    void setJavaXmx(const int arg_xmx);
+    void setJavaBinary(const QString& arg_binary);
+    void setJavaArgs(const QString& arg_args);
 
 private:
     //-----------------------------------------------------------------------

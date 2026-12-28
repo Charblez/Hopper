@@ -12,6 +12,7 @@
 
 #include "src/core/Logging.h"
 #include "src/java/JavaRuntimeDiscovery.h"
+#include "src/java/SystemMemory.h"
 #include "src/version/VersionUtils.h"
 
 //---------------------------------------------------------------------------
@@ -88,6 +89,9 @@ void JavaRuntimeManager::addCustomRuntime(const QString& arg_path)
     });
 
     QObject::connect(p_thread, &QThread::finished, p_thread, &QObject::deleteLater);
+    p_thread->setObjectName("Java check");
+    m_checkThreads.removeAll(nullptr);
+    m_checkThreads.append(p_thread);
     p_thread->start();
 }
 
@@ -145,6 +149,7 @@ QString JavaRuntimeManager::bestRuntimeFor(const QString& arg_minecraftVersion) 
 // Getters/Setters
 //---------------------------------------------------------------------------
 JavaRuntimeListModel* JavaRuntimeManager::runtimeListModel() { return &m_runtimeListModel; }
+int JavaRuntimeManager::installedMemoryMb() const { return SystemMemory::installedMb(); }
 bool JavaRuntimeManager::scanning() const { return m_scanning; }
 
 //---------------------------------------------------------------------------
@@ -155,11 +160,15 @@ JavaRuntimeManager::JavaRuntimeManager(QObject* argp_parent)
 
 JavaRuntimeManager::~JavaRuntimeManager()
 {
-    //The scan posts its results here, so it can't outlive the manager
+    //Workers post their results here, so they can't outlive the manager
     if(mp_scanThread)
     {
         mp_scanThread->requestInterruption();
         mp_scanThread->wait();
+    }
+    for(const QPointer<QThread>& p_thread : std::as_const(m_checkThreads))
+    {
+        if(p_thread) p_thread->wait();
     }
 }
 

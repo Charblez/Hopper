@@ -51,36 +51,13 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    eCardSizes cardSize() const { return m_cardSize; }
-    eSortDirection sortDirection() const { return m_sortDirection; }
-    eSortMode sortMode() const { return m_sortMode; }
+    eCardSizes cardSize() const;
+    eSortDirection sortDirection() const;
+    eSortMode sortMode() const;
 
-    void setCardSize(const eCardSizes arg_size)
-    {
-        if(arg_size != m_cardSize)
-        {
-            m_cardSize = arg_size;
-            emit cardSizeChanged();
-        }
-    }
-
-    void setSortDirection(const eSortDirection arg_direction)
-    {
-        if(arg_direction != m_sortDirection)
-        {
-            m_sortDirection = arg_direction;
-            emit sortDirectionChanged();
-        }
-    }
-
-    void setSortMode(const eSortMode arg_mode)
-    {
-        if(arg_mode != m_sortMode)
-        {
-            m_sortMode = arg_mode;
-            emit sortModeChanged();
-        }
-    }
+    void setCardSize(const eCardSizes arg_size);
+    void setSortDirection(const eSortDirection arg_direction);
+    void setSortMode(const eSortMode arg_mode);
 
 private:
     //-----------------------------------------------------------------------

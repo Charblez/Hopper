@@ -7,8 +7,8 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QDir>
 #include <QString>
+#include <QStringList>
 
 #include "src/theme/Theme.h"
 
@@ -27,10 +27,4 @@ public:
                           QString* argp_msg = nullptr);
     static bool saveTheme(Theme& arg_theme, QString* argp_msg = nullptr);
     static QString themeFilePath(const QString& arg_themeName);
-
-private:
-    //-----------------------------------------------------------------------
-    // Private Functions
-    //-----------------------------------------------------------------------
-    static void mf_ensureThemesDir();
 };

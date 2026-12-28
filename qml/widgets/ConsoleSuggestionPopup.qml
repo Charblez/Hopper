@@ -43,7 +43,7 @@ Popup
         suggestionList.positionViewAtIndex(next, ListView.Contain)
     }
 
-    function _escapeHtml(str)
+    function escapeHtml(str)
     {
         return String(str || "")
             .replace(/&/g, "&amp;")
@@ -55,14 +55,14 @@ Popup
     {
         const text = String(candidate || "")
         const prefix = String(queryPrefix || "")
-        if(prefix.length === 0) return _escapeHtml(text)
+        if(prefix.length === 0) return escapeHtml(text)
 
         const idx = text.toLowerCase().indexOf(prefix.toLowerCase())
-        if(idx < 0) return _escapeHtml(text)
+        if(idx < 0) return escapeHtml(text)
 
-        const before = _escapeHtml(text.slice(0, idx))
-        const match = _escapeHtml(text.slice(idx, idx + prefix.length))
-        const after = _escapeHtml(text.slice(idx + prefix.length))
+        const before = escapeHtml(text.slice(0, idx))
+        const match = escapeHtml(text.slice(idx, idx + prefix.length))
+        const after = escapeHtml(text.slice(idx + prefix.length))
         return before + "<font color=\"" + ThemeManager.primary1 + "\"><b>" + match + "</b></font>" + after
     }
 
@@ -155,9 +155,7 @@ Popup
                                 id: tokenText
                                 anchors.centerIn: parent
                                 text: parent.modelData
-                                font.family: ThemeManager.monoFont
-                                font.pixelSize: 12
-                                font.weight: parent.isActive ? Font.DemiBold : Font.Normal
+                                font: ThemeManager.consoleFont
                                 color: parent.isActive ? ThemeManager.primary1
                                      : parent.index === 0 ? ThemeManager.contrast
                                      : ThemeManager.contrastDull
@@ -172,8 +170,7 @@ Popup
                     Layout.alignment: Qt.AlignVCenter
                     horizontalAlignment: root._hasTokens ? Text.AlignRight : Text.AlignLeft
                     text: root._hasTokens ? root.activeDescription : root.headerTitle
-                    font.pixelSize: 11
-                    font.weight: root._hasTokens ? Font.Normal : Font.DemiBold
+                    font: ThemeManager.captionFont
                     color: ThemeManager.contrastDull
                     elide: Text.ElideRight
                 }
@@ -182,7 +179,7 @@ Popup
                 {
                     visible: !root._hasTokens && root._itemCount > 0
                     text: qsTr("↑↓ Navigate  ·  Tab Accept  ·  Esc Dismiss")
-                    font.pixelSize: 10
+                    font: ThemeManager.captionFont
                     color: ThemeManager.contrastDull
                     opacity: 0.8
                 }
@@ -263,8 +260,7 @@ Popup
                             textFormat: Text.RichText
                             text: root._highlightedText(row.modelData.text)
                             color: ThemeManager.contrast
-                            font.family: ThemeManager.monoFont
-                            font.pixelSize: 12
+                            font: ThemeManager.consoleFont
                             elide: Text.ElideRight
                         }
 
@@ -284,8 +280,7 @@ Popup
                                 id: statusPillLabel
                                 anchors.centerIn: parent
                                 text: row.itemDetail
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
+                                font: ThemeManager.captionFont
                                 color: row.itemKind === "player" ? ThemeManager.good : ThemeManager.contrastDull
                             }
                         }
@@ -296,7 +291,7 @@ Popup
                             Layout.alignment: Qt.AlignVCenter
                             Layout.maximumWidth: Math.max(80, root.width * 0.38)
                             text: row.itemDetail
-                            font.pixelSize: 11
+                            font: ThemeManager.captionFont
                             color: ThemeManager.contrastDull
                             elide: Text.ElideRight
                         }
@@ -317,8 +312,7 @@ Popup
                                 id: tabHint
                                 anchors.centerIn: parent
                                 text: qsTr("Tab")
-                                font.family: ThemeManager.monoFont
-                                font.pixelSize: 10
+                                font: ThemeManager.consoleFont
                                 color: ThemeManager.contrastDull
                             }
                         }

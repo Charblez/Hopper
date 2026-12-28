@@ -41,7 +41,6 @@ public:
     //Fetches the builds/loaders available for one version, newest first
     void fetchSecondaries(const QString& arg_version);
 
-    bool isUpdating() const { return m_updating; }
     QString flavorName() const { return FlavorInfo{flavor()}.flavorString(); }
 
     //-----------------------------------------------------------------------

@@ -62,7 +62,6 @@ void VanillaJarDownloader::mf_onVersionFetched(const QByteArray& arg_versionJson
     }
 
     mf_setStatus("Downloading Minecraft " + m_request.version);
-    mf_downloadFile(url, mf_jarPath(), [this]() { mf_finish(); },
-                    serverObj.value("sha1").toString().toLatin1(),
-                    QCryptographicHash::Sha1);
+    mf_downloadServerJar(url, serverObj.value("sha1").toString().toLatin1(),
+                         QCryptographicHash::Sha1);
 }

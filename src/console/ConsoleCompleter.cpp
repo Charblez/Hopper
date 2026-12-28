@@ -28,9 +28,7 @@ ConsoleCompleter::ConsoleCompleter(QObject* argp_parent)
 //---------------------------------------------------------------------------
 QStringList ConsoleCompleter::suggestions(const QString& arg_input) const
 {
-    const CommandTree* p_tree = CommandDataManager::instance().tree(mf_version());
-    const CommandTree& active = p_tree ? *p_tree : CommandTree::fallbackTree();
-    const QList<CommandTree::Suggestion> rich = active.suggestRich(arg_input, m_onlinePlayers, m_offlinePlayers);
+    const QList<CommandTree::Suggestion> rich = mf_tree().suggestRich(arg_input, m_onlinePlayers, m_offlinePlayers);
     QStringList plain;
     plain.reserve(rich.size());
     for(const CommandTree::Suggestion& item : rich) plain.append(item.text);
@@ -39,9 +37,7 @@ QStringList ConsoleCompleter::suggestions(const QString& arg_input) const
 
 QVariantList ConsoleCompleter::suggestItems(const QString& arg_input) const
 {
-    const CommandTree* p_tree = CommandDataManager::instance().tree(mf_version());
-    const CommandTree& active = p_tree ? *p_tree : CommandTree::fallbackTree();
-    const QList<CommandTree::Suggestion> rich = active.suggestRich(arg_input, m_onlinePlayers, m_offlinePlayers);
+    const QList<CommandTree::Suggestion> rich = mf_tree().suggestRich(arg_input, m_onlinePlayers, m_offlinePlayers);
 
     QVariantList list;
     list.reserve(rich.size());
@@ -60,9 +56,7 @@ QVariantList ConsoleCompleter::suggestItems(const QString& arg_input) const
 
 QVariantMap ConsoleCompleter::parameterHint(const QString& arg_input) const
 {
-    const CommandTree* p_tree = CommandDataManager::instance().tree(mf_version());
-    const CommandTree& active = p_tree ? *p_tree : CommandTree::fallbackTree();
-    const CommandTree::ParameterHint hint = active.parameterHint(arg_input);
+    const CommandTree::ParameterHint hint = mf_tree().parameterHint(arg_input);
     return QVariantMap{
         {QStringLiteral("command"), hint.command},
         {QStringLiteral("tokens"), hint.tokens},
@@ -148,6 +142,12 @@ void ConsoleCompleter::setOnlinePlayers(const QStringList& arg_players)
 QString ConsoleCompleter::mf_version() const
 {
     return mp_server ? mp_server->versionInfo().version : QString();
+}
+
+const CommandTree& ConsoleCompleter::mf_tree() const
+{
+    const CommandTree* p_tree = CommandDataManager::instance().tree(mf_version());
+    return p_tree ? *p_tree : CommandTree::fallbackTree();
 }
 
 void ConsoleCompleter::mf_syncOnlinePlayers()

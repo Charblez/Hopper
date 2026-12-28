@@ -4,6 +4,8 @@
 // Description: Steps through colliding mods or plugins, keeping one of each
 //              group and disabling or deleting the rest
 //---------------------------------------------------------------------------
+pragma ComponentBehavior: Bound
+
 import Hopper 1.0
 //---------------------------------------------------------------------------
 
@@ -119,7 +121,7 @@ StyledPopup
                 StyledText
                 {
                     text: qsTr("Resolve Conflicts")
-                    font.pixelSize: 20
+                    font: ThemeManager.headingFont
                 }
 
                 StyledText
@@ -144,7 +146,7 @@ StyledPopup
             Layout.fillWidth: true
             text: qsTr("Choose which %1 to keep. The others will be disabled or deleted.").arg(root.contentSingularLower)
             color: ThemeManager.contrastDull
-            font.weight: Font.Normal
+            font: ThemeManager.bodyFont
             wrapMode: Text.WordWrap
         }
 
@@ -219,6 +221,7 @@ StyledPopup
                             Layout.fillWidth: true
                             text: memberRow.modelData.displayName
                                   + (memberRow.modelData.enabled ? "" : "  •  " + qsTr("disabled"))
+                            textFormat: Text.PlainText
                         }
 
                         StyledText
@@ -226,8 +229,9 @@ StyledPopup
                             Layout.fillWidth: true
                             text: (memberRow.modelData.version.length > 0 ? memberRow.modelData.version + "  •  " : "")
                                   + memberRow.modelData.fileName
+                            textFormat: Text.PlainText
                             color: ThemeManager.contrastDull
-                            font.pixelSize: 11
+                            font: ThemeManager.captionFont
                             elide: Text.ElideMiddle
                         }
                     }
@@ -235,7 +239,7 @@ StyledPopup
                     StyledText
                     {
                         text: memberRow.kept ? qsTr("Keep") : ""
-                        font.pixelSize: 12
+                        font: ThemeManager.captionFont
                     }
                 }
             }
