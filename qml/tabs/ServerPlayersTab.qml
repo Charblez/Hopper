@@ -32,7 +32,7 @@ StyledRowLayout
     //-----------------------------------------------------------------------
     id: root
     objectName: "serverPlayersTab"
-    spacing: ThemeManager.contentSpacingPx * 1.5
+    spacing: 0
 
     //-----------------------------------------------------------------------
     // Connections
@@ -179,14 +179,49 @@ StyledRowLayout
         }
     }
 
-    PlayerDetailsPanel
+    Item /* Animated Details Drawer */
     {
-        Layout.preferredWidth: 290
+        id: detailsDrawer
+        objectName: "playerDetailsDrawer"
+        readonly property bool open: playerManager.selectedKey.length > 0
+        readonly property int panelWidth: 290
+        readonly property int panelGap: ThemeManager.contentSpacingPx * 1.5
+        property real progress: open ? 1.0 : 0.0
+
+        //Keep the panel mounted until the close animation finishes
+        visible: open || progress > 0.001
+        clip: true
         Layout.fillHeight: true
-        visible: playerManager.selectedKey.length > 0
-        manager: playerManager
-        now: root._now
-        onKickRequested: actionPopup.askKick(playerManager.selectedKey, playerManager.selected.name)
-        onBanRequested: actionPopup.askBan(playerManager.selectedKey, playerManager.selected.name)
+        Layout.preferredWidth: panelWidth * progress
+        Layout.leftMargin: panelGap * progress
+
+        Behavior on progress
+        {
+            NumberAnimation
+            {
+                duration: detailsDrawer.open ? Math.round(ThemeManager.transitionTime * 1.8)
+                                             : Math.round(ThemeManager.transitionTime * 1.3)
+                easing.type: detailsDrawer.open ? Easing.OutCubic : Easing.InCubic
+            }
+        }
+
+        PlayerDetailsPanel
+        {
+            width: detailsDrawer.panelWidth
+            height: detailsDrawer.height
+            x: (1.0 - detailsDrawer.progress) * 28
+            opacity: Math.min(1.0, detailsDrawer.progress * 1.25)
+            transform: Scale
+            {
+                origin.x: detailsDrawer.panelWidth
+                origin.y: detailsDrawer.height / 2
+                xScale: 0.96 + 0.04 * detailsDrawer.progress
+                yScale: 0.96 + 0.04 * detailsDrawer.progress
+            }
+            manager: playerManager
+            now: root._now
+            onKickRequested: actionPopup.askKick(playerManager.selectedKey, playerManager.selected.name)
+            onBanRequested: actionPopup.askBan(playerManager.selectedKey, playerManager.selected.name)
+        }
     }
 }

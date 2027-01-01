@@ -35,6 +35,7 @@ private slots:
     void initTestCase();
     void modsTab();
     void modBrowserServerSideFilter();
+    void modBrowserToolbarAndScrolling();
     void modPageText_data();
     void modPageText();
     void hostileModPages();

@@ -67,7 +67,15 @@ StyledButton
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
+    property bool _ready: false
     implicitWidth: Math.max(implicitHeight, filterButtonContent.implicitWidth + 20)
+    Component.onCompleted: Qt.callLater(function() { root._ready = true })
+
+    Behavior on implicitWidth
+    {
+        enabled: root._ready
+        StyledNumberAnimation {}
+    }
     secondary: true
     opacity: enabled ? 1.0 : 0.4
     backgroundColor: root.filtering ? ThemeManager.primaryFill : "transparent"

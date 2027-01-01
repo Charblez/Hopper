@@ -59,25 +59,36 @@ void PlayerDataTests::logLines_data()
     QTest::addColumn<int>("type");
     QTest::addColumn<QString>("name");
     QTest::addColumn<QString>("text");
+    QTest::addColumn<QStringList>("names");
 
     const QString vanilla = "[12:00:00] [Server thread/INFO]: ";
-    QTest::newRow("join") << vanilla + "Steve joined the game" << int(PlayerLogLine::JOINED) << "Steve" << "";
-    QTest::newRow("bedrock join") << vanilla + ".Steve_1 joined the game" << int(PlayerLogLine::JOINED) << ".Steve_1" << "";
+    QTest::newRow("join") << vanilla + "Steve joined the game" << int(PlayerLogLine::JOINED) << "Steve" << "" << QStringList();
+    QTest::newRow("bedrock join") << vanilla + ".Steve_1 joined the game" << int(PlayerLogLine::JOINED) << ".Steve_1" << "" << QStringList();
     QTest::newRow("forge join") << "[12:00:00] [Server thread/INFO] [minecraft/MinecraftServer]: Steve joined the game"
-                                << int(PlayerLogLine::JOINED) << "Steve" << "";
-    QTest::newRow("leave") << "[12:00:00 INFO]: Steve left the game" << int(PlayerLogLine::LEFT) << "Steve" << "";
-    QTest::newRow("chat") << vanilla + "<Steve> hello there" << int(PlayerLogLine::CHAT) << "Steve" << "hello there";
+                                << int(PlayerLogLine::JOINED) << "Steve" << "" << QStringList();
+    QTest::newRow("system chat join") << "[21:02:18] [Server thread/INFO]: System chat: Strix05 joined the game"
+                                      << int(PlayerLogLine::JOINED) << "Strix05" << "" << QStringList();
+    QTest::newRow("system chat join period") << "[10:01:33 INFO]: System chat: Steve joined the game."
+                                             << int(PlayerLogLine::JOINED) << "Steve" << "" << QStringList();
+    QTest::newRow("leave") << "[12:00:00 INFO]: Steve left the game" << int(PlayerLogLine::LEFT) << "Steve" << "" << QStringList();
+    QTest::newRow("system chat leave") << "[21:04:08] [Server thread/INFO]: System chat: Strix05 left the game"
+                                       << int(PlayerLogLine::LEFT) << "Strix05" << "" << QStringList();
+    QTest::newRow("system chat list") << vanilla + "System chat: There are 2 of a max of 20 players online: Steve, Alex"
+                                      << int(PlayerLogLine::ONLINE_LIST) << "" << "" << QStringList{"Steve", "Alex"};
+    QTest::newRow("chat") << vanilla + "<Steve> hello there" << int(PlayerLogLine::CHAT) << "Steve" << "hello there" << QStringList();
     QTest::newRow("unsigned chat") << "[12:00:00] [Async Chat Thread - #0/INFO]: [Not Secure] <Steve> hi"
-                                   << int(PlayerLogLine::CHAT) << "Steve" << "hi";
+                                   << int(PlayerLogLine::CHAT) << "Steve" << "hi" << QStringList();
     QTest::newRow("id") << "[12:00:00] [User Authenticator #1/INFO]: UUID of player Steve is " + STEVE_DASHED
-                        << int(PlayerLogLine::UUID) << "Steve" << STEVE_DASHED;
+                        << int(PlayerLogLine::UUID) << "Steve" << STEVE_DASHED << QStringList();
 
     //Players can't fake events by quoting them
     QTest::newRow("chat quoting a leave") << vanilla + "<Steve> note: Alex left the game"
-                                          << int(PlayerLogLine::CHAT) << "Steve" << "note: Alex left the game";
+                                          << int(PlayerLogLine::CHAT) << "Steve" << "note: Alex left the game" << QStringList();
+    QTest::newRow("chat quoting system chat") << vanilla + "<Steve> System chat: Alex left the game"
+                                              << int(PlayerLogLine::CHAT) << "Steve" << "System chat: Alex left the game" << QStringList();
     QTest::newRow("plugin chat quoting a leave") << vanilla + "[Admin] Steve: Alex left the game"
-                                                 << int(PlayerLogLine::NONE) << "" << "";
-    QTest::newRow("no prefix") << "Steve joined the game" << int(PlayerLogLine::NONE) << "" << "";
+                                                 << int(PlayerLogLine::NONE) << "" << "" << QStringList();
+    QTest::newRow("no prefix") << "Steve joined the game" << int(PlayerLogLine::NONE) << "" << "" << QStringList();
 }
 
 void PlayerDataTests::logLines()
@@ -87,6 +98,7 @@ void PlayerDataTests::logLines()
     QTEST(int(parsed.type), "type");
     QTEST(parsed.name, "name");
     QTEST(parsed.text, "text");
+    QTEST(parsed.names, "names");
 }
 
 void PlayerDataTests::commandsStayOnOneLine()

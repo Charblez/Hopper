@@ -21,14 +21,24 @@ ContainerRect
     required property Server server
     property var tabs: []            //Objects with a name and an icon
     property int currentIndex: 0
+    property bool iconHidden: false
+    readonly property alias iconItem: serverIcon
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    //Info section: 104px icon + 16px top/bottom/left margins = exact equal spacing on all 3 sides
-    //Tab bar section sits below it inside the same card, so the gradient runs behind the switcher
-    readonly property int _infoHeight: 136
-    readonly property int _tabBarHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
+    //104px icon + 16px top/bottom/left margins = exact equal spacing on all 3 sides.
+    //Tabs sit inline in the bottom row when they fit; otherwise wrap underneath.
+    readonly property int _padding: 16
+    readonly property int _iconSize: 104
+    readonly property int _infoHeight: _iconSize + _padding * 2
+    readonly property int _bottomRowHeight: ThemeManager.fieldHeightPx
+    readonly property int _controlsWidth: Math.max(startStopButton.implicitWidth, statusPill.implicitWidth)
+    readonly property int _tabGap: 16
+    readonly property real _tabLeftBound: infoRow.x + serverIcon.width + infoRow.spacing
+                                          + addressRow.implicitWidth + _tabGap
+    readonly property real _tabRightBound: root.width - _padding - _controlsWidth - _tabGap
+    readonly property bool _inlineTabs: tabBar.implicitWidth <= (_tabRightBound - _tabLeftBound)
 
     //-----------------------------------------------------------------------
     // Signals
@@ -39,7 +49,7 @@ ContainerRect
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    implicitHeight: _infoHeight + _tabBarHeight
+    implicitHeight: _inlineTabs ? _infoHeight : _infoHeight + _bottomRowHeight + ThemeManager.contentSpacingPx
 
     //-----------------------------------------------------------------------
     // Component Setup
@@ -68,30 +78,31 @@ ContainerRect
 
     StyledRowLayout
     {
+        id: infoRow
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: 16
-        height: root._infoHeight - 32
+        anchors.margins: root._padding
+        height: root._iconSize
         spacing: 18
 
         ServerIcon
         {
-            Layout.preferredWidth: 104
-            Layout.preferredHeight: 104
+            id: serverIcon
+            Layout.preferredWidth: root._iconSize
+            Layout.preferredHeight: root._iconSize
             Layout.alignment: Qt.AlignVCenter
-            radius: ThemeManager.outerRadiusPx
+            radius: ThemeManager.innerRadiusPx
             source: root.server.iconPath
             serverName: root.server.name
             borderWidth: 2
+            opacity: root.iconHidden ? 0.0 : 1.0
         }
 
-        StyledColumnLayout /* Equally spaced title, flavor/version, and address */
+        StyledColumnLayout /* Title, flavor/version, and address aligned with the icon */
         {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
             spacing: 0
 
             StyledRowLayout /* Name & Favorite */
@@ -149,60 +160,73 @@ ContainerRect
 
             VerticalSpacer {}
 
-            StyledRowLayout /* Address */
+            Item /* Matches the tab bar and status pill band so all three share a centerline */
             {
-                spacing: 8
+                Layout.fillWidth: true
+                implicitHeight: root._bottomRowHeight
 
-                Rectangle
+                StyledRowLayout /* Address */
                 {
-                    implicitWidth: addrBadgeText.implicitWidth + 14
-                    implicitHeight: 22
-                    radius: 7
-                    color: shareAddress.isPublic ? ThemeManager.goodFill : ThemeManager.surface2
+                    id: addressRow
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Rectangle
+                    {
+                        implicitWidth: addrBadgeText.implicitWidth + 14
+                        implicitHeight: 22
+                        radius: 7
+                        color: shareAddress.isPublic ? ThemeManager.goodFill : ThemeManager.surface2
+
+                        StyledText
+                        {
+                            id: addrBadgeText
+                            anchors.centerIn: parent
+                            text: shareAddress.isPublic ? qsTr("Public") : qsTr("LAN")
+                            font: ThemeManager.captionFont
+                            color: shareAddress.isPublic ? ThemeManager.good : ThemeManager.contrastDull
+                        }
+                    }
 
                     StyledText
                     {
-                        id: addrBadgeText
-                        anchors.centerIn: parent
-                        text: shareAddress.isPublic ? qsTr("Public") : qsTr("LAN")
-                        font: ThemeManager.captionFont
-                        color: shareAddress.isPublic ? ThemeManager.good : ThemeManager.contrastDull
+                        text: shareAddress.address.length ? shareAddress.address : qsTr("Address unavailable")
+                        font: ThemeManager.bodyFont
+                        color: shareAddress.address.length ? ThemeManager.contrast : ThemeManager.contrastDull
                     }
-                }
 
-                StyledText
-                {
-                    text: shareAddress.address.length ? shareAddress.address : qsTr("Address unavailable")
-                    font: ThemeManager.bodyFont
-                    color: shareAddress.address.length ? ThemeManager.contrast : ThemeManager.contrastDull
-                }
-
-                StyledButton
-                {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 8
-                    secondary: true
-                    enabled: shareAddress.address.length > 0
-                    iconSize: 14
-                    iconSource: shareAddress.copied ? "../../rsc/icons/check.svg" : "../../rsc/icons/copy.svg"
-                    StyledToolTip
+                    StyledButton
                     {
-                        visible: parent.hovered
-                        text: shareAddress.copied ? qsTr("Copied") : qsTr("Copy address")
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        radius: 8
+                        secondary: true
+                        enabled: shareAddress.address.length > 0
+                        iconSize: 14
+                        iconSource: shareAddress.copied ? "../../rsc/icons/check.svg" : "../../rsc/icons/copy.svg"
+                        StyledToolTip
+                        {
+                            visible: parent.hovered
+                            text: shareAddress.copied ? qsTr("Copied") : qsTr("Copy address")
+                        }
+                        onClicked: shareAddress.copy()
                     }
-                    onClicked: shareAddress.copy()
                 }
             }
         }
 
         StyledColumnLayout /* Start/Stop & Status */
         {
-            Layout.alignment: Qt.AlignVCenter
-            spacing: ThemeManager.contentSpacingPx
+            Layout.fillWidth: false
+            Layout.preferredWidth: root._controlsWidth
+            Layout.maximumWidth: root._controlsWidth
+            Layout.fillHeight: true
+            spacing: 0
 
             StartStopButton
             {
+                id: startStopButton
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: ThemeManager.fieldHeightPx * 1.75
                 implicitHeight: implicitWidth
@@ -215,28 +239,37 @@ ContainerRect
                 onStop: ServerManager.stopServer(root.server.id)
             }
 
-            ServerStatusPill
+            VerticalSpacer {}
+
+            Item
             {
-                Layout.alignment: Qt.AlignHCenter
-                status: root.server.status
+                Layout.fillWidth: true
+                implicitHeight: root._bottomRowHeight
+
+                ServerStatusPill
+                {
+                    id: statusPill
+                    anchors.centerIn: parent
+                    status: root.server.status
+                }
             }
         }
     }
 
-    Item /* Tab switcher, merged into the header card */
+    PageTabBar /* Inline with the address and status pill when there is room */
     {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: root._tabBarHeight
-
-        PageTabBar
-        {
-            anchors.centerIn: parent
-            namePrefix: "dashboardTab"
-            tabs: root.tabs
-            currentIndex: root.currentIndex
-            onTabSelected: (index) => root.tabSelected(index)
-        }
+        id: tabBar
+        height: root._bottomRowHeight
+        x: root._inlineTabs
+           ? Math.max(root._tabLeftBound,
+                      Math.min(root._tabRightBound - implicitWidth, (root.width - implicitWidth) / 2))
+           : (root.width - implicitWidth) / 2
+        y: root._inlineTabs
+           ? root._padding + root._iconSize - height
+           : root._infoHeight
+        namePrefix: "dashboardTab"
+        tabs: root.tabs
+        currentIndex: root.currentIndex
+        onTabSelected: (index) => root.tabSelected(index)
     }
 }

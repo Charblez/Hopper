@@ -189,7 +189,7 @@ Rectangle
                         server: recentSection.displayedServer
                         checked: root._refresh >= 0 && root._recentServer !== null && server === root._activeServer
                         enabled: root._recentServer !== null
-                        onClicked: root.openServerDashboard(server)
+                        onClicked: root.openServerDashboardFromIcon(server, iconItem)
                     }
                 }
             }
@@ -246,7 +246,7 @@ Rectangle
                     collapsed: root.collapsed
                     server: modelData
                     checked: root._refresh >= 0 && server !== null && server === root._activeServer
-                    onClicked: root.openServerDashboard(server)
+                    onClicked: root.openServerDashboardFromIcon(server, iconItem)
                 }
 
                 add: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
@@ -307,24 +307,52 @@ Rectangle
     //-----------------------------------------------------------------------
     function openServerDashboard(serverData)
     {
+        _openServer(serverData, null)
+    }
+
+    function openServerDashboardFromIcon(serverData, sourceIcon)
+    {
+        _openServer(serverData, sourceIcon)
+    }
+
+    function _openServer(serverData, sourceIcon)
+    {
         //Opening the same server again would throw away its page
         if(!serverData || serverData === _activeServer) return
 
         _leave(() =>
         {
             _lastServer = serverData
-            stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
+            const animate = sourceIcon !== undefined && sourceIcon !== null && iconTransition !== null
+            if(animate && iconTransition.capture(serverData, sourceIcon))
+            {
+                const page = stackView.replace("../pages/ServerDashboardPage.qml",
+                                               { server: serverData, headerIconHidden: true })
+                iconTransition.launch(page)
+            }
+            else
+            {
+                if(iconTransition !== null) iconTransition.cancel()
+                stackView.replace("../pages/ServerDashboardPage.qml",
+                                  { server: serverData },
+                                  StackView.Immediate)
+            }
         })
     }
 
     function openPage(page)
     {
-        _leave(() => stackView.replace(page, StackView.Immediate))
+        _leave(() =>
+        {
+            if(iconTransition !== null) iconTransition.cancel()
+            stackView.replace(page, StackView.Immediate)
+        })
     }
 
     //For when there is nothing left to save, such as after deleting the server
     function leaveServer()
     {
+        if(iconTransition !== null) iconTransition.cancel()
         stackView.replace("../pages/HomePage.qml", StackView.Immediate)
     }
 
@@ -341,6 +369,7 @@ Rectangle
     //-----------------------------------------------------------------------
     required property StackView stackView
     required property UnsavedChangesPopup unsavedChanges
+    property Item iconTransition: null
     property bool collapsed: false
 
     //-----------------------------------------------------------------------

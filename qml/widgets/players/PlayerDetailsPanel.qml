@@ -29,6 +29,9 @@ ContainerRect
     //-----------------------------------------------------------------------
     //Kept while the panel is hidden, so it doesn't go blank first
     property var _player: ({})
+    property string _lastKey: ""
+    property real _contentShift: 0
+    property real _contentOpacity: 1.0
 
     //-----------------------------------------------------------------------
     // Signals
@@ -48,7 +51,18 @@ ContainerRect
 
     function _update()
     {
-        if(root.manager.selected.name !== undefined) root._player = root.manager.selected
+        const next = root.manager.selected
+        if(next.name === undefined)
+        {
+            root._lastKey = ""
+            return
+        }
+
+        const nextKey = next.key || ""
+        const switched = root._lastKey.length > 0 && root._lastKey !== nextKey && root.visible
+        root._lastKey = nextKey
+        root._player = next
+        if(switched) switchAnimation.restart()
     }
 
     //-----------------------------------------------------------------------
@@ -67,6 +81,31 @@ ContainerRect
     objectName: "playerDetailsPanel"
     color: ThemeManager.surface1
     Component.onCompleted: root._update()
+
+    ParallelAnimation /* Subtle cross-fade when switching directly between players */
+    {
+        id: switchAnimation
+
+        NumberAnimation
+        {
+            target: root
+            property: "_contentOpacity"
+            from: 0.3
+            to: 1.0
+            duration: Math.round(ThemeManager.transitionTime * 1.2)
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation
+        {
+            target: root
+            property: "_contentShift"
+            from: 10
+            to: 0
+            duration: Math.round(ThemeManager.transitionTime * 1.2)
+            easing.type: Easing.OutCubic
+        }
+    }
 
     //-----------------------------------------------------------------------
     // Reusable Fact Component
@@ -107,6 +146,8 @@ ContainerRect
         {
             width: scroll.availableWidth
             spacing: ThemeManager.contentSpacingPx * 1.5
+            opacity: root._contentOpacity
+            transform: Translate { y: root._contentShift }
 
             StyledRowLayout /* Name & Status */
             {

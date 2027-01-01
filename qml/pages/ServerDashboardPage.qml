@@ -18,6 +18,9 @@ Item
     // Properties
     //-----------------------------------------------------------------------
     required property Server server
+    property bool headerIconHidden: false
+    readonly property alias headerIcon: header.iconItem
+
     readonly property UnsavedEdits edits: unsavedEdits    //Checked before leaving the page
     readonly property int activeTab: tabStack.currentIndex
 
@@ -121,10 +124,12 @@ Item
 
         ServerDashboardHeader
         {
+            id: header
             Layout.fillWidth: true
             server: root.server
             tabs: root._tabs
             currentIndex: tabStack.currentIndex
+            iconHidden: root.headerIconHidden
             onTabSelected: (index) => tabStack.currentIndex = index
         }
 

@@ -6,14 +6,17 @@
 //---------------------------------------------------------------------------
 
 #include <QElapsedTimer>
+#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QStyleHints>
 #include <QtTest>
 #include <QUrlQuery>
+#include <QWheelEvent>
 
 #include "src/mods/ModBrowserModel.h"
 #include "src/server/Server.h"
@@ -242,6 +245,76 @@ void ModsTests::modBrowserServerSideFilter()
     QVERIFY2(!paperOffFacets.contains(QStringLiteral("server_side:")), qPrintable(paperOffFacets));
 
     model.clear();
+}
+
+void ModsTests::modBrowserToolbarAndScrolling()
+{
+    QSignalSpy warnings(&m_fixture.engine(), &QQmlEngine::warnings);
+    const FlavorInfo original = m_fixture.server()->flavorInfo();
+    FlavorInfo fabric = original; fabric.flavor = FlavorInfo::FABRIC;
+    m_fixture.server()->setFlavorInfo(fabric);
+    QQmlComponent component(&m_fixture.engine(), QUrl("qrc:/qt/qml/Hopper/qml/pages/ServerDashboardPage.qml"));
+    QScopedPointer<QObject> page(component.createWithInitialProperties({{"server", QVariant::fromValue(m_fixture.server())}}));
+    QVERIFY2(page, qPrintable(component.errorString()));
+    QQuickWindow window; window.resize(1100, 780);
+    auto* item = qobject_cast<QQuickItem*>(page.data());
+    item->setParentItem(window.contentItem()); item->setSize(window.size());
+    window.show();
+    QMetaObject::invokeMethod(findObject(page.data(), "dashboardTabMods"), "click");
+    QTest::qWait(100);
+
+    //The result count text stays persistent even with zero hits
+    const auto allItems = findObject(page.data(), "modsBrowserView")->findChildren<QQuickItem*>();
+    QVERIFY(std::any_of(allItems.cbegin(), allItems.cend(), [](QQuickItem* c) {
+        return c->property("text").toString() == QStringLiteral("0 results");
+    }));
+
+    //Toggling modpacks smoothly animates the search bar width instead of snapping
+    auto* search = qobject_cast<QQuickItem*>(findObject(page.data(), "modsBrowserSearch"));
+    auto* browser = findObject(page.data(), "modManager")->property("browserModel").value<QObject*>();
+    QVERIFY(search && browser);
+    const qreal modsWidth = search->width();
+    browser->setProperty("modpacks", true);
+    QCOMPARE(search->width(), modsWidth);    //Must not snap synchronously
+    QElapsedTimer animTimer; animTimer.start();
+    qreal midWidth = modsWidth;
+    while(animTimer.elapsed() < 250 && midWidth <= modsWidth)
+    {
+        QTest::qWait(10);
+        midWidth = search->width();
+    }
+    QVERIFY2(midWidth > modsWidth, qPrintable(QString("mid=%1 mods=%2").arg(midWidth).arg(modsWidth)));
+    QTest::qWait(250);
+    QVERIFY2(search->width() > midWidth, qPrintable(QString("final=%1 mid=%2").arg(search->width()).arg(midWidth)));
+    browser->setProperty("modpacks", false);
+    QMetaObject::invokeMethod(browser, "clear");
+
+    //RowListView scrolls 1.5x farther per wheel notch and touchpad delta when wheelSpeed is 1.5
+    QQmlComponent listComp(&m_fixture.engine());
+    listComp.setData("import QtQuick\nimport Hopper 1.0\n"
+                     "RowListView { width: 300; height: 200; model: 40; delegate: Item { width: 300; height: 50 } }",
+                     QUrl());
+    QScopedPointer<QQuickItem> fastList(qobject_cast<QQuickItem*>(listComp.create()));
+    QScopedPointer<QQuickItem> normalList(qobject_cast<QQuickItem*>(listComp.create()));
+    QVERIFY2(fastList && normalList, qPrintable(listComp.errorString()));
+    fastList->setProperty("wheelSpeed", 1.5);
+    const auto scrollOnce = [](QQuickItem* list, const QPoint& pixelDelta, const QPoint& angleDelta) {
+        QQuickWindow w; w.resize(300, 200); list->setParentItem(w.contentItem()); w.show(); QTest::qWait(20);
+        const QPointF pos(150, 100);
+        QWheelEvent ev(pos, w.mapToGlobal(pos), pixelDelta, angleDelta, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(&w, &ev);
+        QTest::qWait(450);
+        const qreal y = list->property("contentY").toReal(); list->setParentItem(nullptr); return y;
+    };
+    const qreal normalDelta = scrollOnce(normalList.data(), {}, QPoint(0, -120));
+    const qreal fastDelta = scrollOnce(fastList.data(), {}, QPoint(0, -120));
+    QVERIFY2(normalDelta > 0.0 && fastDelta >= normalDelta * 1.3 && fastDelta <= normalDelta * 1.7,
+             qPrintable(QString("normal=%1 fast=%2 lines=%3")
+                        .arg(normalDelta).arg(fastDelta).arg(QGuiApplication::styleHints()->wheelScrollLines())));
+    fastList->setProperty("contentY", 0);
+    QCOMPARE(scrollOnce(fastList.data(), QPoint(0, -40), {}), 60.0);
+    m_fixture.server()->setFlavorInfo(original);
+    QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
 }
 
 void ModsTests::modPageText_data()

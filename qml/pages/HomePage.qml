@@ -69,35 +69,53 @@ Item
         anchors.fill: parent
         anchors.margins: 12
 
-        RowLayout /* Home Text + New Server Button */
+        StyledRowLayout /* Home Header + New Server Button */
         {
             Layout.fillWidth: true
 
-            StyledText /* Home Text */
+            StyledColumnLayout
             {
-                text: qsTr("Home")
-                font: ThemeManager.titleFont
-                Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                id: headerText
+                Layout.fillWidth: true
+                spacing: 2
+
+                StyledText /* Home Text */
+                {
+                    text: qsTr("Home")
+                    font: ThemeManager.titleFont
+                    Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                }
+
+                StyledText /* Subtext */
+                {
+                    text: qsTr("Manage your local Minecraft servers")
+                    color: ThemeManager.contrastDull
+                    Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                }
             }
 
             HorizontalSpacer {}
 
             StyledButton /* New Server Button */
             {
-                text: qsTr("New Server")
+                id: newServerButton
+                objectName: "newServerButton"
+                Layout.preferredHeight: headerText.implicitHeight
+                Layout.preferredWidth: headerText.implicitHeight
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 enabled: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
-                Layout.alignment: Qt.AlignRight | Qt.AlignTop
-                radius: ThemeManager.outerRadiusPx
+                iconSource: "../../rsc/icons/plus.svg"
+                iconSize: 22
+                radius: ThemeManager.innerRadiusPx
 
                 onClicked: newServerPopup.open()
-            }
-        }
 
-        StyledText /* Subtext */
-        {
-            text: qsTr("Manage your local Minecraft servers")
-            color: ThemeManager.contrastDull
-            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+                StyledToolTip
+                {
+                    visible: parent.hovered
+                    text: qsTr("New server")
+                }
+            }
         }
 
         PageToolbar
@@ -127,11 +145,13 @@ Item
             }
         }
 
-        Item
+        ContainerRect /* Server List Background */
         {
             id: serverDisplay
+            objectName: "homeServerContainer"
             Layout.fillHeight: true
             Layout.fillWidth: true
+            clip: true
 
             StyledText /* No Servers Text */
             {
@@ -147,14 +167,17 @@ Item
             {
                 id: serverGridView
 
-                readonly property int columns: Math.floor((parent.width + ThemeManager.contentSpacingPx) / cellWidth)
+                readonly property int gridMargin: ThemeManager.contentSpacingPx * 2
+                readonly property int innerWidth: Math.max(0, parent.width - gridMargin * 2)
+                readonly property int columns: Math.floor((innerWidth + ThemeManager.contentSpacingPx) / cellWidth)
                 readonly property int cardWidth: root._homePageSettings.cardSize
 
                 clip: true
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                width: columns * cellWidth
+                anchors.margins: gridMargin
+                width: Math.max(0, columns * cellWidth)
 
                 cellWidth: cardWidth + ThemeManager.contentSpacingPx
                 cellHeight: cardWidth + ThemeManager.contentSpacingPx + 100
@@ -172,6 +195,7 @@ Item
 
                 delegate: ServerCard
                 {
+                    id: serverCard
                     required property Server modelData
 
                     server: modelData
@@ -193,7 +217,7 @@ Item
                             return
                         }
 
-                        ApplicationWindow.window.sideBar.openServerDashboard(modelData)
+                        ApplicationWindow.window.sideBar.openServerDashboardFromIcon(modelData, serverCard.iconItem)
                     }
                 }
 

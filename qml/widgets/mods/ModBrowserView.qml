@@ -156,6 +156,7 @@ StyledColumnLayout
             anchors.fill: parent
             cacheBuffer: 240
             reuseItems: true
+            wheelSpeed: 1.5
             model: root.browser
 
             //Loads the next page near the end of the list

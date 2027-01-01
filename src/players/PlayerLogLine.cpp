@@ -23,10 +23,14 @@ namespace
     //"[minecraft/MinecraftServer]" that Forge and NeoForge print
     const QRegularExpression k_prefixRegex(QStringLiteral(R"(^(?:\[[^\]]*\]\s*)+:\s*)"));
 
+    //Minecraft 26.3+ prefixes server broadcasts with "System chat: "
+#define SYSTEM_CHAT R"((?:System chat:\s+)?)"
+
     //"Steve joined the game", "Steve (formerly known as OldName) joined the game"
     const QRegularExpression k_joinRegex(
-        QStringLiteral("^(" PLAYER_NAME R"()(?:\s+\(formerly known as [^)]+\))?\s+joined the game$)"));
-    const QRegularExpression k_leaveRegex(QStringLiteral("^(" PLAYER_NAME R"()\s+left the game$)"));
+        QStringLiteral("^" SYSTEM_CHAT "(" PLAYER_NAME R"()(?:\s+\(formerly known as [^)]+\))?\s+joined the game\.?$)"));
+    const QRegularExpression k_leaveRegex(
+        QStringLiteral("^" SYSTEM_CHAT "(" PLAYER_NAME R"()\s+left the game\.?$)"));
 
     //"<Steve> hello", or "[Not Secure] <Steve> hello" for unsigned chat
     const QRegularExpression k_chatRegex(
@@ -34,7 +38,7 @@ namespace
 
     //"There are 2 of a max of 20 players online: Steve, Alex"
     const QRegularExpression k_listRegex(
-        QStringLiteral(R"(^There are \d+ of a max of \d+ players online:\s*(.*)$)"));
+        QStringLiteral("^" SYSTEM_CHAT R"(There are \d+ of a max of \d+ players online:\s*(.*)$)"));
 
     //"UUID of player Steve is 069a79f4-44e9-4726-a5be-fca90e38aaf5"
     const QRegularExpression k_uuidRegex(

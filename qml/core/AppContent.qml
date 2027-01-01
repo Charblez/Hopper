@@ -24,6 +24,25 @@ Item
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         initialItem: "../pages/HomePage.qml"
+
+        replaceEnter: Transition
+        {
+            PropertyAction { property: "z"; value: 1 }
+            NumberAnimation
+            {
+                property: "opacity"
+                from: 0.0
+                to: 1.0
+                duration: ThemeManager.transitionTime * 2
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        replaceExit: Transition
+        {
+            PropertyAction { property: "z"; value: 0 }
+            PauseAnimation { duration: ThemeManager.transitionTime * 2 }
+        }
     }
 
     SideBar
@@ -34,6 +53,14 @@ Item
         anchors.bottom: parent.bottom
         stackView: stackView
         unsavedChanges: unsavedChanges
+        iconTransition: iconTransition
+    }
+
+    ServerIconTransition
+    {
+        id: iconTransition
+        anchors.fill: parent
+        targetContainer: stackView
     }
 
     UnsavedChangesPopup { id: unsavedChanges }

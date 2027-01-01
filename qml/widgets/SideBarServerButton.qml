@@ -19,6 +19,7 @@ StyledRadioButton
     //-----------------------------------------------------------------------
     required property Server server
     property bool collapsed: false
+    readonly property alias iconItem: icon
 
     //-----------------------------------------------------------------------
     // Property Setup

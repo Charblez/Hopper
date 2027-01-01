@@ -147,6 +147,9 @@ void PlayersTabTests::playersTab()
         "[12:00:00 INFO]: <Steve> <img src='x'> is anyone near the village by the river?"));
     manager->setProperty("selectedKey", STEVE);
     QVERIFY(visible("playerDetailsPanel"));
+    auto* drawer = qobject_cast<QQuickItem*>(findObject(page.data(), "playerDetailsDrawer"));
+    QVERIFY(drawer);
+    QTRY_COMPARE(drawer->width(), 290.0);
     QVERIFY(findObject(page.data(), "playerKickButton")->property("enabled").toBool());
     QTest::qWait(500);
     capture(window, "players-details");
@@ -182,7 +185,7 @@ void PlayersTabTests::playersTab()
     capture(window, "players-wide");
 
     click("playerDetailsClose");
-    QVERIFY(!visible("playerDetailsPanel"));
+    QTRY_VERIFY(!visible("playerDetailsPanel"));
     QVERIFY2(warnings.isEmpty(), qPrintable(warningsOf(warnings).join('\n')));
 }
 

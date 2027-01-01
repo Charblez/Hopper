@@ -52,6 +52,7 @@ set(qml_sources
         qml/widgets/NewServerJavaSection.qml
         qml/widgets/ServerCard.qml
         qml/widgets/ServerIcon.qml
+        qml/widgets/ServerIconTransition.qml
         qml/widgets/ServerStatusPill.qml
         qml/widgets/ServerShareAddress.qml
         qml/widgets/ServerIconGradient.qml

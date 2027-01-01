@@ -278,6 +278,7 @@ private slots:
         snapshot("favorites-collapsed", "favoritedListView.itemAtIndex(59)");
         click("homeButton");
         QTRY_VERIFY(evaluate("homeButton.checked").toBool());
+        QVERIFY(!evaluate("iconTransition.active").toBool());
         QVERIFY(!evaluate("favoritedListView.itemAtIndex(59).checked").toBool());
 
         for(auto server : servers) server->setFavorited(false);
@@ -289,6 +290,13 @@ private slots:
         click("recentServerLoader.item");
         QTRY_COMPARE(sidebar->property("_activeServer").value<Server*>(), last);
         QVERIFY(evaluate("recentServerLoader.item.checked").toBool());
+        QTRY_VERIFY(evaluate("iconTransition.active").toBool());
+        QCOMPARE(evaluate("iconTransition.duration").toInt(), evaluate("ThemeManager.transitionTime * 2").toInt());
+        QVERIFY(evaluate("stackView.currentItem.headerIconHidden").toBool());
+        QCOMPARE(evaluate("stackView.currentItem.headerIcon.opacity").toDouble(), 0.0);
+        QTRY_VERIFY(!evaluate("iconTransition.active").toBool());
+        QVERIFY(!evaluate("stackView.currentItem.headerIconHidden").toBool());
+        QCOMPARE(evaluate("stackView.currentItem.headerIcon.opacity").toDouble(), 1.0);
         evaluate("openServerDashboard(null)");
         QCOMPARE(sidebar->property("_activeServer").value<Server*>(), last);
         // Settings currently passes a QStringList to StyledCombo's model signal
