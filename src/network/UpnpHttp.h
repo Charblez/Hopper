@@ -12,6 +12,7 @@
 #include <QPair>
 #include <QString>
 #include <QUrl>
+#include <atomic>
 
 //---------------------------------------------------------------------------
 // Struct Definition
@@ -28,7 +29,11 @@ struct UpnpHttpResponse
 //---------------------------------------------------------------------------
 namespace UpnpHttp
 {
-    UpnpHttpResponse send(const QUrl& arg_url, const QByteArray& arg_method,
+    static constexpr qint64 MAX_RESPONSE_BYTES = 512 * 1024;
+
+    UpnpHttpResponse send(const QUrl& arg_url,
+                          const QByteArray& arg_method,
                           const QList<QPair<QByteArray, QByteArray>>& arg_headers = {},
-                          const QByteArray& arg_body = {});
+                          const QByteArray& arg_body = {},
+                          const std::atomic_bool* argp_cancel = nullptr);
 }

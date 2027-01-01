@@ -42,6 +42,11 @@ public:
 
     static QString settingsFilePath(const QString& arg_path);
 
+    //Copies an existing unreadable/corrupt settings file to a timestamped
+    //backup before regeneration. Returns false if a regular file exists and
+    //could not be copied (so callers refuse to overwrite it).
+    static bool backupSettingsFile(const QString& arg_fileName, QString* argp_backupPath = nullptr);
+
 private:
     //-----------------------------------------------------------------------
     // Private Functions

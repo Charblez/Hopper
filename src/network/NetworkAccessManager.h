@@ -84,6 +84,7 @@ private:
     void mf_settleCancelled();
     NetworkTicket* mf_selectDispatchable();
     void mf_dispatch(NetworkTicket* argp_ticket);
+    void mf_followRedirect(NetworkTicket* argp_ticket);
     void mf_onTicketSettled(NetworkTicket* argp_ticket);
     void mf_releaseSlot(NetworkTicket* argp_ticket);
 

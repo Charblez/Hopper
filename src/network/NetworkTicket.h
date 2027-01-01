@@ -24,15 +24,9 @@ class NetworkAccessManager;
 //---------------------------------------------------------------------------
 class NetworkTicket : public QObject
 {
-    //-----------------------------------------------------------------------
-    // Qt Macros
-    //-----------------------------------------------------------------------
     Q_OBJECT
 
 public:
-    //-----------------------------------------------------------------------
-    // Enumerations
-    //-----------------------------------------------------------------------
     enum class eState
     {
         PENDING,
@@ -52,9 +46,9 @@ public:
     };
     Q_ENUM(ePriority)
 
-    //-----------------------------------------------------------------------
-    // Getters/Setters
-    //-----------------------------------------------------------------------
+    static constexpr qint64 DEFAULT_MAX_IN_MEMORY_BYTES = 16 * 1024 * 1024;
+    static constexpr qint64 DEFAULT_MAX_STREAM_BYTES = 512 * 1024 * 1024;
+
     quint64 id() const;
     eState state() const;
     int priority() const;
@@ -63,23 +57,25 @@ public:
     int retryCount() const;
     int maxRetries() const;
     bool autoDelete() const;
+    int httpStatus() const;
+    int retryAfterMs() const;
+    qint64 maxResponseBytes() const;
 
     void setMaxRetries(int arg_count);
     void setAutoDelete(bool arg_on);
+    void setMaxResponseBytes(qint64 arg_bytes);
 
 private:
-    //-----------------------------------------------------------------------
-    // Constructors/Destructor
-    //-----------------------------------------------------------------------
     explicit NetworkTicket(QObject* argp_parent = nullptr);
 
-    //-----------------------------------------------------------------------
-    // Private Functions
-    //-----------------------------------------------------------------------
     void mf_setState(eState arg_state);
     bool mf_openDevice();
     void mf_bind(QNetworkReply* argp_reply);
+    void mf_onMetaDataChanged();
     void mf_onReadyRead();
+    void mf_abortForSizeLimit();
+    void mf_finishSizeLimitFailure();
+    bool mf_tryHandleRedirect();
     void mf_writeToDevice(const QByteArray& arg_data);
     void mf_closeDevice();
     void mf_onFinished();
@@ -87,14 +83,8 @@ private:
     void mf_prepareRetry();
     bool mf_isRetryable() const;
 
-    //-----------------------------------------------------------------------
-    // Forward Declarations
-    //-----------------------------------------------------------------------
     friend class NetworkAccessManager;
 
-    //-----------------------------------------------------------------------
-    // Private Variables
-    //-----------------------------------------------------------------------
     quint64 m_id = 0;
     QNetworkRequest m_request;
     bool m_isPost = false;
@@ -105,6 +95,10 @@ private:
 
     int m_maxRetries = 0;
     int m_retryCount = 0;
+    int m_redirectCount = 0;
+    qint64 m_maxResponseBytes = DEFAULT_MAX_IN_MEMORY_BYTES;
+    qint64 m_bytesReceived = 0;
+    bool m_sizeExceeded = false;
 
     eState m_state = eState::PENDING;
     QPointer<QNetworkReply> mp_reply;
@@ -121,15 +115,9 @@ private:
     int m_retryAfterMs = -1;
 
 public slots:
-    //-----------------------------------------------------------------------
-    // Slots
-    //-----------------------------------------------------------------------
     void cancel();
 
 signals:
-    //-----------------------------------------------------------------------
-    // Signals
-    //-----------------------------------------------------------------------
     void done(const QByteArray& arg_data);
     void written();
     void failed(const QString& arg_error);

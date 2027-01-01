@@ -8,6 +8,7 @@
 #include <QFile>
 
 #include "src/core/Logging.h"
+#include "src/flavor/ChecksumUtils.h"
 #include "src/flavor/MavenMetadata.h"
 
 //---------------------------------------------------------------------------
@@ -62,11 +63,65 @@ void MavenInstallerJarDownloader_Base::mf_downloadInstaller(const QString& arg_a
     }
 
     const QString installerPath = m_request.serverDir.filePath(".hopper/installers/" + fileName);
-    mf_setStatus("Downloading " + mf_displayName() + " " + arg_artifactVersion + " installer");
-    mf_downloadFile(url, installerPath, [this, installerPath]()
-    {
-        mf_runInstaller(installerPath);
-    });
+    mf_setStatus("Verifying " + mf_displayName() + " " + arg_artifactVersion + " checksum");
+
+    //Prefer SHA-256 sidecar; fall back to SHA-1 only when the .sha256 file returns HTTP 404
+    mf_fetch(url + ".sha256",
+             [this, url, installerPath](const QByteArray& arg_data)
+             {
+                 QByteArray expectedHex;
+                 if(!ChecksumUtils::parseSidecar(arg_data, QCryptographicHash::Sha256, expectedHex))
+                 {
+                     mf_fail(mf_displayName() + " installer has an invalid SHA-256 checksum sidecar");
+                     return;
+                 }
+                 mf_downloadVerifiedInstaller(url, installerPath, expectedHex, QCryptographicHash::Sha256);
+             },
+             [this, url, installerPath](const QString& arg_reason, int arg_httpStatus)
+             {
+                 if(arg_httpStatus == 404)
+                 {
+                     mf_fetchSha1AndDownload(url, installerPath);
+                     return;
+                 }
+                 mf_fail("Couldn't retrieve SHA-256 checksum for " + mf_displayName()
+                         + " installer: " + arg_reason);
+             });
+}
+
+void MavenInstallerJarDownloader_Base::mf_fetchSha1AndDownload(const QString& arg_url,
+                                                               const QString& arg_installerPath)
+{
+    mf_fetch(arg_url + ".sha1",
+             [this, arg_url, arg_installerPath](const QByteArray& arg_data)
+             {
+                 QByteArray expectedHex;
+                 if(!ChecksumUtils::parseSidecar(arg_data, QCryptographicHash::Sha1, expectedHex))
+                 {
+                     mf_fail(mf_displayName() + " installer has an invalid SHA-1 checksum sidecar");
+                     return;
+                 }
+                 mf_downloadVerifiedInstaller(arg_url, arg_installerPath, expectedHex, QCryptographicHash::Sha1);
+             },
+             [this](const QString& arg_reason, int)
+             {
+                 mf_fail("Couldn't retrieve checksum for " + mf_displayName()
+                         + " installer: " + arg_reason);
+             });
+}
+
+void MavenInstallerJarDownloader_Base::mf_downloadVerifiedInstaller(const QString& arg_url,
+                                                                    const QString& arg_installerPath,
+                                                                    const QByteArray& arg_expectedHex,
+                                                                    QCryptographicHash::Algorithm arg_algorithm)
+{
+    mf_setStatus("Downloading " + mf_displayName() + " " + m_resolvedFlavorInfo.loader + " installer");
+    mf_downloadFile(arg_url,
+                    arg_installerPath,
+                    [this, arg_installerPath]() { mf_runInstaller(arg_installerPath); },
+                    arg_expectedHex,
+                    arg_algorithm,
+                    eHashPolicy::Required);
 }
 
 void MavenInstallerJarDownloader_Base::mf_runInstaller(const QString& arg_installerPath)

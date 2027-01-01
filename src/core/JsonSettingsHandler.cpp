@@ -5,9 +5,12 @@
 #include "JsonSettingsHandler.h"
 //---------------------------------------------------------------------------
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonParseError>
 
 #include "../core/AppSettings.h"
 #include "../core/DefaultsSettings.h"
@@ -16,11 +19,13 @@
 #include "../core/JsonUtils.h"
 #include "../core/Logging.h"
 #include "../core/NetworkSettings.h"
+#include "../core/SecretStore.h"
 
 //---------------------------------------------------------------------------
 // Macros
 //---------------------------------------------------------------------------
 #define SETTINGS_DIR "settings"
+#define CURSEFORGE_SECRET_KEY "curseforge_api_key"
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -44,8 +49,47 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
     arg_settings.setLaunchOnSystemBoot(obj.value("launch_on_system_boot").toBool());
     arg_settings.setConsoleLinesBufferLimit(obj.value("console_lines_buffer_limit").toInt());
 
-    //Optional, so settings files written before it existed still load
-    arg_settings.setCurseForgeApiKey(obj.value("curseforge_api_key").toString());
+    //Migrate legacy plaintext CurseForge key out of app_settings.json into the OS keychain
+    QString apiKey;
+    QString secretError;
+    const bool readOk = SecretStore::readSecret(QStringLiteral(CURSEFORGE_SECRET_KEY), apiKey, &secretError);
+    if(!readOk)
+        qCWarning(FS).noquote() << "Couldn't read CurseForge API key from OS keychain:" << secretError;
+
+    if(obj.contains(CURSEFORGE_SECRET_KEY))
+    {
+        const QString legacyKey = obj.value(CURSEFORGE_SECRET_KEY).toString().trimmed();
+        bool rewriteWithoutPlaintext = false;
+        if(!legacyKey.isEmpty())
+        {
+            QString migrateError;
+            if(SecretStore::writeSecret(QStringLiteral(CURSEFORGE_SECRET_KEY), legacyKey, &migrateError))
+            {
+                apiKey = legacyKey;
+                rewriteWithoutPlaintext = true;
+                qCInfo(FS) << "Migrated CurseForge API key from app_settings.json to the OS keychain";
+            }
+            else
+            {
+                apiKey = legacyKey;
+                qCWarning(FS).noquote() << "Couldn't migrate CurseForge API key to the OS keychain;"
+                                        << "leaving existing app_settings.json entry intact:" << migrateError;
+            }
+        }
+        else
+        {
+            rewriteWithoutPlaintext = true;
+        }
+
+        if(rewriteWithoutPlaintext)
+        {
+            obj.remove(CURSEFORGE_SECRET_KEY);
+            if(!mf_writeJsonFile("app_settings", obj))
+                qCWarning(FS) << "Couldn't remove legacy CurseForge API key field from app_settings.json";
+        }
+    }
+
+    arg_settings.setCurseForgeApiKey(apiKey);
 
     qCDebug(FS) << "Loaded app_settings.json";
     return true;
@@ -53,6 +97,26 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
 
 bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
 {
+    const QString apiKey = arg_settings.curseForgeApiKey().trimmed();
+    QString secretError;
+    if(!apiKey.isEmpty())
+    {
+        if(!SecretStore::writeSecret(QStringLiteral(CURSEFORGE_SECRET_KEY), apiKey, &secretError))
+        {
+            qCCritical(FS).noquote() << "Couldn't save CurseForge API key to OS keychain"
+                                     << "(refusing to write plaintext to app_settings.json):" << secretError;
+            return false;
+        }
+    }
+    else if(SecretStore::isAvailable())
+    {
+        if(!SecretStore::removeSecret(QStringLiteral(CURSEFORGE_SECRET_KEY), &secretError))
+        {
+            qCWarning(FS).noquote() << "Couldn't remove CurseForge API key from OS keychain:" << secretError;
+            return false;
+        }
+    }
+
     QJsonObject obj;
 
     obj.insert("active_theme", arg_settings.activeTheme());
@@ -61,7 +125,6 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
     obj.insert("detach_server_on_close", arg_settings.detachServersOnClose());
     obj.insert("launch_on_system_boot", arg_settings.launchOnSystemBoot());
     obj.insert("console_lines_buffer_limit", arg_settings.consoleLinesBufferLimit());
-    obj.insert("curseforge_api_key", arg_settings.curseForgeApiKey());
 
     return mf_writeJsonFile("app_settings", obj);
 }
@@ -156,6 +219,32 @@ QString JsonSettingsHandler::settingsFilePath(const QString& arg_path)
     return QDir::cleanPath(FileSystemStager::directoryPath(SETTINGS_DIR) + "/" + arg_path + ".json");
 }
 
+bool JsonSettingsHandler::backupSettingsFile(const QString& arg_fileName, QString* argp_backupPath)
+{
+    if(argp_backupPath) argp_backupPath->clear();
+    const QString path = settingsFilePath(arg_fileName);
+    const QFileInfo info(path);
+    if(!info.exists() || !info.isFile()) return true;
+
+    const QString stamp = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"));
+    QString backupPath = path + QLatin1Char('.') + stamp + QStringLiteral(".corrupt.bak");
+    for(int suffix = 1; QFileInfo::exists(backupPath); ++suffix)
+        backupPath = path + QLatin1Char('.') + stamp + QLatin1Char('-') + QString::number(suffix) + QStringLiteral(".corrupt.bak");
+
+    if(!QFile::copy(path, backupPath))
+    {
+        qCCritical(FS).noquote() << "Couldn't back up unreadable settings file" << path << "to" << backupPath;
+        return false;
+    }
+
+#ifndef Q_OS_WIN
+    QFile::setPermissions(backupPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#endif
+    if(argp_backupPath) *argp_backupPath = backupPath;
+    qCWarning(FS).noquote() << "Backed up unreadable/corrupted settings file" << path << "to" << backupPath;
+    return true;
+}
+
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
@@ -186,8 +275,15 @@ QJsonObject JsonSettingsHandler::mf_checkJsonFile(const QString &arg_fileName, c
         return QJsonObject();
     }
 
-    QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll());
+    QJsonParseError parseError;
+    QJsonDocument doc = QJsonDocument::fromJson(jsonFile.readAll(), &parseError);
     jsonFile.close();
+
+    if(parseError.error != QJsonParseError::NoError)
+    {
+        qCCritical(FS).noquote() << arg_fileName + ".json failed to parse:" << parseError.errorString();
+        return QJsonObject();
+    }
 
     if(doc.isEmpty())
     {

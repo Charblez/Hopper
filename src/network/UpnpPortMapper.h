@@ -9,6 +9,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <atomic>
 
 //---------------------------------------------------------------------------
 // Struct Definition
@@ -33,8 +34,11 @@ public:
     UpnpPortMapper() = delete;
 
     //Maps TCP and UDP to this computer on every gateway until one accepts
-    static UpnpResult addMapping(quint16 arg_port, const QString& arg_description);
+    static UpnpResult addMapping(quint16 arg_port,
+                                 const QString& arg_description,
+                                 const std::atomic_bool* argp_cancel = nullptr);
 
     //Removes the mappings, leaving ones that point at other devices alone
-    static UpnpResult removeMapping(quint16 arg_port);
+    static UpnpResult removeMapping(quint16 arg_port,
+                                    const std::atomic_bool* argp_cancel = nullptr);
 };

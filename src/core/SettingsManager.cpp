@@ -94,8 +94,12 @@ QString SettingsManager::localFilePath(const QUrl& arg_url) const { return arg_u
 //---------------------------------------------------------------------------
 bool SettingsManager::init()
 {
+    m_recoveryWarnings.clear();
+
     if(!JsonSettingsHandler::loadAppSettings(m_appSettings))
     {
+        if(!mf_backupCorruptSettings("app_settings")) return false;
+
         qCWarning(CORE) << "Failed to load app_settings.json. "
                            "Attempting to regenerate with defaults";
 
@@ -115,6 +119,8 @@ bool SettingsManager::init()
 
     if(!JsonSettingsHandler::loadDefaultsSettings(m_defaultsSettings))
     {
+        if(!mf_backupCorruptSettings("defaults_settings")) return false;
+
         qCWarning(CORE) << "Failed to load defaults_settings.json. "
                            "Attempting to regenerate with defaults";
 
@@ -132,6 +138,8 @@ bool SettingsManager::init()
 
     if(!JsonSettingsHandler::loadHomePageSettings(m_homePageSettings))
     {
+        if(!mf_backupCorruptSettings("home_page_settings")) return false;
+
         qCWarning(CORE) << "Failed to load home_page_settings.json. "
                            "Attempting to regenerate with defaults";
 
@@ -148,6 +156,8 @@ bool SettingsManager::init()
 
     if(!JsonSettingsHandler::loadNetworkSettings(m_networkSettings))
     {
+        if(!mf_backupCorruptSettings("network_settings")) return false;
+
         qCWarning(CORE) << "Failed to load network_settings.json. "
                            "Attempting to regenerate with defaults";
 
@@ -165,6 +175,30 @@ bool SettingsManager::init()
 }
 
 bool SettingsManager::startupSupported() const { return DesktopSettingsHandler::startupSupported(); }
+
+QStringList SettingsManager::recoveryWarnings() const { return m_recoveryWarnings; }
+
+bool SettingsManager::mf_backupCorruptSettings(const QString& arg_fileName)
+{
+    QString backupPath;
+    if(!JsonSettingsHandler::backupSettingsFile(arg_fileName, &backupPath))
+    {
+        const QString msg = tr("%1.json couldn't be read or backed up; refusing to overwrite it.").arg(arg_fileName);
+        m_recoveryWarnings.append(msg);
+        qCCritical(CORE).noquote() << msg;
+        emit settingsRecovered(msg);
+        return false;
+    }
+    if(!backupPath.isEmpty())
+    {
+        const QString msg = tr("%1.json was unreadable or corrupted. A backup was saved to %2 before restoring defaults.")
+                                .arg(arg_fileName, backupPath);
+        m_recoveryWarnings.append(msg);
+        qCWarning(CORE).noquote() << msg;
+        emit settingsRecovered(msg);
+    }
+    return true;
+}
 
 void SettingsManager::attachWindow(QWindow* argp_window)
 {

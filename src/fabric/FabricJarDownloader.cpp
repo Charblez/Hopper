@@ -80,5 +80,7 @@ void FabricJarDownloader::mf_downloadLauncher()
                         + m_resolvedFlavorInfo.loader + "/" + m_resolvedFlavorInfo.installer + "/server/jar";
 
     mf_setStatus("Downloading Fabric loader " + m_resolvedFlavorInfo.loader);
-    mf_downloadServerJar(url);
+    //Fabric Meta's /server/jar endpoint generates the launcher jar dynamically
+    //and publishes no checksum; transport relies on HTTPS.
+    mf_downloadServerJar(url, {}, QCryptographicHash::Sha256, eHashPolicy::AllowUnverified);
 }

@@ -32,6 +32,7 @@ namespace
         QNetworkRequest request{QUrl(arg_url)};
         request.setHeader(QNetworkRequest::UserAgentHeader, HOPPER_USER_AGENT);
         request.setTransferTimeout(std::chrono::milliseconds(TRANSFER_TIMEOUT_MS));
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
         for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
         return request;
     }
@@ -106,6 +107,7 @@ NetworkAccessManager::NetworkAccessManager(QObject *argp_parent)
     : QObject(argp_parent)
 {
     mp_nam = new QNetworkAccessManager(this);
+    mp_nam->setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
 }
 
 //---------------------------------------------------------------------------
@@ -130,6 +132,11 @@ NetworkTicket* NetworkAccessManager::mf_makeTicket(const QNetworkRequest &arg_re
     {
         p_ticket->m_writeFile = true;
         p_ticket->mp_device   = argp_device;
+        p_ticket->m_maxResponseBytes = NetworkTicket::DEFAULT_MAX_STREAM_BYTES;
+    }
+    else
+    {
+        p_ticket->m_maxResponseBytes = NetworkTicket::DEFAULT_MAX_IN_MEMORY_BYTES;
     }
 
     QObject::connect(p_ticket, &NetworkTicket::settled,
@@ -222,6 +229,33 @@ void NetworkAccessManager::mf_dispatch(NetworkTicket* argp_ticket)
                      << "- ID:" << argp_ticket->m_id
                      << "- host active:" << m_hostInFlight.value(host)
                      << "- total active:" << m_inFlight;
+}
+
+void NetworkAccessManager::mf_followRedirect(NetworkTicket* argp_ticket)
+{
+    const QString oldHost = m_inFlightHost.value(argp_ticket);
+    const QString newHost = argp_ticket->url().host();
+    if(oldHost != newHost)
+    {
+        auto oldIt = m_hostInFlight.find(oldHost);
+        if(oldIt != m_hostInFlight.end() && --(oldIt.value()) <= 0) m_hostInFlight.erase(oldIt);
+        m_hostInFlight[newHost] += 1;
+        m_inFlightHost.insert(argp_ticket, newHost);
+    }
+
+    //Dispatch on the next event-loop turn instead of re-entering QNetworkAccessManager
+    //from inside QNetworkReply::finished().
+    QPointer<NetworkTicket> guard(argp_ticket);
+    QMetaObject::invokeMethod(this, [this, guard]()
+    {
+        if(!guard || guard->m_state == NetworkTicket::eState::CANCELLED) return;
+        QNetworkReply* p_reply = guard->m_isPost
+                                     ? mp_nam->post(guard->m_request, guard->m_data)
+                                     : mp_nam->get(guard->m_request);
+        guard->mf_bind(p_reply);
+        qCDebug(NETWORK) << "Followed redirect to" << guard->url().toString()
+                         << "- ID:" << guard->m_id;
+    }, Qt::QueuedConnection);
 }
 
 void NetworkAccessManager::mf_onTicketSettled(NetworkTicket* argp_ticket)

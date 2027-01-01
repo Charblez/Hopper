@@ -16,6 +16,7 @@
 #include "tests/features/ModSafetyTests.h"
 #include "tests/features/ModWebTests.h"
 #include "tests/features/ModWorkflowTests.h"
+#include "tests/features/NetSecurityTests.h"
 #include "tests/features/PlayerDataTests.h"
 #include "tests/features/PlayerPerfTests.h"
 #include "tests/features/PropertiesTests.h"
@@ -43,6 +44,7 @@ int main(int argc, char** argv)
     PlayerDataTests playerDataTests;
     PlayerPerfTests playerPerfTests;
     DownloadTests downloadTests;
+    NetSecurityTests netSecurityTests;
     return runTestClasses({&flavorTests,
                            &launchTests,
                            &propertiesTests,
@@ -55,5 +57,6 @@ int main(int argc, char** argv)
                            &liveTests,
                            &playerDataTests,
                            &playerPerfTests,
-                           &downloadTests}, argc, argv);
+                           &downloadTests,
+                           &netSecurityTests}, argc, argv);
 }
