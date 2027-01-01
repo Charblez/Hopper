@@ -21,4 +21,5 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void settingsPage();
+    void mixedCaseThemeLoads();
 };
