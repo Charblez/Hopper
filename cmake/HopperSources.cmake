@@ -68,6 +68,10 @@ set(sources
     #instance
         src/instance/GameInstance.h
         src/instance/GameInstance.cpp
+        src/instance/InstanceFileActions.h
+        src/instance/InstanceFileActions.cpp
+        src/instance/InstanceMetadata.h
+        src/instance/InstanceMetadata.cpp
         src/instance/GameInstanceListCriteria.h
         src/instance/GameInstanceListCriteria.cpp
         src/instance/GameInstanceListModel.h
@@ -98,6 +102,10 @@ set(sources
         src/client/Client.cpp
         src/client/ClientManager.h
         src/client/ClientManager.cpp
+        src/client/ClientLauncher.h
+        src/client/ClientLauncher.cpp
+        src/client/ServerModsCopier.h
+        src/client/ServerModsCopier.cpp
     #client files
         src/client/VersionProfile.cpp
         src/client/GameFileDownloader.h

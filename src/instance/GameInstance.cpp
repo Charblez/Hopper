@@ -18,6 +18,12 @@ GameInstance::GameInstance(QObject* argp_parent)
     : QObject(argp_parent), m_id(QUuid::createUuid()) {}
 
 //---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+QJsonObject GameInstance::extraMetadata() const { return {}; }
+void GameInstance::readExtraMetadata(const QJsonObject&) {}
+
+//---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
 QString GameInstance::id() const { return m_id.toString(); }

@@ -236,7 +236,7 @@ Rectangle
 
         }
 
-        //LEAD: AccountButton { visible: root._showClients; collapsed: root.collapsed; Layout.fillWidth: true }
+        AccountButton { visible: root._showClients; collapsed: root.collapsed; Layout.fillWidth: true }
 
         StyledButton
         {

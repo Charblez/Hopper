@@ -6,6 +6,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 
@@ -24,8 +25,9 @@ struct ClientLaunchCommand
 {
     bool isValid() const { return error.isEmpty() && !program.isEmpty(); }
 
-    //For logs, with the token replaced
+    //For logs: the command, or what the game printed, with the token replaced
     QString redacted() const;
+    QByteArray redacted(const QByteArray& arg_output) const;
 
     QString program;
     QStringList arguments;

@@ -11,6 +11,7 @@
 
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
+#include "../instance/InstanceFileActions.h"
 #include "../server/JsonServerMetadataHandler.h"
 #include "../server/ServerCreationHandler.h"
 #include "../server/ServerFetcher.h"
@@ -133,7 +134,7 @@ bool ServerManager::renameServer(const QString& arg_id, const QString& arg_name)
         return mf_actionFailed(arg_id, "rename", tr("A server with that name already exists."));
 
     QString error;
-    if(!ServerFileActions::rename(*server, name, error)) return mf_actionFailed(arg_id, "rename", error);
+    if(!InstanceFileActions::rename(*server, name, error)) return mf_actionFailed(arg_id, "rename", error);
 
     emit serverActionFinished(arg_id, "rename", true, tr("Server renamed."));
     return true;
@@ -145,7 +146,7 @@ bool ServerManager::changeServerIcon(const QString& arg_id, const QUrl& arg_icon
     if(!server) return mf_actionFailed(arg_id, "icon", tr("Server not found."));
 
     QString error;
-    if(!ServerFileActions::writeIcons(server->serverDir(), arg_iconPath, error))
+    if(!InstanceFileActions::writeIcons(*server, arg_iconPath, error))
         return mf_actionFailed(arg_id, "icon", error);
 
     server->setHasIcon(true);
@@ -228,8 +229,8 @@ bool ServerManager::updateJavaSettings(const QString& arg_id,
         return mf_actionFailed(arg_id, "java", tr("Maximum RAM must be at least the minimum RAM."));
 
     QString error;
-    if(!ServerFileActions::changeJavaSettings(*server, arg_javaBinary.trimmed(), arg_javaXms, arg_javaXmx,
-                                              QProcess::splitCommand(arg_javaArgs), error))
+    if(!InstanceFileActions::changeJavaSettings(*server, arg_javaBinary.trimmed(), arg_javaXms, arg_javaXmx,
+                                                QProcess::splitCommand(arg_javaArgs), error))
         return mf_actionFailed(arg_id, "java", error);
 
     emit serverActionFinished(arg_id, "java", true,

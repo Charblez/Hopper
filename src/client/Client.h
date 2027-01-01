@@ -31,7 +31,6 @@ public:
         PREPARING,      //Downloading or checking files, when created or launched
         RUNNING,
         CRASHED,
-        BROKEN,         //Creating it failed, so it can only be deleted
         NONE
     };
     Q_ENUM(eClientStatus)
@@ -46,6 +45,8 @@ public:
     //-----------------------------------------------------------------------
     bool isClient() const override;
     bool busy() const override;
+    QJsonObject extraMetadata() const override;
+    void readExtraMetadata(const QJsonObject& arg_json) override;
 
     //-----------------------------------------------------------------------
     // Getters/Setters

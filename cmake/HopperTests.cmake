@@ -43,6 +43,7 @@ qt_add_executable(clientTests ${test_sources}
     tests/ClientTests.cpp
     tests/client/ClientInstallTests.cpp
     tests/client/ClientLaunchTests.cpp
+    tests/client/ClientManagerTests.cpp
     tests/client/ClientModelTests.cpp
     tests/client/GameFileTests.cpp
     tests/client/VersionProfileTests.cpp
@@ -53,6 +54,7 @@ qt_add_executable(clientTests ${test_sources}
     tests/client/AccountSignInTests.cpp
     tests/support/FakeAccount.cpp
     tests/support/FakeHttpServer.cpp
+    tests/support/FakeMinecraft.cpp
     tests/support/FakeProcessor.cpp
     tests/support/TestFiles.cpp
     tests/support/TestRunner.cpp

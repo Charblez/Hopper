@@ -11,6 +11,7 @@
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
 #include "../flavor/FlavorJarDownloader_Base.h"
+#include "../instance/InstanceFileActions.h"
 #include "../flavor/FlavorRegistry.h"
 #include "../java/JavaRuntimeManager.h"
 #include "../server/JsonServerMetadataHandler.h"
@@ -136,7 +137,7 @@ void ServerCreationHandler::mf_createServerFolder()
 
     //Nothing to clean up on failure: an existing folder belongs to another server
     QString error;
-    if(!ServerFileActions::createServerFolder(SettingsManager::instance().appSettings()->serversDir(),
+    if(!InstanceFileActions::createFolder(SettingsManager::instance().appSettings()->serversDir(),
                                               m_cleanedServerName, error))
     {
         m_creating = false;
@@ -173,7 +174,7 @@ void ServerCreationHandler::mf_generateServerIcon()
         qCDebug(SERVER) << "Generating images for" << m_serverName;
 
         QString error;
-        if(ServerFileActions::writeIcons(m_serverDir, m_iconPath, error)) mp_server->setHasIcon(true);
+        if(InstanceFileActions::writeIcons(*mp_server, m_iconPath, error)) mp_server->setHasIcon(true);
         else qCWarning(SERVER) << error << m_serverName << ": continuing";
     }
 

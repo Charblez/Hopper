@@ -15,6 +15,8 @@ Client::Client(QObject* argp_parent) : GameInstance(argp_parent) {}
 //---------------------------------------------------------------------------
 bool Client::isClient() const { return true; }
 bool Client::busy() const { return m_status == PREPARING || m_status == RUNNING; }
+QJsonObject Client::extraMetadata() const { return {{"linked_server", m_linkedServer}}; }
+void Client::readExtraMetadata(const QJsonObject& arg_json) { setLinkedServer(arg_json.value("linked_server").toString()); }
 
 //---------------------------------------------------------------------------
 // Getters/Setters

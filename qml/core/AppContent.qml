@@ -38,13 +38,13 @@ Item
 
     UnsavedChangesPopup { id: unsavedChanges }
 
-    //LEAD: SignInPopup { id: signInPopup }
+    SignInPopup { id: signInPopup }
 
     Connections
     {
         target: ClientManager
 
-        //LEAD: function onSignInRequired(id) { signInPopup.open() }
+        function onSignInRequired(id) { signInPopup.open() }
 
         function onActiveClientsChanged() { SettingsManager.setPlaying(ClientManager.activeClients > 0) }
 

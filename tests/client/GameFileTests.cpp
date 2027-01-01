@@ -168,9 +168,15 @@ void GameFileTests::cancelKeepsNothingBehind()
     GameFileDownloader downloader;
     QSignalSpy finished(&downloader, &GameFileDownloader::finished);
     QSignalSpy failed(&downloader, &GameFileDownloader::failed);
+
+    //As soon as the first request arrives, so most files are still waiting
+    mp_server->route("/0", [&downloader](const FakeHttpRequest&)
+    {
+        QMetaObject::invokeMethod(&downloader, &GameFileDownloader::cancel, Qt::QueuedConnection);
+        return FakeHttpReply{200, QByteArray(200000, 'x')};
+    });
     downloader.start(files);
     QTRY_VERIFY(!mp_server->requests.isEmpty());
-    downloader.cancel();
     QTest::qWait(300);
     QVERIFY(finished.isEmpty() && failed.isEmpty());
     for(const QString& file : filesUnder(mp_folder->path())) QVERIFY2(!file.endsWith(".part"), qPrintable(file));

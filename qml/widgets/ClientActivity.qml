@@ -59,12 +59,11 @@ StyledRowLayout
         color: ThemeManager.contrastDull
     }
 
-    StyledText /* Why it crashed or couldn't be created */
+    StyledText /* Why it crashed or couldn't start */
     {
         id: problem
         Layout.fillWidth: true
-        text: root.client.status === Client.CRASHED || root.client.status === Client.BROKEN
-              ? root.client.statusMessage : ""
+        text: controls.preparing ? "" : root.client.statusMessage
         color: ThemeManager.bad
     }
 }

@@ -16,6 +16,7 @@
 //---------------------------------------------------------------------------
 // Forward Declarations
 //---------------------------------------------------------------------------
+class ClientLauncher;
 class Server;
 
 //---------------------------------------------------------------------------
@@ -57,7 +58,7 @@ public:
                                   const QString& arg_javaBinary = QString());
 
     //Each answers through clientActionFinished with its own name as action:
-    //"rename", "icon", "java", "delete", "launch", "stop"
+    //"create", "rename", "icon", "java", "delete" or "launch"
     Q_INVOKABLE bool renameClient(const QString& arg_id, const QString& arg_name);
     Q_INVOKABLE bool changeClientIcon(const QString& arg_id, const QUrl& arg_iconPath);
     Q_INVOKABLE bool updateJavaSettings(const QString& arg_id,
@@ -108,10 +109,23 @@ private:
     explicit ClientManager(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    //Null after reporting why it failed
+    Client* mf_createClient(const QString& arg_name, const VersionInfo& arg_version, const FlavorInfo& arg_flavor,
+                            const QUrl& arg_iconPath, int arg_javaXms, int arg_javaXmx,
+                            const QStringList& arg_javaArgs, const QString& arg_javaBinary,
+                            const QString& arg_linkedServer);
+    void mf_addClient(Client* argp_client);
+    bool mf_actionFailed(const QString& arg_id, const QString& arg_action, const QString& arg_reason);
+
+    //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     GameInstanceListModel m_clientListModel;
     QHash<QString, Client*> m_clientLUT;
+    QHash<QString, ClientLauncher*> m_launcherLUT;
+    QString m_loadedClientsDir;
 
 signals:
     //-----------------------------------------------------------------------

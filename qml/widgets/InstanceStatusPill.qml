@@ -64,7 +64,6 @@ Rectangle
             case Client.PREPARING:      return { text: qsTr("Preparing"), color: ThemeManager.warning, fill: ThemeManager.warningFill };
             case Client.RUNNING:        return { text: qsTr("Running"),   color: ThemeManager.good,    fill: ThemeManager.goodFill };
             case Client.CRASHED:        return { text: qsTr("Crashed"),   color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
-            case Client.BROKEN:         return { text: qsTr("Broken"),    color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
             default:                    return { text: qsTr("None"),      color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
         }
     }

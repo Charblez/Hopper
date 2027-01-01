@@ -10,6 +10,7 @@
 #include <QColor>
 #include <QDateTime>
 #include <QDir>
+#include <QJsonObject>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -55,6 +56,10 @@ public:
 
     //Starting, running, stopping or still being created, so its files are in use
     virtual bool busy() const = 0;
+
+    //What metadata.json keeps beyond what servers and clients share
+    virtual QJsonObject extraMetadata() const;
+    virtual void readExtraMetadata(const QJsonObject& arg_json);
 
     //-----------------------------------------------------------------------
     // Getters/Setters
