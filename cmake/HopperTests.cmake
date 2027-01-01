@@ -8,6 +8,7 @@ list(REMOVE_ITEM test_sources src/core/main.cpp)
 qt_add_executable(bootstrapTests ${test_sources} tests/BootstrapperTests.cpp)
 qt_add_executable(sideBarTests ${test_sources}
     tests/SideBarTests.cpp
+    tests/sidebar/ClientModeTests.cpp
     tests/support/QmlTestUtils.cpp
 )
 qt_add_executable(settingsTests ${test_sources}
@@ -48,10 +49,11 @@ qt_add_executable(clientTests ${test_sources}
 )
 qt_add_executable(dashboardTests ${test_sources}
     tests/DashboardTests.cpp
+    tests/dashboard/ClientPageTests.cpp
     tests/dashboard/ConsoleTabTests.cpp
     tests/dashboard/DashboardTabsTests.cpp
     tests/dashboard/ModsTests.cpp
-    tests/dashboard/NewServerPopupTests.cpp
+    tests/dashboard/NewInstancePopupTests.cpp
     tests/dashboard/PlayersTabTests.cpp
     tests/dashboard/StyleTests.cpp
     tests/support/DashboardFixture.cpp
@@ -91,6 +93,11 @@ set_tests_properties(features clients dashboard PROPERTIES
 )
 set_tests_properties(settings PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+    TIMEOUT 30
+)
+add_test(NAME sidebar_clients COMMAND sideBarTests)
+set_tests_properties(sidebar_clients PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;HOPPER_SIDEBAR_SCENARIO=clients"
     TIMEOUT 30
 )
 add_test(NAME sidebar_initial_favorites COMMAND sideBarTests)

@@ -38,6 +38,25 @@ Item
 
     UnsavedChangesPopup { id: unsavedChanges }
 
+    //LEAD: SignInPopup { id: signInPopup }
+
+    Connections
+    {
+        target: ClientManager
+
+        //LEAD: function onSignInRequired(id) { signInPopup.open() }
+
+        function onActiveClientsChanged() { SettingsManager.setPlaying(ClientManager.activeClients > 0) }
+
+        //Here rather than on a page, since clients also start from cards and servers
+        function onClientActionFinished(id, action, success, message)
+        {
+            //The save confirmation covers these when they work
+            if(success && (action === "rename" || action === "java")) return
+            if(message.length > 0) NotificationManager.show(message, success ? "good" : "bad")
+        }
+    }
+
     NotificationOverlay
     {
         anchors.fill: parent

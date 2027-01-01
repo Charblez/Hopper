@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ServerStatusPill.qml
+// Filename: InstanceStatusPill.qml
 // Author: Charles Bassani
-// Description: Widget for displaying a servers current status
+// Description: Widget for displaying a server's or client's current status
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -22,8 +22,8 @@ Rectangle
     implicitWidth: statusText.implicitWidth + (2 * ThemeManager.contentSpacingPx)
     border.width: ThemeManager.borderWidthPx
     radius: ThemeManager.innerRadiusPx
-    color: getStatusTheme(status).fill
-    border.color: getStatusTheme(status).color
+    color: _theme.fill
+    border.color: _theme.color
 
     //-----------------------------------------------------------------------
     // Behaviors
@@ -49,14 +49,27 @@ Rectangle
         id: statusText
         anchors.centerIn: parent
         font: ThemeManager.captionFont
-        text: getStatusTheme(status).text
-        color: getStatusTheme(status).color
+        text: _theme.text
+        color: _theme.color
     }
 
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    function getStatusTheme(currentStatus)
+    function _clientTheme(currentStatus)
+    {
+        switch(currentStatus)
+        {
+            case Client.STOPPED:        return { text: qsTr("Ready"),     color: ThemeManager.contrastDull, fill: ThemeManager.surface2 };
+            case Client.PREPARING:      return { text: qsTr("Preparing"), color: ThemeManager.warning, fill: ThemeManager.warningFill };
+            case Client.RUNNING:        return { text: qsTr("Running"),   color: ThemeManager.good,    fill: ThemeManager.goodFill };
+            case Client.CRASHED:        return { text: qsTr("Crashed"),   color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
+            case Client.BROKEN:         return { text: qsTr("Broken"),    color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
+            default:                    return { text: qsTr("None"),      color: ThemeManager.danger,  fill: ThemeManager.dangerFill };
+        }
+    }
+
+    function _serverTheme(currentStatus)
     {
         switch(currentStatus)
         {
@@ -75,5 +88,10 @@ Rectangle
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property int status
+    required property GameInstance instance
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property var _theme: instance.isClient ? _clientTheme(instance.status) : _serverTheme(instance.status)
 }

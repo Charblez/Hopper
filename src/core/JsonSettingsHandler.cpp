@@ -49,6 +49,7 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
     const QString clientsDir = obj.value("clients_dir").toString();
     arg_settings.setClientsDir(clientsDir.isEmpty() ? arg_settings.defaultClientsDir() : clientsDir);
     arg_settings.setHideWhilePlaying(obj.value("hide_while_playing").toBool());
+    arg_settings.setShowClients(obj.value("show_clients").toBool());
 
     qCDebug(FS) << "Loaded app_settings.json";
     return true;
@@ -66,6 +67,7 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
     obj.insert("console_lines_buffer_limit", arg_settings.consoleLinesBufferLimit());
     obj.insert("clients_dir", arg_settings.clientsDir());
     obj.insert("hide_while_playing", arg_settings.hideWhilePlaying());
+    obj.insert("show_clients", arg_settings.showClients());
     obj.insert("curseforge_api_key", arg_settings.curseForgeApiKey());
 
     return mf_writeJsonFile("app_settings", obj);

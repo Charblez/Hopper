@@ -1,7 +1,8 @@
 //---------------------------------------------------------------------------
-// Filename: ServerJavaCard.qml
+// Filename: InstanceJavaCard.qml
 // Author: Charles Bassani
-// Description: Stages a server's Java runtime, memory and JVM arguments
+// Description: Stages a server's or client's Java runtime, memory and JVM
+//              arguments
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -17,20 +18,26 @@ DashboardCard
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
     property bool wide: false     //Side by side with another card
+    property bool locked: false   //Nothing can be changed right now
 
     readonly property var changes:
     {
         let parts = []
-        if(javaPicker.path !== root.server.javaBinary) parts.push(qsTr("Java runtime"))
-        if(Number(memoryEditor.minimumText) !== root.server.javaXms
-           || Number(memoryEditor.maximumText) !== root.server.javaXmx) parts.push(qsTr("Memory"))
-        if(argsField.text !== root._joinArgs(root.server.javaArgs)) parts.push(qsTr("JVM arguments"))
+        if(javaPicker.path !== root.instance.javaBinary) parts.push(qsTr("Java runtime"))
+        if(Number(memoryEditor.minimumText) !== root.instance.javaXms
+           || Number(memoryEditor.maximumText) !== root.instance.javaXmx) parts.push(qsTr("Memory"))
+        if(argsField.text !== root._joinArgs(root.instance.javaArgs)) parts.push(qsTr("JVM arguments"))
         return parts
     }
-    readonly property bool valid: memoryEditor.valid
-    readonly property string problem: memoryEditor.problem
+    readonly property bool valid: memoryEditor.valid && !locked
+    readonly property string problem: locked ? _lockedText : memoryEditor.problem
+
+    //-----------------------------------------------------------------------
+    // Internal Properties
+    //-----------------------------------------------------------------------
+    readonly property string _lockedText: qsTr("Java can't change while the client is in use.")
 
     //-----------------------------------------------------------------------
     // Functions
@@ -45,16 +52,15 @@ DashboardCard
 
     function restore()
     {
-        javaPicker.path = root.server.javaBinary
-        memoryEditor.setRange(root.server.javaXms, root.server.javaXmx)
-        argsField.text = root._joinArgs(root.server.javaArgs)
+        javaPicker.path = root.instance.javaBinary
+        memoryEditor.setRange(root.instance.javaXms, root.instance.javaXmx)
+        argsField.text = root._joinArgs(root.instance.javaArgs)
     }
 
     function save()
     {
-        if(!ServerManager.updateJavaSettings(root.server.id, javaPicker.path,
-                                             Number(memoryEditor.minimumText), Number(memoryEditor.maximumText),
-                                             argsField.text)) return false
+        if(!controls.saveJava(javaPicker.path, Number(memoryEditor.minimumText),
+                              Number(memoryEditor.maximumText), argsField.text)) return false
         restore()
         return true
     }
@@ -70,6 +76,23 @@ DashboardCard
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    headerContent: [
+        HorizontalSpacer {},
+
+        StyledText
+        {
+            text: root.locked ? root._lockedText : ""
+            font: ThemeManager.captionFont
+            color: ThemeManager.contrastDull
+        }
+    ]
+
+    InstanceControls
+    {
+        id: controls
+        instance: root.instance
+    }
+
     StyledColumnLayout /* Runtime + Compatibility Badge */
     {
         Layout.fillWidth: true
@@ -112,13 +135,16 @@ DashboardCard
             id: javaPicker
             objectName: "serverJavaRuntime"
             Layout.fillWidth: true
-            minecraftVersion: root.server.versionInfo.version
+            automatic: root.instance.isClient
+            enabled: !root.locked
+            minecraftVersion: root.instance.versionInfo.version
         }
     }
 
     MemoryRangeEditor
     {
         id: memoryEditor
+        enabled: !root.locked
         Layout.fillWidth: true
     }
 
@@ -157,6 +183,7 @@ DashboardCard
         StyledTextField
         {
             id: argsField
+            enabled: !root.locked
             Layout.fillWidth: true
             placeholderText: "-XX:+UseG1GC"
         }

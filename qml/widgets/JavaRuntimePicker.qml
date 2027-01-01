@@ -18,8 +18,10 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    //Empty means the system default (java on PATH)
+    //Empty means the system default (java on PATH), or when automatic that
+    //Hopper picks a fitting runtime at launch
     property string path: ""
+    property bool automatic: false
 
     //When set, warns about runtimes too old for this version
     property string minecraftVersion: ""
@@ -30,13 +32,14 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property string _effectivePath: path.length > 0 ? path : "java"
+    readonly property bool _picksItself: automatic && path.length === 0
+    readonly property string _effectivePath: path.length > 0 || automatic ? path : "java"
     property string _rejection: ""
     readonly property string _warning:
     {
         //Re-evaluate when the detected list changes
         JavaRuntimeManager.runtimeListModel.count
-        return JavaRuntimeManager.compatibilityWarning(_effectivePath, minecraftVersion)
+        return _picksItself ? "" : JavaRuntimeManager.compatibilityWarning(_effectivePath, minecraftVersion)
     }
 
     //-----------------------------------------------------------------------
@@ -62,7 +65,7 @@ StyledColumnLayout
     function choose(newPath)
     {
         //Store the PATH default as empty so it follows the system
-        path = newPath === "java" ? "" : newPath
+        path = newPath === "java" && !automatic ? "" : newPath
         _rejection = ""
         edited()
     }
@@ -157,11 +160,21 @@ StyledColumnLayout
                 anchors.left: parent.left
                 anchors.leftMargin: runtimeCombo.leftPadding
                 visible: runtimeCombo.currentIndex < 0
-                color: ThemeManager.contrastDull
-                text: JavaRuntimeManager.scanning ? qsTr("Looking for Java…")
+                color: root._picksItself ? ThemeManager.contrast : ThemeManager.contrastDull
+                text: root._picksItself ? qsTr("Automatic")
+                      : JavaRuntimeManager.scanning ? qsTr("Looking for Java…")
                       : root.path.length > 0 ? root.path
                       : qsTr("No Java found")
             }
+        }
+
+        IconButton
+        {
+            objectName: "javaAutomaticButton"
+            visible: root.automatic && root.path.length > 0
+            iconSource: "../../rsc/icons/undo.svg"
+            toolTipText: qsTr("Choose automatically")
+            onClicked: root.choose("")
         }
 
         StyledButton

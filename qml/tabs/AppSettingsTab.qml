@@ -15,21 +15,25 @@ SettingsTabFrame {
         let names = []
         if(themeCombo.currentValue !== settings.activeTheme) names.push(qsTr("Theme"))
         if(serversDir.text !== settings.serversDir) names.push(qsTr("Servers directory"))
+        if(clientsDir.text !== settings.clientsDir) names.push(qsTr("Clients directory"))
         if(tray.checked !== settings.minimizeToTray) names.push(qsTr("Close to system tray"))
         if(detach.checked !== settings.detachServersOnClose) names.push(qsTr("Keep servers running"))
         if(startup.checked !== settings.launchOnSystemBoot) names.push(qsTr("Launch at sign-in"))
         if(Number(lines.text) !== settings.consoleLinesBufferLimit) names.push(qsTr("Console history"))
+        if(hideWhilePlaying.checked !== settings.hideWhilePlaying) names.push(qsTr("Hide Hopper while playing"))
         if(curseForgeKey.text.trim() !== settings.curseForgeApiKey) names.push(qsTr("CurseForge API key"))
         return names
     }
-    valid: serversDir.text.trim().length > 0 && lines.acceptableInput && themeCombo.currentIndex >= 0
-    validationMessage: qsTr("Choose a theme and directory, and enter a console limit from 10 to 100,000 lines.")
+    valid: serversDir.text.trim().length > 0 && clientsDir.text.trim().length > 0 && lines.acceptableInput && themeCombo.currentIndex >= 0
+    validationMessage: qsTr("Choose a theme and directories, and enter a console limit from 10 to 100,000 lines.")
 
     function restore() {
         themeCombo.currentIndex = themeCombo.find(settings.activeTheme)
         serversDir.text = settings.serversDir
+        clientsDir.text = settings.clientsDir
         tray.checked = settings.minimizeToTray
         detach.checked = settings.detachServersOnClose
+        hideWhilePlaying.checked = settings.hideWhilePlaying
         startup.checked = settings.launchOnSystemBoot
         lines.text = settings.consoleLinesBufferLimit
         curseForgeKey.text = settings.curseForgeApiKey
@@ -45,6 +49,10 @@ SettingsTabFrame {
             fail(qsTr("Stop servers and finish or cancel server creation before changing the directory."))
             return
         }
+        if(clientsDir.text !== settings.clientsDir && !ClientManager.canChangeClientsDirectory()) {
+            fail(qsTr("Close running clients and let downloads finish before changing the directory."))
+            return
+        }
         const previousTheme = ThemeManager.themeName
         if(!ThemeManager.loadTheme(themeCombo.currentValue)) {
             fail(qsTr("Could not load the selected theme. Choose another theme or fix its file."))
@@ -52,6 +60,7 @@ SettingsTabFrame {
         }
         if(commit(settings, {
             activeTheme: themeCombo.currentValue, serversDir: serversDir.text.trim(),
+            clientsDir: clientsDir.text.trim(), hideWhilePlaying: hideWhilePlaying.checked,
             minimizeToTray: tray.checked, detachServersOnClose: detach.checked,
             launchOnSystemBoot: startup.checked, consoleLinesBufferLimit: Number(lines.text),
             curseForgeApiKey: curseForgeKey.text.trim()
@@ -64,6 +73,13 @@ SettingsTabFrame {
         title: qsTr("Select servers directory")
         currentFolder: SettingsManager.localFileUrl(serversDir.text)
         onAccepted: serversDir.text = SettingsManager.localFilePath(selectedFolder)
+    }
+
+    FolderDialog {
+        id: clientsDirectoryDialog
+        title: qsTr("Select clients directory")
+        currentFolder: SettingsManager.localFileUrl(clientsDir.text)
+        onAccepted: clientsDir.text = SettingsManager.localFilePath(selectedFolder)
     }
 
     DashboardCard {
@@ -93,6 +109,12 @@ SettingsTabFrame {
             StyledTextField { id: serversDir; objectName: "settingsServersDirectory"; Layout.fillWidth: true }
             StyledButton { text: qsTr("Browse…"); secondary: true; onClicked: directoryDialog.open() }
         }
+        SettingsField {
+            label: qsTr("Clients directory")
+            tooltip: qsTr("Loads clients from this folder. Existing files are not moved.")
+            StyledTextField { id: clientsDir; objectName: "settingsClientsDirectory"; Layout.fillWidth: true }
+            StyledButton { text: qsTr("Browse…"); secondary: true; onClicked: clientsDirectoryDialog.open() }
+        }
     }
 
     DashboardCard {
@@ -103,6 +125,16 @@ SettingsTabFrame {
             label: qsTr("Close to system tray")
             tooltip: qsTr("Keep Hopper open when closing its window. Use the tray menu to quit.")
             StyledCheckBox { id: tray; Accessible.name: qsTr("Close to system tray") }
+            HorizontalSpacer {}
+        }
+        SettingsField {
+            label: qsTr("Hide Hopper while playing")
+            tooltip: qsTr("Move Hopper to the tray while a client runs, and bring it back after.")
+            StyledCheckBox {
+                id: hideWhilePlaying
+                objectName: "settingsHideWhilePlaying"
+                Accessible.name: qsTr("Hide Hopper while playing")
+            }
             HorizontalSpacer {}
         }
         SettingsField {

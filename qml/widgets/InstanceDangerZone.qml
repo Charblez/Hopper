@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ServerDangerZone.qml
+// Filename: InstanceDangerZone.qml
 // Author: Charles Bassani
-// Description: Strip with the world reset and server delete actions
+// Description: Strip with the delete action, and the world reset of servers
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -16,8 +16,7 @@ Rectangle
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
-    required property bool serverRunning
+    required property GameInstance instance
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -32,10 +31,16 @@ Rectangle
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ServerConfirmationPopup
+    InstanceControls
+    {
+        id: controls
+        instance: root.instance
+    }
+
+    InstanceConfirmationPopup
     {
         id: confirmationPopup
-        server: root.server
+        instance: root.instance
     }
 
     StyledRowLayout
@@ -66,12 +71,13 @@ Rectangle
 
         StyledButton
         {
+            visible: !root.instance.isClient
             implicitWidth: 130
             iconSize: 15
             iconSource: "../../rsc/icons/refresh.svg"
             text: qsTr("Reset world")
             secondary: true
-            enabled: !root.serverRunning
+            enabled: !controls.stoppable
             backgroundColor: ThemeManager.surface1
             backgroundColorHovered: ThemeManager.badFill
             borderColor: ThemeManager.bad
@@ -82,17 +88,18 @@ Rectangle
 
             StyledToolTip
             {
-                visible: parent.hovered && root.serverRunning
+                visible: parent.hovered && controls.stoppable
                 text: qsTr("Stop server first")
             }
         }
 
         StyledButton
         {
+            objectName: "deleteInstanceButton"
             implicitWidth: 138
             iconSize: 15
             iconSource: "../../rsc/icons/trash.svg"
-            text: qsTr("Delete server")
+            text: root.instance.isClient ? qsTr("Delete client") : qsTr("Delete server")
             backgroundColor: ThemeManager.bad
             backgroundColorHovered: ThemeManager.danger
             borderColor: backgroundColor

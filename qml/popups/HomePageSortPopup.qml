@@ -34,7 +34,7 @@ StyledPopup
         anchors.fill: parent
 
         /* Card Size */
-        SectionHeader { text: "Server Card Size" }
+        SectionHeader { text: qsTr("Card Size") }
 
         StyledRowLayout
         {

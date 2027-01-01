@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: NewServerPopup.qml
+// Filename: NewInstancePopup.qml
 // Author: Charles Bassani
-// Description: Handles the creation of new servers
+// Description: Handles the creation of new servers and clients
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -15,6 +15,11 @@ import QtQuick.Layouts
 //---------------------------------------------------------------------------
 StyledPopup
 {
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    property bool forClient: false
+
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
@@ -35,7 +40,7 @@ StyledPopup
         identityForm.reset()
         javaSection.setMemoryRange(_defaults.javaXms, _defaults.javaXmx)
         javaSection.open = false
-        javaSection.javaPath = _defaults.javaBinary
+        javaSection.javaPath = forClient ? "" : _defaults.javaBinary
         javaSection.javaArgs = _defaults.javaArgs
     }
 
@@ -63,10 +68,27 @@ StyledPopup
         return -1
     }
 
-    function createServer()
+    function create()
     {
         if(!_valid) return
+        forClient ? _createClient() : _createServer()
+    }
 
+    function _createClient()
+    {
+        ClientManager.createClient(identityForm.name,
+                                   versionPicker.currentValue,
+                                   _flavor,
+                                   buildSection.choice,
+                                   identityForm.iconUrl,
+                                   javaSection.minimumRam,
+                                   javaSection.maximumRam,
+                                   javaSection.javaArgs,
+                                   javaSection.javaPath)
+    }
+
+    function _createServer()
+    {
         const secondary = buildSection.choice
         const usesBuild = _flavor === FlavorInfo.PAPER || _flavor === FlavorInfo.PURPUR
 
@@ -114,7 +136,7 @@ StyledPopup
             StyledText
             {
                 Layout.fillWidth: true
-                text: qsTr("New server")
+                text: root.forClient ? qsTr("New client") : qsTr("New server")
                 font: ThemeManager.headingFont
             }
 
@@ -142,9 +164,10 @@ StyledPopup
                 width: scroll.availableWidth
                 spacing: ThemeManager.contentSpacingPx * 1.5
 
-                NewServerIdentityForm
+                NewInstanceIdentityForm
                 {
                     id: identityForm
+                    forClient: root.forClient
                     Layout.fillWidth: true
                 }
 
@@ -152,6 +175,7 @@ StyledPopup
                 {
                     Layout.fillWidth: true
                     flavor: root._flavor
+                    forClient: root.forClient
                     onChosen: (flavor) => root.setFlavor(flavor)
                 }
 
@@ -174,6 +198,8 @@ StyledPopup
                         VersionPicker
                         {
                             id: versionPicker
+                            //Clients can't install the older Forge versions yet
+                            minimumVersion: root.forClient && root._flavor === FlavorInfo.FORGE ? "1.20.1" : ""
                             Layout.fillWidth: true
                             onCurrentValueChanged: root.selectSecondaries()
                         }
@@ -182,7 +208,7 @@ StyledPopup
                     FlavorBuildSection
                     {
                         id: buildSection
-                        objectName: "newServerFlavorOptions"
+                        objectName: "newInstanceFlavorOptions"
                         Layout.preferredWidth: 180
                         Layout.maximumWidth: 180
                         visible: root._secondaryName.length > 0
@@ -200,11 +226,12 @@ StyledPopup
                           ? qsTr("Couldn't load choices; the latest will be installed.") : ""
                 }
 
-                NewServerJavaSection
+                NewInstanceJavaSection
                 {
                     id: javaSection
                     Layout.fillWidth: true
                     minecraftVersion: root._version
+                    automaticJava: root.forClient
                 }
             }
         }
@@ -224,13 +251,13 @@ StyledPopup
 
             StyledButton
             {
-                objectName: "newServerCreateButton"
+                objectName: "newInstanceCreateButton"
                 text: qsTr("Create")
                 enabled: root._valid
 
                 onClicked:
                 {
-                    root.createServer()
+                    root.create()
                     root.close()
                 }
             }

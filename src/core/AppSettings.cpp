@@ -15,6 +15,7 @@ QString AppSettings::serversDir() const { return m_serversDir.absolutePath(); }
 QString AppSettings::clientsDir() const { return m_clientsDir.absolutePath(); }
 QString AppSettings::defaultClientsDir() { return QCoreApplication::applicationDirPath() + "/clients"; }
 bool AppSettings::hideWhilePlaying() const { return m_hideWhilePlaying; }
+bool AppSettings::showClients() const { return m_showClients; }
 bool AppSettings::minimizeToTray() const { return m_minimizeToTray; }
 bool AppSettings::detachServersOnClose() const { return m_detachServersOnClose; }
 bool AppSettings::launchOnSystemBoot() const { return m_launchOnSystemBoot; }
@@ -54,6 +55,15 @@ void AppSettings::setHideWhilePlaying(const bool arg_hide)
     {
         m_hideWhilePlaying = arg_hide;
         emit hideWhilePlayingChanged();
+    }
+}
+
+void AppSettings::setShowClients(const bool arg_show)
+{
+    if(arg_show != m_showClients)
+    {
+        m_showClients = arg_show;
+        emit showClientsChanged();
     }
 }
 

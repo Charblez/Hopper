@@ -113,6 +113,22 @@ void SettingsPageTests::settingsPage()
     QVERIFY(JsonSettingsHandler::loadAppSettings(appLoaded));
     QCOMPARE(appLoaded.consoleLinesBufferLimit(), 250);
 
+    //The folder for clients is created when it changes
+    auto* clientsDir = page->findChild<QObject*>("settingsClientsDirectory");
+    auto* hide = page->findChild<QObject*>("settingsHideWhilePlaying");
+    QVERIFY(clientsDir && hide);
+    const QString clientsPath = dataPath + "/clients";
+    QVERIFY(!QFileInfo::exists(clientsPath));
+    clientsDir->setProperty("text", clientsPath);
+    hide->setProperty("checked", true);
+    QVERIFY(appTab->property("dirty").toBool());
+    QVERIFY(QMetaObject::invokeMethod(appTab, "saveRequested"));
+    QVERIFY(!appTab->property("dirty").toBool());
+    QVERIFY(QFileInfo(clientsPath).isDir());
+    QVERIFY(JsonSettingsHandler::loadAppSettings(appLoaded));
+    QCOMPARE(appLoaded.clientsDir(), clientsPath);
+    QVERIFY(appLoaded.hideWhilePlaying());
+
     Theme alternate;
     QVERIFY(JsonThemeHandler::loadTheme(alternate, "default"));
     alternate.name = "alternate";
