@@ -23,7 +23,6 @@
 //---------------------------------------------------------------------------
 // Macros
 //---------------------------------------------------------------------------
-#define OLDEST_MINECRAFT "1.20.1"
 
 //---------------------------------------------------------------------------
 // Helpers
@@ -61,10 +60,10 @@ ForgeLoaderInstaller::ForgeLoaderInstaller(FlavorInfo::eFlavors arg_flavor, QObj
 //---------------------------------------------------------------------------
 void ForgeLoaderInstaller::mf_start()
 {
-    if(!VersionUtils::isAtLeast(m_request.gameVersion, OLDEST_MINECRAFT))
+    const QString reason = unsupportedReason(m_flavor, m_request.gameVersion);
+    if(!reason.isEmpty())
     {
-        mp_steps->fail(tr("Hopper supports %1 clients from Minecraft %2. Choose a newer Minecraft version.")
-                           .arg(m_displayName, OLDEST_MINECRAFT));
+        mp_steps->fail(reason);
         return;
     }
     if(!m_loaderVersion.isEmpty())

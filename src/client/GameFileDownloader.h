@@ -65,7 +65,6 @@ private:
     struct Transfer
     {
         GameFile file;
-        int attempt = 1;
         qint64 received = 0;
     };
 

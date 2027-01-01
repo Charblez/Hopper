@@ -21,4 +21,7 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void statusDecidesBusy();
+    void fileLocations();
+    void modpackSides();
+    void curseForgeResourcePacks();
 };

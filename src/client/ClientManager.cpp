@@ -10,6 +10,7 @@
 #include <algorithm>
 
 #include "ClientLauncher.h"
+#include "LoaderInstaller_Base.h"
 #include "../account/AccountManager.h"
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
@@ -175,13 +176,20 @@ Client* ClientManager::clientForServer(Server* argp_server) const
 void ClientManager::createClientForServer(Server* argp_server)
 {
     if(!argp_server || clientForServer(argp_server)) return;
+    const FlavorInfo flavor = sf_clientFlavor(argp_server->flavorInfo());
+    const QString reason = LoaderInstaller_Base::unsupportedReason(flavor.flavor, argp_server->versionInfo().version);
+    if(!reason.isEmpty())
+    {
+        mf_actionFailed({}, "create", reason);
+        return;
+    }
+
     const QDir clientsDir(SettingsManager::instance().appSettings()->clientsDir());
     const QString folder = argp_server->serverDir().dirName();
     QString name = argp_server->name();
     for(int number = 2; m_clientListModel.containsName(name) || clientsDir.exists(sf_folderName(name)); ++number)
         name = QString("%1 %2").arg(argp_server->name()).arg(number);
 
-    const FlavorInfo flavor = sf_clientFlavor(argp_server->flavorInfo());
     const QUrl icon = argp_server->hasIcon() ? QUrl::fromLocalFile(argp_server->serverDir().filePath("icon.png")) : QUrl();
     const Client* p_client = mf_createClient(name, argp_server->versionInfo(), flavor, icon, -1, -1, {}, {}, folder);
     if(!p_client) return;

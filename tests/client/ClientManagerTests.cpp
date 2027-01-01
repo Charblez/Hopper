@@ -273,6 +273,16 @@ void ClientManagerTests::playsOnServer()
     QVERIFY(QFile::exists(client->dir().filePath("mods/.hopper_mods.json")));
     QVERIFY(!QFile::exists(client->dir().filePath("mods/only-server.jar")));
 
+    //Older Forge can't be installed, which is said before making a client
+    Server oldForge;
+    oldForge.setServerDir(QDir(mp_folder->filePath("servers/old")));
+    version.version = "1.12.2";
+    oldForge.setVersionInfo(version);
+    oldForge.setFlavorInfo({.flavor = FlavorInfo::FORGE, .build = -1, .loader = {}, .installer = {}});
+    manager().createClientForServer(&oldForge);
+    QVERIFY(!manager().clientForServer(&oldForge));
+    QVERIFY(mp_actions->last().at(3).toString().contains("1.20.1"));
+
     manager().playServer(&server);
     QTRY_VERIFY(log(client).contains("--server 127.0.0.1 --port 25570"));
     QTRY_COMPARE(client->status(), Client::STOPPED);

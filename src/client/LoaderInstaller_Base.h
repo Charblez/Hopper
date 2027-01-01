@@ -43,6 +43,9 @@ public:
     //Null for flavors without a client loader
     static LoaderInstaller_Base* create(FlavorInfo::eFlavors arg_flavor, QObject* argp_parent);
 
+    //Why clients of this version can't have the loader, empty when they can
+    static QString unsupportedReason(FlavorInfo::eFlavors arg_flavor, const QString& arg_gameVersion);
+
     //Tests only: replaces Fabric's meta address or the loader's maven folder,
     //an empty address restores the default
     static void setBaseUrl(const QString& arg_url);

@@ -21,7 +21,6 @@
 #define DEFAULT_SERVER_PORT 25565
 
 //Lists the jars the natives folder was filled from
-#define SHORTEST_TOKEN 16
 #define NATIVES_MARKER ".hopper-natives"
 
 //---------------------------------------------------------------------------
@@ -166,8 +165,8 @@ QString ClientLaunchCommand::redacted() const
 
 QByteArray ClientLaunchCommand::redacted(const QByteArray& arg_output) const
 {
-    //An offline player's token is just "0"
-    if(secret.size() < SHORTEST_TOKEN) return arg_output;
+    //An offline player's token is just "0", which isn't secret
+    if(secret.size() < 2) return arg_output;
     return QByteArray(arg_output).replace(secret.toUtf8(), "<token>");
 }
 

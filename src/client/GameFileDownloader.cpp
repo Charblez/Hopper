@@ -196,23 +196,6 @@ void GameFileDownloader::mf_fetch(Transfer arg_transfer)
         const QString name = QFileInfo(m_transfers.take(p_ticket).file.path).fileName();
         mf_fail(tr("Couldn't download %1: %2. Check your internet connection and try again.").arg(name, arg_error));
     });
-
-    //Not from cancel(), which disconnects first: a server that stops sending
-    //is reported this way
-    QObject::connect(p_ticket, &NetworkTicket::cancelled, this, [this, p_ticket]()
-    {
-        Transfer transfer = m_transfers.take(p_ticket);
-        m_done -= transfer.received;
-        transfer.received = 0;
-        if(++transfer.attempt > MAX_RETRIES)
-        {
-            mf_fail(tr("Couldn't download %1: the server stopped answering. Check your internet connection and "
-                       "try again.").arg(QFileInfo(transfer.file.path).fileName()));
-            return;
-        }
-        m_queue.append(transfer);
-        mf_fill();
-    });
 }
 
 void GameFileDownloader::mf_onProgress(NetworkTicket* argp_ticket, qint64 arg_received, qint64 arg_total)

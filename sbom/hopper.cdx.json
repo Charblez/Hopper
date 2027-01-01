@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
   "serialNumber": "urn:uuid:6fea2e6e-88d8-4725-9d75-0165da4286c3",
-  "version": 1,
+  "version": 2,
   "metadata": {
-    "timestamp": "2026-12-21T00:00:00Z",
+    "timestamp": "2027-01-01T00:00:00Z",
     "component": {
       "type": "application",
       "bom-ref": "hopper",
@@ -91,6 +91,27 @@
     },
     {
       "type": "library",
+      "bom-ref": "qtkeychain",
+      "name": "QtKeychain",
+      "version": "0.18.0",
+      "scope": "required",
+      "description": "Keeps the Microsoft sign-in in the operating system's credential store. Linked statically, built from commit e86bc3cbb50b172be61ed857803a372412b6ad85. On Linux it uses Qt's D-Bus module and loads libsecret at run time when it is installed.",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/frankosterfeld/qtkeychain"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cxx-runtime",
       "name": "C++ runtime",
       "scope": "required",
@@ -101,7 +122,7 @@
       "bom-ref": "java",
       "name": "Java runtime",
       "scope": "excluded",
-      "description": "Not shipped. Found on the user's machine and launched to run servers, installers and Minecraft's data generator."
+      "description": "Not shipped. Found on the user's machine, or for clients downloaded from Mojang and checked against its SHA-1, and launched to run servers, clients, installers and Minecraft's data generator."
     },
     {
       "type": "application",
@@ -122,7 +143,7 @@
       "bom-ref": "forge-installers",
       "name": "Forge and NeoForge installers",
       "scope": "excluded",
-      "description": "Not shipped. Downloaded from their Maven repositories and launched when such a server is created. No published checksum is verified."
+      "description": "Not shipped. Downloaded from their Maven repositories. Launched without checking a checksum when such a server is created. For clients, Hopper checks the published SHA-1 and runs the steps the installer describes itself."
     },
     {
       "type": "application",
@@ -130,6 +151,13 @@
       "name": "Minecraft server jars",
       "scope": "excluded",
       "description": "Not shipped. Downloaded per server: Vanilla, Fabric, Paper and Purpur."
+    },
+    {
+      "type": "application",
+      "bom-ref": "client-files",
+      "name": "Minecraft client files",
+      "scope": "excluded",
+      "description": "Not shipped. Game jar, libraries and assets are downloaded from Mojang, and loader libraries from Fabric, Forge and NeoForge. Each file is checked against its SHA-1 where one is published."
     }
   ],
   "dependencies": [
@@ -140,6 +168,7 @@
         "zlib",
         "sqlite",
         "inter",
+        "qtkeychain",
         "cxx-runtime"
       ]
     }

@@ -117,9 +117,8 @@ void NetworkTicket::mf_onFinished()
 
     const QNetworkReply::NetworkError err = mp_reply->error();
 
-    if(m_state == eState::CANCELLED || err == QNetworkReply::OperationCanceledError)
+    if(m_state == eState::CANCELLED)
     {
-        mf_setState(eState::CANCELLED);
         m_settledOk = false;
         m_retryableError = false;
         if(m_writeFile && mp_device) mp_device->close();
@@ -127,7 +126,9 @@ void NetworkTicket::mf_onFinished()
     else if(err != QNetworkReply::NoError)
     {
         m_settledOk = false;
-        m_settledError = mp_reply->errorString();
+        //Qt also calls it cancelled when the transfer timeout runs out
+        m_settledError = err == QNetworkReply::OperationCanceledError ? tr("the server stopped answering")
+                                                                      : mp_reply->errorString();
         m_retryableError = mf_isRetryable();
         if(m_writeFile && mp_device) mp_device->close();
         else m_errorBody = m_buffer + mp_reply->readAll();
@@ -230,6 +231,7 @@ bool NetworkTicket::mf_isRetryable() const
 
     switch(mp_reply ? mp_reply->error() : QNetworkReply::NoError)
     {
+        case QNetworkReply::OperationCanceledError:
         case QNetworkReply::TimeoutError:
         case QNetworkReply::TemporaryNetworkFailureError:
         case QNetworkReply::ConnectionRefusedError:
