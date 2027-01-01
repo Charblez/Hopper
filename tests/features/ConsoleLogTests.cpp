@@ -5,13 +5,19 @@
 #include "ConsoleLogTests.h"
 //---------------------------------------------------------------------------
 
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "src/console/ConsoleCompleter.h"
 #include "src/console/ConsoleDocument.h"
+#include "src/console/ConsoleSyntaxHighlighter.h"
 #include "src/logs/LogFileReader.h"
 #include "src/logs/ServerLogDocument.h"
+#include "src/logs/ServerLogFilesModel.h"
 #include "src/players/PlayerLogLine.h"
+#include "src/server/Server.h"
 #include "src/server/ServerPlayerTracker.h"
 #include "tests/support/TestFiles.h"
 
@@ -59,6 +65,54 @@ void ConsoleLogTests::playerTrackerAndConsoleDocument()
     QCOMPARE(doc.shownLines(), 1);
 }
 
+void ConsoleLogTests::consoleDocumentIncrementalAndActive()
+{
+    ConsoleDocument doc;
+    QSignalSpy inserted(&doc, &QAbstractItemModel::rowsInserted);
+    QSignalSpy removed(&doc, &QAbstractItemModel::rowsRemoved);
+
+    doc.applyDelta("\x1b[33m[12:00:00] [Server thread/WARN]: Fir", 0, true);
+    QCOMPARE(doc.totalLines(), 1);
+    QCOMPARE(doc.warnCount(), 1);
+    QVERIFY(!doc.text().contains("\x1b"));
+
+    //Complete partial line + append error + continuation trace without full reset
+    doc.applyDelta("st\x1b[0m\n[12:00:01] [Server thread/ERROR]: Oops <tag> & \"q\"\n\tat Foo(Foo.java:2)\n", 0, false);
+    QCOMPARE(doc.totalLines(), 3);
+    QCOMPARE(doc.warnCount(), 1);
+    QCOMPARE(doc.errorCount(), 1);
+    QCOMPARE(doc.data(doc.index(0), ConsoleDocument::TEXT_ROLE).toString(),
+             QString("[12:00:00] [Server thread/WARN]: First"));
+    QVERIFY(inserted.count() >= 1);
+
+    //Trim front warning line and verify counts adjust incrementally
+    doc.applyDelta("[12:00:02] [Server thread/INFO]: Ok\n", 1, false);
+    QCOMPARE(doc.totalLines(), 3);
+    QCOMPARE(doc.warnCount(), 0);
+    QCOMPARE(doc.errorCount(), 1);
+    QVERIFY(removed.count() >= 1);
+
+    //rangeText returns selected lines; copyRange safely no-ops without QGuiApplication
+    QCOMPARE(doc.rangeText(0, 1),
+             QString("[12:00:01] [Server thread/ERROR]: Oops <tag> & \"q\"\n\tat Foo(Foo.java:2)"));
+    QVERIFY(!doc.copyRange(0, 1));
+
+    //HTML formatting escapes markup, preserves indentation, and highlights matches
+    const QString html = ConsoleSyntaxHighlighter::formatLineHtml("\tat Foo<Bar> & \"x\"", "foo");
+    QVERIFY(html.contains("&nbsp;&nbsp;&nbsp;&nbsp;"));
+    QVERIFY(html.contains("&lt;Bar&gt;"));
+    QVERIFY(html.contains("&amp;"));
+    QVERIFY(html.contains("background-color:"));
+
+    //Deferred filter updates while inactive
+    doc.setActive(false);
+    doc.setSearchText("oops");
+    QCOMPARE(doc.shownLines(), 3);
+    doc.setActive(true);
+    QCOMPARE(doc.shownLines(), 1);
+    QCOMPARE(doc.matchCount(), 1);
+}
+
 void ConsoleLogTests::logReading()
 {
     QTemporaryDir directory;
@@ -87,6 +141,95 @@ void ConsoleLogTests::logReading()
     document.setLevels(ServerLogDocument::LEVEL_ALL);
     document.setSearchText("careful");
     QCOMPARE(document.shownLines(), 1);
+}
+
+void ConsoleLogTests::liveLogIncrementalTailingAndFilesModel()
+{
+    QTemporaryDir directory;
+    const QDir dir(directory.path());
+    QVERIFY(dir.mkpath("logs"));
+    const QString logPath = dir.filePath("logs/latest.log");
+    const QByteArray initial = "[12:00:00] [Server thread/INFO]: Line one\n"
+                               "[12:00:01] [Server thread/WARN]: Partial";
+    writeFile(logPath, initial);
+
+    ServerLogDocument doc;
+    doc.setFilePath(logPath);
+    QTRY_VERIFY_WITH_TIMEOUT(!doc.loading(), 5000);
+    QCOMPARE(doc.totalLines(), 2);
+    QCOMPARE(doc.lastBytesRead(), qint64(initial.size()));
+
+    //Reload with no new bytes reads 0 bytes and emits no textChanged
+    QSignalSpy textChanged(&doc, &ServerLogDocument::textChanged);
+    doc.reload();
+    QTRY_VERIFY_WITH_TIMEOUT(!doc.loading(), 5000);
+    QCOMPARE(doc.lastBytesRead(), qint64(0));
+    QCOMPARE(textChanged.count(), 0);
+
+    //Appending completes partial line and reads ONLY the newly appended bytes
+    const QByteArray appended = " end\n[12:00:02] [Server thread/ERROR]: Boom\n";
+    QFile f(logPath);
+    QVERIFY(f.open(QIODevice::Append));
+    QCOMPARE(f.write(appended), qint64(appended.size()));
+    f.close();
+    doc.reload();
+    QTRY_VERIFY_WITH_TIMEOUT(!doc.loading(), 5000);
+    QCOMPARE(doc.lastBytesRead(), qint64(appended.size()));
+    QCOMPARE(doc.totalLines(), 3);
+    QVERIFY(doc.text().contains("Partial end"));
+    QVERIFY(doc.text().contains("Boom"));
+
+    //Rotation (shrinking file) resets cleanly
+    const QByteArray rotated = "[12:05:00] [Server thread/INFO]: Fresh\n";
+    writeFile(logPath, rotated);
+    doc.reload();
+    QTRY_VERIFY_WITH_TIMEOUT(!doc.loading(), 5000);
+    QCOMPARE(doc.totalLines(), 1);
+    QCOMPARE(doc.text(), QString("[12:05:00] [Server thread/INFO]: Fresh"));
+
+    //Inactive pauses reload until reactivated
+    doc.setActive(false);
+    QFile f2(logPath);
+    QVERIFY(f2.open(QIODevice::Append));
+    const QByteArray whileHidden = "[12:05:01] [Server thread/INFO]: HiddenWrite\n";
+    QCOMPARE(f2.write(whileHidden), qint64(whileHidden.size()));
+    f2.close();
+    doc.reload();
+    QTest::qWait(80);
+    QCOMPARE(doc.totalLines(), 1);
+    doc.setActive(true);
+    QTRY_COMPARE_WITH_TIMEOUT(doc.totalLines(), 2, 5000);
+    QVERIFY(doc.text().contains("HiddenWrite"));
+
+    //ServerLogFilesModel avoids full modelReset when unchanged or only size grows
+    Server server;
+    server.setServerDir(dir);
+    ServerLogFilesModel filesModel;
+    filesModel.setServer(&server);
+    QCOMPARE(filesModel.rowCount(), 1);
+    QSignalSpy resets(&filesModel, &QAbstractItemModel::modelReset);
+    QSignalSpy dataUpdates(&filesModel, &QAbstractItemModel::dataChanged);
+    filesModel.refresh();
+    QCOMPARE(resets.count(), 0);
+    QCOMPARE(dataUpdates.count(), 0);
+    QFile f3(logPath);
+    QVERIFY(f3.open(QIODevice::Append));
+    f3.write("more bytes to grow size\n");
+    f3.close();
+    filesModel.refresh();
+    QCOMPARE(resets.count(), 0);
+    QCOMPARE(dataUpdates.count(), 1);
+
+    //ConsoleCompleter picks up usercache.json updates via stamp cache
+    writeFile(dir.filePath("usercache.json"), R"([{"name":"Herobrine","uuid":"1"}])");
+    ConsoleCompleter completer;
+    completer.setServer(&server);
+    QCOMPARE(completer.offlinePlayers(), QStringList({"Herobrine"}));
+    server.setOnlinePlayers({"Steve"});
+    QCOMPARE(completer.offlinePlayers(), QStringList({"Herobrine"}));
+    writeFile(dir.filePath("usercache.json"), R"([{"name":"Herobrine","uuid":"1"},{"name":"AlexPlayer","uuid":"2"}])");
+    completer.refreshKnownPlayers();
+    QCOMPARE(completer.offlinePlayers(), QStringList({"AlexPlayer", "Herobrine"}));
 }
 
 void ConsoleLogTests::asyncGzipLogLoadingAndCancellation()

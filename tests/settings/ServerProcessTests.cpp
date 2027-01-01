@@ -14,6 +14,8 @@
 #include <QtTest>
 
 #include "src/core/SettingsManager.h"
+#include "src/java/JavaRuntimeDiscovery.h"
+#include "src/java/JavaRuntimeManager.h"
 #include "src/server/ConsoleBufferHandler.h"
 #include "src/server/Server.h"
 #include "src/server/ServerProcessController.h"
@@ -40,6 +42,81 @@ void ServerProcessTests::consoleBuffer()
     utf8.append(bytes.first(bytes.size() - 1));
     utf8.append(bytes.last(1));
     QCOMPARE(utf8.text(), QString::fromUtf8("café"));
+}
+
+void ServerProcessTests::consoleBufferSqueezeAndDelta()
+{
+    ConsoleBufferHandler buffer;
+    buffer.setLimit(5000);
+    //Big single-line burst exceeding MAX_CHARACTERS must cap, reset cursor, and squeeze capacity
+    const QByteArray huge(ConsoleBufferHandler::MAX_CHARACTERS * 3, 'x');
+    buffer.append("line0\nline1\n");
+    const auto d0 = buffer.readSince(0, 0, 0);
+    QCOMPARE(d0.text, QString("line0\nline1\n"));
+    buffer.append("line2\n");
+    const auto d1 = buffer.readSince(d0.generation, d0.totalWritten, d0.totalTrimmedLines);
+    QVERIFY(!d1.reset);
+    QCOMPARE(d1.text, QString("line2\n"));
+    QCOMPARE(d1.trimmedLines, quint64(0));
+
+    //Line-limit shrink trims front lines, tracks trimmedLines, and squeezes excess capacity
+    buffer.setLimit(2);
+    const auto d2 = buffer.readSince(d1.generation, d1.totalWritten, d1.totalTrimmedLines);
+    QVERIFY(!d2.reset);
+    QCOMPARE(d2.trimmedLines, quint64(1));
+    QVERIFY(d2.text.isEmpty());
+    QCOMPARE(buffer.text(), QString("line1\nline2\n"));
+
+    //Oversized single-line burst forces MAX_CHARACTERS trim + generation bump + squeeze
+    buffer.append(huge);
+    QCOMPARE(buffer.text().size(), ConsoleBufferHandler::MAX_CHARACTERS);
+    QVERIFY(buffer.capacity() <= qMax(ConsoleBufferHandler::MIN_SQUEEZE_CAPACITY, buffer.text().size() * 2));
+    const auto d3 = buffer.readSince(d2.generation, d2.totalWritten, d2.totalTrimmedLines);
+    QVERIFY(d3.reset);
+
+    //Clear drops capacity below squeeze threshold
+    buffer.clear();
+    QVERIFY(buffer.text().isEmpty());
+    QVERIFY(buffer.capacity() <= ConsoleBufferHandler::MIN_SQUEEZE_CAPACITY);
+
+    //Same limit is a no-op (avoids double trim per chunk)
+    buffer.setLimit(2);
+    buffer.append("a\nb\nc\n");
+    QCOMPARE(buffer.text(), QString("b\nc\n"));
+}
+
+void ServerProcessTests::javaRuntimeTeardownSafety()
+{
+    QCOMPARE(JavaRuntimeDiscovery::majorVersionOf("1.8.0_392"), 8);
+    QCOMPARE(JavaRuntimeDiscovery::majorVersionOf("17.0.11"), 17);
+    QCOMPARE(JavaRuntimeDiscovery::majorVersionOf("21.0.4"), 21);
+    QCOMPARE(JavaRuntimeDiscovery::majorVersionOf("25.0.1"), 25);
+    QCOMPARE(JavaRuntimeDiscovery::majorVersionOf("not-a-version"), -1);
+
+    //Repeated concurrent majorVersionOf calls must not touch function-local static regexes
+    QList<QThread*> threads;
+    for(int i = 0; i < 4; ++i)
+    {
+        QThread* p_t = QThread::create([]()
+        {
+            for(int j = 0; j < 200; ++j)
+            {
+                (void)JavaRuntimeDiscovery::majorVersionOf("21.0.4");
+                (void)JavaRuntimeDiscovery::majorVersionOf("1.8.0_402");
+            }
+        });
+        threads.append(p_t);
+        p_t->start();
+    }
+    for(QThread* p_t : threads)
+    {
+        QVERIFY(p_t->wait(5000));
+        delete p_t;
+    }
+
+    //Ensure rescan starts and exits cleanly without leaving post-main static races
+    JavaRuntimeManager::instance().rescan();
+    QTest::qWait(50);
 }
 
 void ServerProcessTests::detachedProcessSurvivesParent()

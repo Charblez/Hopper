@@ -5,10 +5,26 @@
 #include "ConsoleCompleter.h"
 //---------------------------------------------------------------------------
 
+#include <QDateTime>
+#include <QFileInfo>
+
 #include "src/console/CommandDataManager.h"
 #include "src/console/CommandTree.h"
 #include "src/server/Server.h"
 #include "src/server/ServerPlayerTracker.h"
+
+//---------------------------------------------------------------------------
+// Internal Constants
+//---------------------------------------------------------------------------
+namespace
+{
+    constexpr std::array<const char*, 4> k_playerFiles = {
+        "usercache.json",
+        "ops.json",
+        "whitelist.json",
+        "banned-players.json"
+    };
+}
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -81,7 +97,7 @@ QString ConsoleCompleter::ghostSuffix(const QString& arg_input, const QString& a
 
 void ConsoleCompleter::refreshKnownPlayers()
 {
-    mf_reloadKnownPlayers();
+    mf_reloadKnownPlayers(true);
 }
 
 //---------------------------------------------------------------------------
@@ -108,6 +124,8 @@ void ConsoleCompleter::setServer(Server* argp_server)
 
     mp_server = argp_server;
     m_manualOnlineOverride = false;
+    m_cacheValid = false;
+    m_cachedDir.clear();
     emit serverChanged();
 
     if(mp_server)
@@ -159,9 +177,38 @@ void ConsoleCompleter::mf_syncOnlinePlayers()
     emit onlinePlayersChanged();
 }
 
-void ConsoleCompleter::mf_reloadKnownPlayers()
+void ConsoleCompleter::mf_reloadKnownPlayers(bool arg_force)
 {
-    const QStringList updated = mp_server ? ServerPlayerTracker::knownPlayers(mp_server->serverDir()) : QStringList();
+    if(!mp_server)
+    {
+        m_cacheValid = false;
+        m_cachedDir.clear();
+        if(!m_offlinePlayers.isEmpty())
+        {
+            m_offlinePlayers.clear();
+            emit offlinePlayersChanged();
+        }
+        return;
+    }
+
+    const QDir dir = mp_server->serverDir();
+    const QString dirPath = dir.absolutePath();
+    std::array<FileStamp, 4> currentStamps{};
+    for(size_t i = 0; i < k_playerFiles.size(); ++i)
+    {
+        const QFileInfo info(dir.filePath(QLatin1String(k_playerFiles[i])));
+        currentStamps[i] = {info.exists(), info.exists() ? info.size() : -1,
+                            info.exists() ? info.lastModified().toMSecsSinceEpoch() : -1};
+    }
+
+    if(!arg_force && m_cacheValid && m_cachedDir == dirPath && m_cachedStamps == currentStamps)
+        return;
+
+    m_cacheValid = true;
+    m_cachedDir = dirPath;
+    m_cachedStamps = currentStamps;
+
+    const QStringList updated = ServerPlayerTracker::knownPlayers(dir);
     if(updated == m_offlinePlayers) return;
     m_offlinePlayers = updated;
     emit offlinePlayersChanged();

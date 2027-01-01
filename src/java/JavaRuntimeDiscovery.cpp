@@ -112,21 +112,28 @@ QString JavaRuntimeDiscovery::versionOf(const QString& arg_javaBinary)
     process.setProcessChannelMode(QProcess::MergedChannels);
     process.start();
 
-    if(!process.waitForFinished(VERSION_TIMEOUT_MS))
+    int waitedMs = 0;
+    while(!process.waitForFinished(100))
     {
-        process.kill();
-        process.waitForFinished(500);
-        return {};
+        waitedMs += 100;
+        if(process.state() == QProcess::NotRunning) break;
+        if(waitedMs >= VERSION_TIMEOUT_MS || QThread::currentThread()->isInterruptionRequested())
+        {
+            process.kill();
+            process.waitForFinished(500);
+            return {};
+        }
     }
 
+    //Local regexes avoid post-main __cxa_atexit races with background discovery threads
     //java -version prints: openjdk version "21.0.4" 2024-07-16
-    static const QRegularExpression versionRegex(R"(version\s+"([^"]+)\")");
+    const QRegularExpression versionRegex(R"(version\s+"([^"]+)\")");
     return versionRegex.match(QString::fromLocal8Bit(process.readAll())).captured(1);
 }
 
 int JavaRuntimeDiscovery::majorVersionOf(const QString& arg_version)
 {
-    static const QRegularExpression numberRegex(R"(^(\d+)(?:\.(\d+))?)");
+    const QRegularExpression numberRegex(R"(^(\d+)(?:\.(\d+))?)");
     const QRegularExpressionMatch match = numberRegex.match(arg_version);
     if(!match.hasMatch()) return -1;
 

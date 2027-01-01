@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+#include <array>
 
 #include "../server/Server.h"
 
@@ -67,6 +68,17 @@ public:
 
 private:
     //-----------------------------------------------------------------------
+    // Private Types
+    //-----------------------------------------------------------------------
+    struct FileStamp
+    {
+        bool exists = false;
+        qint64 size = -1;
+        qint64 mtimeMs = -1;
+        bool operator==(const FileStamp& arg_other) const = default;
+    };
+
+    //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
     QString mf_version() const;
@@ -74,7 +86,7 @@ private:
     //Generated tree for the server's version, or the built-in one until ready
     const CommandTree& mf_tree() const;
     void mf_syncOnlinePlayers();
-    void mf_reloadKnownPlayers();
+    void mf_reloadKnownPlayers(bool arg_force = false);
 
     //-----------------------------------------------------------------------
     // Private Variables
@@ -82,6 +94,9 @@ private:
     QPointer<Server> mp_server;
     QStringList m_onlinePlayers;
     QStringList m_offlinePlayers;
+    QString m_cachedDir;
+    std::array<FileStamp, 4> m_cachedStamps{};
+    bool m_cacheValid = false;
     bool m_manualOnlineOverride = false;
 
 signals:

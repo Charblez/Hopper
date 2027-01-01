@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QThread>
+#include <atomic>
 
 #include "../java/JavaRuntimeListModel.h"
 
@@ -86,6 +87,7 @@ private:
     JavaRuntimeListModel m_runtimeListModel;
     QPointer<QThread> mp_scanThread;
     QList<QPointer<QThread>> m_checkThreads;
+    std::atomic_bool m_shuttingDown{false};
     bool m_scanning = false;
 
 signals:

@@ -95,6 +95,8 @@ public:
     void init();
     void reset();
     void shutdown();
+    ConsoleBufferHandler::Delta consoleDelta(const QString& arg_id, quint64 arg_generation,
+                                             quint64 arg_sinceWritten, quint64 arg_sinceTrimmedLines) const;
 
     //-----------------------------------------------------------------------
     // Getters/Setters

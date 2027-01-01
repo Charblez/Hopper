@@ -21,6 +21,8 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void consoleBuffer();
+    void consoleBufferSqueezeAndDelta();
+    void javaRuntimeTeardownSafety();
     void detachedProcessSurvivesParent();
     void launchArgumentsAndStop();
     void failedLaunchReportsDiagnostics();

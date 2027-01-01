@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: ConsoleOutputView.qml
 // Author: Charles Bassani
-// Description: Colorized console output that follows new lines while
-//              scrolled to the bottom
+// Description: Virtualized colorized console output that follows new lines
+//              while scrolled to the bottom
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -28,7 +28,12 @@ ContainerRect
     // Internal Properties
     //-----------------------------------------------------------------------
     property bool _following: true
-    readonly property Flickable _flickable: outputScroll.contentItem
+    property bool _programmaticScroll: false
+    property int _selAnchor: -1
+    property int _selEnd: -1
+    readonly property bool _hasSelection: _selAnchor >= 0 && _selEnd >= 0
+    readonly property int _selMin: _hasSelection ? Math.min(_selAnchor, _selEnd) : -1
+    readonly property int _selMax: _hasSelection ? Math.max(_selAnchor, _selEnd) : -1
 
     //-----------------------------------------------------------------------
     // Signals
@@ -40,14 +45,44 @@ ContainerRect
     //-----------------------------------------------------------------------
     function scrollToEnd()
     {
-        if(!_flickable) return
-        _flickable.contentY = Math.max(0, _flickable.contentHeight - _flickable.height)
+        if(output.count <= 0)
+        {
+            _following = true
+            return
+        }
+        _programmaticScroll = true
+        output.positionViewAtEnd()
+        _programmaticScroll = false
         _following = true
     }
 
     function _isAtBottom()
     {
-        return _flickable.contentY >= _flickable.contentHeight - _flickable.height - 16
+        if(output.contentHeight <= output.height) return true
+        return output.atYEnd || output.contentY >= output.originY + output.contentHeight - output.height - 16
+    }
+
+    function _clearSelection()
+    {
+        _selAnchor = -1
+        _selEnd = -1
+    }
+
+    function _copySelection()
+    {
+        if(!_hasSelection) return false
+        if(root.document.copyRange(_selMin, _selMax))
+        {
+            NotificationManager.show(qsTr("Copied selection."), "good")
+            return true
+        }
+        return false
+    }
+
+    function _copyAll()
+    {
+        if(root.document.copyToClipboard())
+            NotificationManager.show(qsTr("Copied console output."), "good")
     }
 
     //-----------------------------------------------------------------------
@@ -56,21 +91,20 @@ ContainerRect
     Connections
     {
         target: root.document
-        function onTextChanged()
+        function onModelReset()
         {
-            //Only follow when the reader hasn't scrolled up to look at something
-            if(root._flickable) root._following = root._isAtBottom()
-            output.text = root.document.text
+            root._clearSelection()
             if(root._following) Qt.callLater(root.scrollToEnd)
         }
-    }
-
-    Connections
-    {
-        target: root._flickable
-        function onContentYChanged()
+        function onRowsInserted()
         {
-            if(root._flickable) root._following = root._isAtBottom()
+            if(root._following) Qt.callLater(root.scrollToEnd)
+        }
+        function onRowsRemoved()
+        {
+            if(root._selAnchor >= output.count || root._selEnd >= output.count)
+                root._clearSelection()
+            if(root._following) Qt.callLater(root.scrollToEnd)
         }
     }
 
@@ -81,48 +115,120 @@ ContainerRect
     color: ThemeManager.surface1
     clip: true
 
-    Component.onCompleted:
-    {
-        output.text = document.text
-        Qt.callLater(scrollToEnd)
-    }
+    Component.onCompleted: Qt.callLater(scrollToEnd)
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ConsoleSyntaxHighlighter
+    ListView
     {
-        textDocument: output.textDocument
-        searchText: root.searchText
-    }
-
-    ScrollView
-    {
-        id: outputScroll
+        id: output
+        objectName: "logTextViewOutput"
         anchors.fill: parent
         anchors.margins: ThemeManager.borderWidthPx
+        leftMargin: ThemeManager.contentSpacingPx * 2
+        rightMargin: ThemeManager.contentSpacingPx * 2
+        topMargin: ThemeManager.contentSpacingPx * 2
+        bottomMargin: ThemeManager.contentSpacingPx * 2
+        model: root.document
+        reuseItems: true
+        cacheBuffer: 240
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        TextArea
+        ScrollBar.vertical: ScrollBar {}
+
+        onContentYChanged:
         {
-            id: output
-            objectName: "logTextViewOutput"
-            readOnly: true
-            selectByMouse: true
-            persistentSelection: true
-            textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.Wrap
-            color: ThemeManager.contrast
-            selectionColor: ThemeManager.primary0
-            selectedTextColor: ThemeManager.contrast
-            font: ThemeManager.consoleFont
-            padding: ThemeManager.contentSpacingPx * 2
-            background: null
+            if(!root._programmaticScroll && (moving || dragging || flicking))
+                root._following = root._isAtBottom()
+        }
 
-            TapHandler
+        onMovementEnded: root._following = root._isAtBottom()
+        onFlickEnded: root._following = root._isAtBottom()
+
+        WheelHandler
+        {
+            onWheel: Qt.callLater(function() { root._following = root._isAtBottom() })
+        }
+
+        Keys.onPressed: (event) =>
+        {
+            if(event.matches(StandardKey.Copy))
             {
-                acceptedButtons: Qt.RightButton
-                onTapped: outputMenu.popup()
+                if(root._hasSelection) root._copySelection()
+                else root._copyAll()
+                event.accepted = true
             }
+            else if(event.matches(StandardKey.SelectAll) && output.count > 0)
+            {
+                root._selAnchor = 0
+                root._selEnd = output.count - 1
+                event.accepted = true
+            }
+        }
+
+        delegate: Rectangle
+        {
+            id: rowItem
+            required property int index
+            required property string formattedText
+            readonly property bool selected: root._hasSelection
+                                             && index >= root._selMin
+                                             && index <= root._selMax
+
+            width: output.width - output.leftMargin - output.rightMargin
+            height: lineLabel.implicitHeight + 2
+            color: selected ? ThemeManager.primaryFill : "transparent"
+
+            Text
+            {
+                id: lineLabel
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: rowItem.formattedText
+                textFormat: Text.RichText
+                wrapMode: Text.Wrap
+                color: ThemeManager.contrast
+                font: ThemeManager.consoleFont
+            }
+
+            MouseArea
+            {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (mouse) =>
+                {
+                    output.forceActiveFocus()
+                    if(mouse.button === Qt.RightButton)
+                    {
+                        if(!rowItem.selected)
+                        {
+                            root._selAnchor = rowItem.index
+                            root._selEnd = rowItem.index
+                        }
+                        outputMenu.popup()
+                        return
+                    }
+
+                    if((mouse.modifiers & Qt.ShiftModifier) && root._selAnchor >= 0)
+                    {
+                        root._selEnd = rowItem.index
+                    }
+                    else
+                    {
+                        root._selAnchor = rowItem.index
+                        root._selEnd = rowItem.index
+                    }
+                }
+            }
+        }
+
+        TapHandler
+        {
+            acceptedButtons: Qt.RightButton
+            onTapped: outputMenu.popup()
         }
     }
 
@@ -135,8 +241,8 @@ ContainerRect
         {
             text: qsTr("Copy selection")
             icon.source: "../../rsc/icons/copy.svg"
-            enabled: output.selectedText.length > 0
-            onTriggered: output.copy()
+            enabled: root._hasSelection
+            onTriggered: root._copySelection()
         }
 
         Action
@@ -144,11 +250,7 @@ ContainerRect
             text: qsTr("Copy all")
             icon.source: "../../rsc/icons/fileText.svg"
             enabled: root.document.shownLines > 0
-            onTriggered:
-            {
-                if(root.document.copyToClipboard())
-                    NotificationManager.show(qsTr("Copied console output."), "good")
-            }
+            onTriggered: root._copyAll()
         }
     }
 

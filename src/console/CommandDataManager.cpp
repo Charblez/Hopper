@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <memory>
 
 #include "src/console/CommandDataGenerator.h"
 #include "src/core/Logging.h"
@@ -16,11 +17,6 @@
 #include "src/server/Server.h"
 #include "src/vanilla/VanillaJarDownloader.h"
 #include "src/version/VersionUtils.h"
-
-//---------------------------------------------------------------------------
-// Macros
-//---------------------------------------------------------------------------
-#define MAX_RESIDENT_VERSIONS 3
 
 //---------------------------------------------------------------------------
 // Singleton Setup
@@ -36,32 +32,28 @@ CommandDataManager& CommandDataManager::instance()
 //---------------------------------------------------------------------------
 void CommandDataManager::ensure(const Server& arg_server)
 {
+    if(m_shuttingDown.load(std::memory_order_relaxed)) return;
+
     //Only real release-style versions have a generator to run
     const QString version = arg_server.versionInfo().version;
     if(VersionUtils::numericParts(version).isEmpty()) return;
 
     //Failures aren't retried until restart; the console falls back
     const eState current = state(version);
-    if(current == eState::GENERATING || current == eState::FAILED) return;
-    if(current == eState::READY && m_trees.contains(version)) return;
-
-    if(mf_loadCache(version))
+    if(current == eState::LOADING || current == eState::GENERATING || current == eState::FAILED) return;
+    if(current == eState::READY && m_trees.contains(version))
     {
-        mf_setState(version, eState::READY);
+        m_loadOrder.removeAll(version);
+        m_loadOrder.append(version);
         return;
     }
 
-    //The data generator needs a Java new enough for the version
     QString javaBinary = arg_server.javaBinary();
     if(javaBinary.trimmed().isEmpty()) javaBinary = JavaRuntimeManager::instance().bestRuntimeFor(version);
-
-    //Vanilla servers can use their own jar; others need vanilla's
     const QString serverJar = arg_server.serverDir().filePath("server.jar");
-    mf_setState(version, eState::GENERATING);
-    if(arg_server.flavorInfo().flavor == FlavorInfo::VANILLA && QFile::exists(serverJar))
-        mf_generate(version, serverJar, javaBinary);
-    else
-        mf_downloadVanillaThenGenerate(version, javaBinary);
+    const bool isVanilla = (arg_server.flavorInfo().flavor == FlavorInfo::VANILLA);
+
+    mf_startLoadCache(version, serverJar, javaBinary, isVanilla, true);
 }
 
 CommandDataManager::eState CommandDataManager::state(const QString& arg_version) const
@@ -89,28 +81,97 @@ QString CommandDataManager::cacheDir(const QString& arg_version)
 CommandDataManager::CommandDataManager(QObject* argp_parent)
     : QObject(argp_parent) {}
 
+CommandDataManager::~CommandDataManager()
+{
+    m_shuttingDown.store(true, std::memory_order_relaxed);
+    for(const QPointer<QThread>& p_thread : std::as_const(m_loadThreads))
+    {
+        if(p_thread)
+        {
+            p_thread->requestInterruption();
+            p_thread->wait();
+        }
+    }
+}
+
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-bool CommandDataManager::mf_loadCache(const QString& arg_version)
+void CommandDataManager::mf_startLoadCache(const QString& arg_version, const QString& arg_serverJar,
+                                           const QString& arg_javaBinary, bool arg_isVanilla,
+                                           bool arg_fallbackToGenerate)
 {
-    const QDir dir(cacheDir(arg_version));
-    QFile commands(dir.filePath("commands.json"));
-    if(!commands.open(QIODevice::ReadOnly)) return false;
-
-    QFile registries(dir.filePath("registries.json"));
-    const QByteArray registriesJson = registries.open(QIODevice::ReadOnly) ? registries.readAll() : QByteArray();
-
-    CommandTree tree;
-    QString error;
-    if(!tree.load(commands.readAll(), registriesJson, &error))
+    struct LoadResult
     {
-        qCWarning(SERVER) << "Cached command data for" << arg_version << "is unusable:" << error;
-        return false;
-    }
+        CommandTree tree;
+        bool ok = false;
+        bool missing = false;
+        QString error;
+    };
 
-    //Each version's tree is several megabytes; keep the recent few
-    m_trees.insert(arg_version, tree);
+    const QString dirPath = cacheDir(arg_version);
+    auto p_result = std::make_shared<LoadResult>();
+    mf_setState(arg_version, eState::LOADING);
+
+    QThread* p_thread = QThread::create([dirPath, p_result]()
+    {
+        const QDir dir(dirPath);
+        QFile commands(dir.filePath("commands.json"));
+        if(!commands.open(QIODevice::ReadOnly))
+        {
+            p_result->missing = true;
+            return;
+        }
+
+        if(QThread::currentThread()->isInterruptionRequested()) return;
+
+        const QByteArray commandsJson = commands.readAll();
+        QFile registries(dir.filePath("registries.json"));
+        const QByteArray registriesJson = registries.open(QIODevice::ReadOnly) ? registries.readAll() : QByteArray();
+
+        if(QThread::currentThread()->isInterruptionRequested()) return;
+        p_result->ok = p_result->tree.load(commandsJson, registriesJson, &p_result->error);
+    });
+
+    QObject::connect(p_thread, &QThread::finished, p_thread, &QObject::deleteLater);
+    QObject::connect(p_thread, &QThread::finished, this,
+                     [this, arg_version, arg_serverJar, arg_javaBinary, arg_isVanilla, arg_fallbackToGenerate, p_result]()
+    {
+        if(m_shuttingDown.load(std::memory_order_relaxed)) return;
+
+        if(p_result->ok)
+        {
+            mf_insertTree(arg_version, std::move(p_result->tree));
+            mf_setState(arg_version, eState::READY);
+            return;
+        }
+
+        if(!p_result->missing && !p_result->error.isEmpty())
+            qCWarning(SERVER) << "Cached command data for" << arg_version << "is unusable:" << p_result->error;
+
+        if(!arg_fallbackToGenerate)
+        {
+            mf_setState(arg_version, eState::FAILED);
+            return;
+        }
+
+        mf_setState(arg_version, eState::GENERATING);
+        if(arg_isVanilla && QFile::exists(arg_serverJar))
+            mf_generate(arg_version, arg_serverJar, arg_javaBinary);
+        else
+            mf_downloadVanillaThenGenerate(arg_version, arg_javaBinary);
+    });
+
+    m_loadThreads.removeAll(nullptr);
+    m_loadThreads.append(p_thread);
+    p_thread->setObjectName("Command data load");
+    p_thread->start();
+}
+
+void CommandDataManager::mf_insertTree(const QString& arg_version, CommandTree&& arg_tree)
+{
+    //Each version's tree can be large; evict LRU beyond MAX_RESIDENT_VERSIONS
+    m_trees.insert(arg_version, std::move(arg_tree));
     m_loadOrder.removeAll(arg_version);
     m_loadOrder.append(arg_version);
     while(m_loadOrder.size() > MAX_RESIDENT_VERSIONS)
@@ -119,7 +180,6 @@ bool CommandDataManager::mf_loadCache(const QString& arg_version)
         m_trees.remove(evicted);
         m_states.remove(evicted);
     }
-    return true;
 }
 
 void CommandDataManager::mf_generate(const QString& arg_version, const QString& arg_jarPath, const QString& arg_javaBinary)
@@ -141,7 +201,7 @@ void CommandDataManager::mf_generate(const QString& arg_version, const QString& 
         QDir(dir.filePath("jar")).removeRecursively();
         p_generator->deleteLater();
 
-        mf_setState(arg_version, mf_loadCache(arg_version) ? eState::READY : eState::FAILED);
+        mf_startLoadCache(arg_version, {}, {}, false, false);
     });
 
     QObject::connect(p_generator, &CommandDataGenerator::failed, this,
