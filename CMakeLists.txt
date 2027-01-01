@@ -22,6 +22,7 @@ add_compile_definitions(HOPPER_VERSION="${PROJECT_VERSION}")
 include(cmake/HopperSources.cmake)
 include(cmake/HopperQml.cmake)
 include(cmake/HopperWarnings.cmake)
+include(cmake/HopperAccount.cmake)
 
 qt_add_executable(appHopper
     ${sources}
@@ -66,6 +67,7 @@ target_link_libraries(appHopper PRIVATE
     Qt6::Svg
     Qt6::Widgets
     ${HOPPER_ZLIB_TARGET}
+    qt6keychain
 )
 hopper_enable_warnings(appHopper)
 
