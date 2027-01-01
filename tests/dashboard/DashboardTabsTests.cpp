@@ -87,7 +87,7 @@ void DashboardTabsTests::dashboardTabs()
     QVERIFY(QMetaObject::invokeMethod(difficulty, "edit", Q_ARG(QVariant, "peaceful")));
     motdLine->setProperty("text", "&cGone");
     openTab("Files");
-    QVERIFY(findObject(page.data(), "serverFilesTab"));
+    QVERIFY(findObject(page.data(), "instanceFilesTab"));
     capture(window, "dashboard-files");
     QCOMPARE(edits->property("changes").toStringList(), QStringList({"Difficulty", "MOTD"}));
     QVERIFY(QMetaObject::invokeMethod(findObject(page.data(), "discardButton"), "click"));
@@ -97,9 +97,9 @@ void DashboardTabsTests::dashboardTabs()
 
     //Files: log viewer shows the newest file, levels filter
     openTab("Files");
-    auto* filesTab = findObject(page.data(), "serverFilesTab");
+    auto* filesTab = findObject(page.data(), "instanceFilesTab");
     QVERIFY(filesTab);
-    auto* logsTab = findObject(filesTab, "serverLogsTab");
+    auto* logsTab = findObject(filesTab, "instanceLogsTab");
     QVERIFY(logsTab);
     auto* logOutput = findObject(logsTab, "logTextViewOutput");
     QVERIFY(logOutput);

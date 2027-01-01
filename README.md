@@ -1,7 +1,7 @@
 <div align="center">
   <img src="rsc/icons/hopper.png" alt="Hopper Logo" width="96" height="96" />
   <h1>Hopper</h1>
-  <p><strong>A fast, native C++ &amp; Qt 6 desktop manager for local Minecraft servers.</strong></p>
+  <p><strong>A fast, native C++ &amp; Qt 6 desktop manager for Minecraft servers and clients.</strong></p>
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPLv3" /></a>
@@ -10,14 +10,15 @@
   </p>
 </div>
 
-Hopper gives you a clean, lightweight native interface for creating, configuring, modding, and running local Minecraft servers—without Docker setups or heavy web panels.
+Hopper gives you a clean, lightweight native interface for creating, configuring, modding, and running local Minecraft servers, and for playing on them—without Docker setups or heavy web panels.
 
 ---
 
 ## Key Features
 
 - **7 Server Flavors** — Create and run **Vanilla**, **Fabric**, **Forge**, **NeoForge**, **Paper**, **Spigot** (BuildTools), and **Purpur** servers with automatic version manifest syncing and verified JAR downloads.
-- **Integrated Mod & Plugin Browser** — Browse and install mods, plugins, and modpacks directly from **Modrinth** and **CurseForge** (with an optional user-provided API key), featuring default-on **Server-side** filtering, category filters, automatic dependency resolution, update checks, and conflict review.
+- **Minecraft Clients** — Switch the sidebar to **Clients** to create and play **Vanilla**, **Fabric**, **Forge**, and **NeoForge** clients (Forge and NeoForge from 1.20.1), each with its own mods, worlds, and settings. Game files and the right Java are downloaded from Mojang. **Play** on a running server creates a matching client and joins it.
+- **Integrated Mod & Plugin Browser** — Browse and install mods, plugins, and modpacks directly from **Modrinth** and **CurseForge** (with an optional user-provided API key), featuring default-on **Server-side** or **Client-side** filtering, category filters, automatic dependency resolution, update checks, and conflict review.
 - **Live Syntax-Highlighted Console** — Colorized log stream (`INFO`, `WARN`, `ERROR`, stack traces, player join/leave events, echoed commands) with search, severity filtering, command history, and parameter-aware autocomplete built from Minecraft's own command tree.
 - **Visual MOTD & `server.properties` Editor** — Edit two-line MOTDs with a color/formatting palette and live Minecraft server-list preview, plus a searchable, categorized `server.properties` editor with typed inputs, one shared save bar per server, and external-change detection.
 - **Player Management** — See who is online, who has played and for how long, and op, whitelist, kick or ban players from a searchable list, whether the server is running or stopped.
@@ -75,7 +76,7 @@ Download the latest installer for your operating system from the [GitHub Release
 > Get-FileHash Hopper-Setup-*.exe -Algorithm SHA256
 > ```
 
-**Runtime requirement:** A compatible **Java** runtime (e.g. Java 21 for Minecraft 1.20.5+) is required to run Minecraft servers. Hopper automatically detects installed runtimes on startup.
+**Runtime requirement:** A compatible **Java** runtime (e.g. Java 21 for Minecraft 1.20.5+) is required to run Minecraft servers. Hopper automatically detects installed runtimes on startup, and downloads the right one for clients. Playing needs a Microsoft account that owns Minecraft: Java Edition.
 
 ### Building Installers Locally
 
@@ -108,6 +109,8 @@ Generated installers are placed in `installer/output/`.
 - **CMake 3.16+** and **Ninja** (recommended)
 - A **C++20** compiler (MinGW, MSVC 2022, GCC, or Clang)
 - **Java** (at runtime for launching Minecraft servers)
+- **Git** and a connection to GitHub, to download [QtKeychain](https://github.com/frankosterfeld/qtkeychain) when configuring
+- On Linux, `libsecret-1-dev`, so sign-ins can be saved on GNOME
 
 ### Configure & Build
 
@@ -117,6 +120,8 @@ cmake -S . -B build -G Ninja \
   -DCMAKE_PREFIX_PATH="/path/to/Qt/6.9.x/kit"
 cmake --build build
 ```
+
+Signing in needs a Microsoft application ID that Mojang has approved: add `-DHOPPER_MICROSOFT_CLIENT_ID=<id>`. Without one, debug builds can play as a test player on servers with `online-mode=false`.
 
 ### Running Tests
 

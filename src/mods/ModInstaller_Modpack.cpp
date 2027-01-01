@@ -29,7 +29,7 @@
 //---------------------------------------------------------------------------
 void ModInstaller::installModpack(const QString& arg_projectId, const QString& arg_title, const QString& arg_source)
 {
-    if(arg_projectId.isEmpty() || !mp_server) return;
+    if(arg_projectId.isEmpty() || !mp_instance) return;
 
     if(m_active || m_modpackWorkers > 0)
     {
@@ -37,15 +37,16 @@ void ModInstaller::installModpack(const QString& arg_projectId, const QString& a
         return;
     }
 
-    if(mf_serverBusy())
+    if(mf_instanceBusy())
     {
-        emit errorOccurred(tr("Stop the server before installing a modpack"));
+        emit errorOccurred(mp_instance->isClient() ? tr("Close the game before installing a modpack")
+                                                 : tr("Stop the server before installing a modpack"));
         return;
     }
 
-    if(ModpackManifest::loaderName(mp_server->flavorInfo()).isEmpty())
+    if(ModpackManifest::loaderName(mp_instance->flavorInfo()).isEmpty())
     {
-        emit errorOccurred(tr("Modpacks need a Fabric, Forge or NeoForge server"));
+        emit errorOccurred(tr("Modpacks need Fabric, Forge or NeoForge"));
         return;
     }
 
@@ -56,11 +57,11 @@ void ModInstaller::installModpack(const QString& arg_projectId, const QString& a
     }
 
     //Leftovers from an interrupted install are discarded
-    const QString tempDir = mp_server->serverDir().absoluteFilePath(ModpackFiles::TEMP_DIR_NAME);
+    const QString tempDir = mp_instance->dir().absoluteFilePath(ModpackFiles::TEMP_DIR_NAME);
     ModpackFiles::removeTempDir(tempDir);
     if(!QDir().mkpath(tempDir))
     {
-        emit errorOccurred(tr("Couldn't create a temporary folder in the server folder"));
+        emit errorOccurred(tr("Couldn't create a temporary folder for the modpack"));
         return;
     }
 
@@ -82,7 +83,7 @@ void ModInstaller::installModpack(const QString& arg_projectId, const QString& a
     m_phase = ePhase::MODPACK_RESOLVE;
     qCInfo(NETWORK) << "Resolving modpack" << arg_projectId << "from" << m_modpack.source;
 
-    mf_watchResolveTicket(ModSource::fetchVersions(m_modpack.source, arg_projectId, mp_server));
+    mf_watchResolveTicket(ModSource::fetchVersions(m_modpack.source, arg_projectId, mp_instance));
 }
 
 //---------------------------------------------------------------------------
@@ -150,9 +151,9 @@ void ModInstaller::mf_startModpackExtract()
 
 void ModInstaller::mf_onModpackExtracted()
 {
-    if(!mp_server)
+    if(!mp_instance)
     {
-        mf_failModpack(tr("The server is no longer available"));
+        mf_failModpack(tr("It was removed before the install finished"));
         return;
     }
 
@@ -166,9 +167,10 @@ void ModInstaller::mf_onModpackExtracted()
     };
 
     ModpackTarget target;
-    target.serverDir = mp_server->serverDir().absolutePath();
-    target.gameVersion = mp_server->versionInfo().version;
-    target.flavorInfo = mp_server->flavorInfo();
+    target.instanceDir = mp_instance->dir().absolutePath();
+    target.gameVersion = mp_instance->versionInfo().version;
+    target.flavorInfo = mp_instance->flavorInfo();
+    target.client = mp_instance->isClient();
 
     //The archive's manifest decides the format, whatever the source
     const QString indexPath = extractDir.absoluteFilePath("modrinth.index.json");
@@ -218,7 +220,8 @@ void ModInstaller::mf_onModpackFilesReply(const QByteArray& arg_data)
 {
     bool ok = false;
     ModpackFileList files;
-    if(mp_server) files = ModpackReplies::curseForgeFiles(arg_data, mp_server->serverDir().absolutePath(), &ok);
+    if(mp_instance) files = ModpackReplies::curseForgeFiles(arg_data, mp_instance->dir().absolutePath(),
+                                                                   mp_instance->isClient(), &ok);
     if(!ok)
     {
         mf_failModpack(tr("Couldn't read the modpack's file list"));
@@ -253,9 +256,9 @@ void ModInstaller::mf_onModpackBlockedReply(const QByteArray& arg_data)
 
 void ModInstaller::mf_applyModpackOverrides()
 {
-    if(!mp_server)
+    if(!mp_instance)
     {
-        mf_failModpack(tr("The server is no longer available"));
+        mf_failModpack(tr("It was removed before the install finished"));
         return;
     }
 
@@ -264,16 +267,16 @@ void ModInstaller::mf_applyModpackOverrides()
     emit stateChanged();
 
     const QString extractDir = QDir(m_modpack.tempDir).absoluteFilePath("extract");
-    const QString serverDir = mp_server->serverDir().absolutePath();
+    const QString instanceDir = mp_instance->dir().absolutePath();
     const QString tempDir = m_modpack.tempDir;
     const QStringList overrideDirs = m_modpack.overrideDirs;
     const int generation = m_generation;
 
-    //overrides/ then server-overrides/, then the scratch folder goes
+    //overrides/ then the side's own, then the scratch folder goes
     auto p_error = std::make_shared<QString>();
-    QThread* p_worker = QThread::create([extractDir, serverDir, tempDir, overrideDirs, p_error]()
+    QThread* p_worker = QThread::create([extractDir, instanceDir, tempDir, overrideDirs, p_error]()
     {
-        *p_error = ModpackFiles::applyOverrides(extractDir, serverDir, overrideDirs);
+        *p_error = ModpackFiles::applyOverrides(extractDir, instanceDir, overrideDirs);
         ModpackFiles::removeTempDir(tempDir);
     });
 
@@ -322,18 +325,7 @@ void ModInstaller::mf_discardModpackFiles()
         ModpackFiles::removeTempDir(m_modpack.tempDir);
 }
 
-bool ModInstaller::mf_serverBusy() const
+bool ModInstaller::mf_instanceBusy() const
 {
-    if(!mp_server) return false;
-
-    switch(mp_server->status())
-    {
-        case Server::STARTING:
-        case Server::RUNNING:
-        case Server::STOPPING:
-        case Server::GENERATING:
-            return true;
-        default:
-            return false;
-    }
+    return mp_instance && mp_instance->busy();
 }

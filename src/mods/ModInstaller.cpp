@@ -91,9 +91,9 @@ int ModInstaller::completed() const { return m_completed; }
 int ModInstaller::total() const { return m_total; }
 QString ModInstaller::currentName() const { return m_currentName; }
 
-void ModInstaller::setServer(Server* argp_server)
+void ModInstaller::setInstance(GameInstance* argp_instance)
 {
-    mp_server = argp_server;
+    mp_instance = argp_instance;
     m_seenProjects.clear();
 }
 
@@ -142,7 +142,7 @@ void ModInstaller::mf_beginResolveProject(const ModResolveTask& arg_task)
     m_currentResolve = arg_task;
 
     qCInfo(NETWORK) << "Resolving" << ModSource::label(arg_task.source) << "project" << arg_task.id;
-    mf_watchResolveTicket(ModSource::fetchVersions(arg_task.source, arg_task.id, mp_server));
+    mf_watchResolveTicket(ModSource::fetchVersions(arg_task.source, arg_task.id, mp_instance));
 }
 
 void ModInstaller::mf_beginResolveVersion(const ModResolveTask& arg_task)
@@ -180,7 +180,7 @@ void ModInstaller::mf_beginDownload(const ModDownloadTask& arg_task)
         const QString dir = mp_installedModel->contentDirPath();
         if(dir.isEmpty() || !QDir().mkpath(dir))
         {
-            emit errorOccurred(tr("No content folder available for this server"));
+            emit errorOccurred(tr("This one has no mods folder"));
             mf_pump();
             return;
         }

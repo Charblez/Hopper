@@ -20,5 +20,5 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     //The caller owns the list and its servers
-    static QList<Server*>* fetchServers();
+    static QList<Server*> fetchServers();
 };

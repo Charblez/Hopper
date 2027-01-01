@@ -40,7 +40,9 @@ void DashboardFixture::setUp()
     //Test-mode app data can be virtualized on Windows, which breaks atomic
     //saves, so servers live in a real temporary folder
     QVERIFY(m_serversDir.isValid());
+    QVERIFY(m_clientsDir.isValid());
     SettingsManager::instance().appSettings()->setServersDir(m_serversDir.path());
+    SettingsManager::instance().appSettings()->setClientsDir(m_clientsDir.path());
     QVERIFY(SettingsManager::instance().saveAppSettings());
 
     //Versions for the new server popup

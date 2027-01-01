@@ -2,7 +2,7 @@
 // Filename: ModInstaller.h
 // Author: Charles Bassani
 // Description: Installs mods with their dependencies, and modpacks, into one
-//              server; one request, download or disk job at a time
+//              instance; one request, download or disk job at a time
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -17,7 +17,7 @@
 
 #include "ModInstallTasks.h"
 #include "../network/NetworkTicket.h"
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -51,7 +51,7 @@ public:
     void enqueue(const ModResolveTask& arg_task);
     void enqueueUpdate(const ModResolveTask& arg_task);
 
-    //Refused while anything else installs or the server runs
+    //Refused while anything else installs or the instance runs
     void installModpack(const QString& arg_projectId, const QString& arg_title, const QString& arg_source);
     void cancel();
 
@@ -64,8 +64,8 @@ public:
     int total() const;
     QString currentName() const;
 
-    //Cancel first; a run belongs to the server it started on
-    void setServer(Server* argp_server);
+    //Cancel first; a run belongs to the instance it started on
+    void setInstance(GameInstance* argp_instance);
 
 private:
     //-----------------------------------------------------------------------
@@ -92,7 +92,7 @@ private:
         bool active = false;
         QString source;
         QString title;
-        QString tempDir;          //Under the server folder, removed when done
+        QString tempDir;          //Under the instance folder, removed when done
         QStringList overrideDirs; //Applied in order, later ones win
         QVariantList blocked;     //[{ name, url }] the author won't let us download
     };
@@ -124,12 +124,12 @@ private:
     void mf_applyModpackOverrides();
     void mf_failModpack(const QString& arg_message);
     void mf_discardModpackFiles();
-    bool mf_serverBusy() const;
+    bool mf_instanceBusy() const;
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
+    QPointer<GameInstance> mp_instance;
     InstalledModsModel* mp_installedModel = nullptr;
     ModFileDownloader* mp_downloader = nullptr;
     QPointer<NetworkTicket> mp_ticket;

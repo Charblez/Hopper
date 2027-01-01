@@ -6,10 +6,12 @@
 //---------------------------------------------------------------------------
 
 #include <QNetworkProxy>
+#include <QTcpServer>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include "src/flavor/FlavorJarDownloader_Base.h"
+#include "src/network/NetworkAccessManager.h"
 #include "tests/support/StaticHttpServer.h"
 #include "tests/support/TestFiles.h"
 
@@ -66,4 +68,20 @@ void DownloadTests::downloadIntegrity()
     QVERIFY(badFailed.first().first().toString().contains("integrity"));
     QVERIFY(!QFile::exists(dir.filePath("server.jar")));
     QVERIFY(!QFile::exists(dir.filePath("server.jar.part")));
+}
+
+void DownloadTests::stalledServer()
+{
+    QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
+    QTcpServer silent;
+    QVERIFY(silent.listen(QHostAddress::LocalHost));
+
+    //Takes the transfer timeout; without an answer the caller would wait forever
+    NetworkTicket* ticket = NetworkAccessManager::instance().fetchData(
+        QString("http://127.0.0.1:%1/").arg(silent.serverPort()));
+    ticket->setMaxRetries(0);
+    QSignalSpy failed(ticket, &NetworkTicket::failed);
+    QSignalSpy cancelled(ticket, &NetworkTicket::cancelled);
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 15000);
+    QCOMPARE(cancelled.count(), 0);
 }

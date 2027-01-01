@@ -207,7 +207,7 @@ void ModManager::resolveConflict(const QString& arg_keepFileName,
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-Server* ModManager::server() const { return mp_server; }
+GameInstance* ModManager::instance() const { return mp_instance; }
 ModBrowserModel* ModManager::browserModel() const { return mp_browserModel; }
 InstalledModsModel* ModManager::installedModel() const { return mp_installedModel; }
 bool ModManager::installActive() const { return mp_installer->active(); }
@@ -217,17 +217,17 @@ int ModManager::installTotal() const { return mp_installer->total(); }
 QString ModManager::installCurrentName() const { return mp_installer->currentName(); }
 bool ModManager::checkingUpdates() const { return mp_updateChecker->checking(); }
 
-void ModManager::setServer(Server* argp_server)
+void ModManager::setInstance(GameInstance* argp_instance)
 {
-    if(argp_server == mp_server) return;
+    if(argp_instance == mp_instance) return;
 
     mp_installer->cancel();
     mp_updateChecker->cancel();
     mp_metadataEnricher->reset();
 
-    mp_server = argp_server;
-    mp_installer->setServer(argp_server);
-    mp_browserModel->setServer(argp_server);
-    mp_installedModel->setServer(argp_server);
-    emit serverChanged();
+    mp_instance = argp_instance;
+    mp_installer->setInstance(argp_instance);
+    mp_browserModel->setInstance(argp_instance);
+    mp_installedModel->setInstance(argp_instance);
+    emit instanceChanged();
 }

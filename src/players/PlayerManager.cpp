@@ -104,7 +104,7 @@ void PlayerManager::setServer(Server* argp_server)
     if(mp_server)
     {
         QObject::connect(mp_server, &Server::statusChanged, this, &PlayerManager::editableChanged);
-        QObject::connect(mp_server, &Server::serverDirChanged, this, &PlayerManager::mf_openServer);
+        QObject::connect(mp_server, &Server::dirChanged, this, &PlayerManager::mf_openServer);
         QObject::connect(mp_server->playerActivity(), &PlayerActivity::changed, this, &PlayerManager::mf_rebuild);
     }
 

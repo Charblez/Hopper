@@ -44,8 +44,12 @@ bool JsonSettingsHandler::loadAppSettings(AppSettings &arg_settings)
     arg_settings.setLaunchOnSystemBoot(obj.value("launch_on_system_boot").toBool());
     arg_settings.setConsoleLinesBufferLimit(obj.value("console_lines_buffer_limit").toInt());
 
-    //Optional, so settings files written before it existed still load
+    //Optional, so settings files written before they existed still load
     arg_settings.setCurseForgeApiKey(obj.value("curseforge_api_key").toString());
+    const QString clientsDir = obj.value("clients_dir").toString();
+    arg_settings.setClientsDir(clientsDir.isEmpty() ? arg_settings.defaultClientsDir() : clientsDir);
+    arg_settings.setHideWhilePlaying(obj.value("hide_while_playing").toBool());
+    arg_settings.setShowClients(obj.value("show_clients").toBool());
 
     qCDebug(FS) << "Loaded app_settings.json";
     return true;
@@ -61,6 +65,9 @@ bool JsonSettingsHandler::saveAppSettings(const AppSettings &arg_settings)
     obj.insert("detach_server_on_close", arg_settings.detachServersOnClose());
     obj.insert("launch_on_system_boot", arg_settings.launchOnSystemBoot());
     obj.insert("console_lines_buffer_limit", arg_settings.consoleLinesBufferLimit());
+    obj.insert("clients_dir", arg_settings.clientsDir());
+    obj.insert("hide_while_playing", arg_settings.hideWhilePlaying());
+    obj.insert("show_clients", arg_settings.showClients());
     obj.insert("curseforge_api_key", arg_settings.curseForgeApiKey());
 
     return mf_writeJsonFile("app_settings", obj);

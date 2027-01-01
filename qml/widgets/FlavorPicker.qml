@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: FlavorPicker.qml
 // Author: Charles Bassani
-// Description: Chooses what a new server runs: Vanilla, or a flavor for
-//              plugins or mods
+// Description: Chooses what a new server or client runs: Vanilla, or a
+//              flavor for plugins (servers only) or mods
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -20,6 +20,7 @@ StyledColumnLayout
     // Properties
     //-----------------------------------------------------------------------
     property int flavor: FlavorInfo.VANILLA
+    property bool forClient: false
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -30,8 +31,8 @@ StyledColumnLayout
         { name: qsTr("Plugins"), key: "Plugins", type: FlavorInfo.PLUGINS, icon: "../../rsc/icons/plug.svg",
           hint: qsTr("Server-side add-ons; players join with the normal game") },
         { name: qsTr("Mods"), key: "Mods", type: FlavorInfo.MODS, icon: "../../rsc/icons/puzzle.svg",
-          hint: qsTr("Changes the game; players usually need the same mods") }
-    ]
+          hint: forClient ? qsTr("Changes the game") : qsTr("Changes the game; players usually need the same mods") }
+    ].filter(type => !forClient || type.type !== FlavorInfo.PLUGINS)
     readonly property int _type: _typeOf(flavor)
     property int _listedType: FlavorInfo.PLUGINS    //Kept while the flavor row collapses
 

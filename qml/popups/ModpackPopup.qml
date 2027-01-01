@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: ModpackPopup.qml
 // Author: Charles Bassani
-// Description: Confirms installing a modpack into the server, and afterwards
+// Description: Confirms installing a modpack into a server or client, and afterwards
 //              lists files the author only lets CurseForge distribute
 //---------------------------------------------------------------------------
 pragma ComponentBehavior: Bound
@@ -24,7 +24,10 @@ StyledPopup
     // Properties
     //-----------------------------------------------------------------------
     property ModManager manager: null
-    property bool serverBusy: false
+    property GameInstance instance: null
+
+    readonly property bool _busy: instance !== null && instance.busy
+    readonly property bool _client: instance !== null && instance.isClient
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -56,7 +59,7 @@ StyledPopup
 
     function _install()
     {
-        if(!root.manager || root.serverBusy) return
+        if(!root.manager || root._busy) return
         root.manager.installModpack(String(root._pack.projectId || ""),
                                     String(root._pack.title || ""),
                                     String(root._pack.source || ""))
@@ -111,7 +114,8 @@ StyledPopup
         {
             Layout.fillWidth: true
             text: root._confirming
-                  ? qsTr("Adds mods and overwrites config files in this server's folder. The server must be stopped.")
+                  ? (root._client ? qsTr("Adds mods and overwrites config files in this client's folder. The game must be closed.")
+                                     : qsTr("Adds mods and overwrites config files in this server's folder. The server must be stopped."))
                   : qsTr("Download these from CurseForge into the mods folder:")
             color: ThemeManager.contrastDull
             font: ThemeManager.bodyFont
@@ -121,9 +125,9 @@ StyledPopup
 
         FeedbackBanner /* Running Server */
         {
-            objectName: "modpackServerRunningBanner"
+            objectName: "modpackBusyBanner"
             kind: "warning"
-            text: root._confirming && root.serverBusy ? qsTr("Stop the server first") : ""
+            text: root._confirming && root._busy ? (root._client ? qsTr("Close the game first") : qsTr("Stop the server first")) : ""
         }
 
         ListView /* Files To Download By Hand */
@@ -196,7 +200,7 @@ StyledPopup
                 objectName: "modpackInstallButton"
                 implicitWidth: 110
                 visible: root._confirming
-                enabled: !root.serverBusy && root.manager !== null && !root.manager.installActive
+                enabled: !root._busy && root.manager !== null && !root.manager.installActive
                 text: qsTr("Install")
                 onClicked: root._install()
             }

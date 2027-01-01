@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: InstalledModsModel.h
 // Author: Charles Bassani
-// Description: Jars in a server's mods or plugins folder, enriched by the
+// Description: Jars in a instance's mods or plugins folder, enriched by the
 //              Hopper sidecar metadata
 //---------------------------------------------------------------------------
 #pragma once
@@ -15,7 +15,7 @@
 #include <QVariantMap>
 
 #include "InstalledMod.h"
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -26,12 +26,12 @@ class InstalledModsModel : public QAbstractListModel
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
+    Q_PROPERTY(GameInstance* instance READ instance WRITE setInstance NOTIFY instanceChanged)
     Q_PROPERTY(QString searchText READ searchText WRITE setSearchText NOTIFY searchTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countChanged)
     Q_PROPERTY(int conflictCount READ conflictCount NOTIFY conflictsChanged)
-    Q_PROPERTY(QString contentDirPath READ contentDirPath NOTIFY serverChanged)
+    Q_PROPERTY(QString contentDirPath READ contentDirPath NOTIFY instanceChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -93,7 +93,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    Server* server() const;
+    GameInstance* instance() const;
     QString searchText() const;
     int count() const;
     int totalCount() const;
@@ -102,7 +102,7 @@ public:
     //Absolute mods or plugins folder, empty when the flavor has none
     QString contentDirPath() const;
 
-    void setServer(Server* argp_server);
+    void setInstance(GameInstance* argp_instance);
     void setSearchText(const QString& arg_text);
 
 private:
@@ -118,7 +118,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
+    QPointer<GameInstance> mp_instance;
     QString m_searchText;
     QList<InstalledMod> m_allRows;   //Everything scanned from disk
     QList<InstalledMod> m_rows;      //Filtered view shown to QML
@@ -128,7 +128,7 @@ signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
-    void serverChanged();
+    void instanceChanged();
     void searchTextChanged();
     void countChanged();
     void conflictsChanged();

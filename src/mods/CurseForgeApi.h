@@ -56,7 +56,7 @@ namespace CurseForgeApi
     int modLoaderType(const FlavorInfo& arg_info);
     int classId(const FlavorInfo& arg_info, bool arg_modpacks);
 
-    //Files of a mod compatible with the server; plugins skip the version
+    //Files of a mod compatible with the instance; plugins skip the version
     //filter since Bukkit files rarely list exact game versions
     QString filesUrl(const QString& arg_modId, const FlavorInfo& arg_info, const QString& arg_gameVersion);
 

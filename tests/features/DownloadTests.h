@@ -20,4 +20,5 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void downloadIntegrity();
+    void stalledServer();
 };

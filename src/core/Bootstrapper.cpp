@@ -22,8 +22,11 @@
 #include "../version/VersionManifestManager.h"
 #include "../version/VersionListFilterProxyModel.h"
 
+#include "../account/AccountManager.h"
+#include "../client/ClientManager.h"
+
 #include "../server/ServerManager.h"
-#include "../server/ServerListProxyModel.h"
+#include "../instance/GameInstanceListProxyModel.h"
 
 #include "../java/JavaRuntimeManager.h"
 
@@ -31,15 +34,15 @@
 #include "../properties/ServerPropertiesFilterProxyModel.h"
 #include "../properties/MotdFormatter.h"
 
-#include "../files/ServerFileLocationsModel.h"
+#include "../files/FileLocationsModel.h"
 
 #include "../mods/ModManager.h"
 
 #include "../players/PlayerFilterProxyModel.h"
 #include "../players/PlayerManager.h"
 
-#include "../logs/ServerLogFilesModel.h"
-#include "../logs/ServerLogDocument.h"
+#include "../logs/LogFilesModel.h"
+#include "../logs/LogDocument.h"
 
 #include "../console/ConsoleCompleter.h"
 #include "../console/ConsoleDocument.h"
@@ -76,7 +79,7 @@ void Bootstrapper::boot()
     const QList<QObject*> managers = {
         &SettingsManager::instance(), &ThemeManager::instance(),
         &DatabaseManager::instance(), &VersionManifestManager::instance(),
-        &ServerManager::instance()
+        &ServerManager::instance(), &ClientManager::instance()
     };
     QThread* uiThread = thread();
     mp_worker = QThread::create([this, managers, uiThread]() {
@@ -102,6 +105,8 @@ void Bootstrapper::boot()
                 VersionManifestManager::instance().loadCachedVersions();
             if(error.isEmpty() && stage(80, tr("Loading servers")))
                 ServerManager::instance().init();
+            if(error.isEmpty() && stage(90, tr("Loading clients")))
+                ClientManager::instance().init();
         }
         catch(const std::exception& exception)
         {
@@ -155,6 +160,7 @@ void Bootstrapper::mf_finish(const QString& arg_error)
     // Uses cached versions immediately; optional downloads stay asynchronous.
     VersionManifestManager::instance().init();
     JavaRuntimeManager::instance().rescan();
+    AccountManager::instance().init();
     m_ready = true;
     mf_setProgress(100, tr("Ready"));
     emit finished();
@@ -168,6 +174,8 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "Bootstrapper", this);
 
     //Uncreatable Types
+    qmlRegisterUncreatableType<GameInstance>("Hopper", 1, 0, "GameInstance", "");
+    qmlRegisterUncreatableType<Client>("Hopper", 1, 0, "Client", "");
     qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "Server", "");
     qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
     qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
@@ -187,23 +195,25 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "ServerManager", &ServerManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "ClientManager", &ClientManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "AccountManager", &AccountManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "JavaRuntimeManager", &JavaRuntimeManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "MotdFormatter", &MotdFormatter::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NotificationManager", &NotificationManager::instance());
 
     //Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
-    qmlRegisterType<ServerListProxyModel>("Hopper", 1, 0, "ServerListProxyModel");
+    qmlRegisterType<GameInstanceListProxyModel>("Hopper", 1, 0, "GameInstanceListProxyModel");
 
-    //Per-server helpers, each bound to a server from its dashboard tab
+    //Helpers bound to one server or client from its dashboard tab
     qmlRegisterType<ServerPropertiesModel>("Hopper", 1, 0, "ServerPropertiesModel");
     qmlRegisterType<ServerPropertiesFilterProxyModel>("Hopper", 1, 0, "ServerPropertiesFilterProxyModel");
-    qmlRegisterType<ServerFileLocationsModel>("Hopper", 1, 0, "ServerFileLocationsModel");
+    qmlRegisterType<FileLocationsModel>("Hopper", 1, 0, "FileLocationsModel");
     qmlRegisterType<ModManager>("Hopper", 1, 0, "ModManager");
     qmlRegisterType<PlayerManager>("Hopper", 1, 0, "PlayerManager");
     qmlRegisterType<PlayerFilterProxyModel>("Hopper", 1, 0, "PlayerFilterProxyModel");
-    qmlRegisterType<ServerLogFilesModel>("Hopper", 1, 0, "ServerLogFilesModel");
-    qmlRegisterType<ServerLogDocument>("Hopper", 1, 0, "ServerLogDocument");
+    qmlRegisterType<LogFilesModel>("Hopper", 1, 0, "LogFilesModel");
+    qmlRegisterType<LogDocument>("Hopper", 1, 0, "LogDocument");
     qmlRegisterType<ConsoleCompleter>("Hopper", 1, 0, "ConsoleCompleter");
     qmlRegisterType<ConsoleDocument>("Hopper", 1, 0, "ConsoleDocument");
     qmlRegisterType<ConsoleSyntaxHighlighter>("Hopper", 1, 0, "ConsoleSyntaxHighlighter");

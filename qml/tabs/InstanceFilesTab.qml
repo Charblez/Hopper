@@ -1,0 +1,201 @@
+//---------------------------------------------------------------------------
+// Filename: InstanceFilesTab.qml
+// Author: Charles Bassani
+// Description: Quick access to a server or client's folders plus a log file viewer
+//              with search and level filtering
+//---------------------------------------------------------------------------
+import Hopper 1.0
+//---------------------------------------------------------------------------
+
+import QtQuick
+import QtQuick.Layouts
+
+//---------------------------------------------------------------------------
+// QML Definition
+//---------------------------------------------------------------------------
+StyledColumnLayout
+{
+    //-----------------------------------------------------------------------
+    // Properties
+    //-----------------------------------------------------------------------
+    required property GameInstance instance
+
+    //-----------------------------------------------------------------------
+    // Functions
+    //-----------------------------------------------------------------------
+    function showFeedback(message, good)
+    {
+        NotificationManager.show(message, good ? "good" : "bad")
+    }
+
+    function copyPath(key)
+    {
+        if(locationsModel.copyPath(key))
+            root.showFeedback(qsTr("Path copied"), true)
+    }
+
+    function updateLevels()
+    {
+        logDocument.levels = (levelFilter.showInfo ? LogDocument.LEVEL_INFO : 0)
+                             | (levelFilter.showWarn ? LogDocument.LEVEL_WARN : 0)
+                             | (levelFilter.showError ? LogDocument.LEVEL_ERROR : 0)
+    }
+
+    //-----------------------------------------------------------------------
+    // Property Setup
+    //-----------------------------------------------------------------------
+    id: root
+    objectName: "instanceFilesTab"
+
+    //-----------------------------------------------------------------------
+    // Models
+    //-----------------------------------------------------------------------
+    FileLocationsModel
+    {
+        id: locationsModel
+        instance: root.instance
+        onOpenFailed: (reason) => root.showFeedback(reason, false)
+    }
+
+    LogFilesModel
+    {
+        id: filesModel
+        instance: root.instance
+    }
+
+    LogDocument
+    {
+        id: logDocument
+        filePath: fileCombo.currentValue ?? ""
+        searchText: toolbar.text
+    }
+
+    //-----------------------------------------------------------------------
+    // Folder Chips
+    //-----------------------------------------------------------------------
+    Flow
+    {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Repeater
+        {
+            model: locationsModel
+
+            StyledButton /* Folder Chip */
+            {
+                id: chip
+                implicitWidth: implicitContentWidth + 24
+                implicitHeight: 28
+                secondary: true
+                text: model.label
+                iconSource: "../../rsc/icons/folder.svg"
+                iconSize: 14
+                backgroundColor: ThemeManager.surface1
+                backgroundColorHovered: ThemeManager.surface2
+                borderColor: ThemeManager.surface2
+                contentColor: ThemeManager.contrastDull
+                enabled: model.exists || model.creatable
+                onClicked: locationsModel.open(model.key)
+
+                TapHandler /* Right-Click Copies Path */
+                {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: root.copyPath(model.key)
+                }
+
+                StyledToolTip
+                {
+                    visible: chip.hovered
+                    text: (model.exists ? model.path : qsTr("Not created yet"))
+                          + "\n" + model.description
+                          + "\n" + qsTr("Right-click to copy path")
+                }
+            }
+        }
+    }
+
+    //-----------------------------------------------------------------------
+    // Log Viewer
+    //-----------------------------------------------------------------------
+    StyledColumnLayout
+    {
+        id: logsSection
+        objectName: "instanceLogsTab"
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+
+        PageToolbar
+        {
+            id: toolbar
+            searchName: "logsSearchField"
+            resultText: logDocument.totalLines === 0 ? ""
+                        : logDocument.shownLines === logDocument.totalLines
+                          ? qsTr("%1 lines").arg(logDocument.totalLines)
+                          : qsTr("%1 of %2 lines").arg(logDocument.shownLines).arg(logDocument.totalLines)
+
+            leading: StyledCombo
+            {
+                id: fileCombo
+                objectName: "logFileCombo"
+                Layout.preferredWidth: 240
+                enabled: count > 0
+                model: filesModel
+                textRole: "name"
+                valueRole: "path"
+
+                selectedDelegate: StyledText
+                {
+                    text: fileCombo.currentText
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                delegate: StyledComboItem
+                {
+                    required property string name
+                    required property string size
+                    required property string modified
+                    required property int index
+                    text: name
+                    detail: modified + "  ·  " + size
+                    selected: fileCombo.currentIndex === index
+                }
+            }
+
+            SvgIcon /* Truncated Notice */
+            {
+                visible: logDocument.truncated
+                size: 14
+                source: "../../rsc/icons/alert.svg"
+                color: ThemeManager.warning
+
+                HoverHandler { id: truncatedHover }
+
+                StyledToolTip
+                {
+                    visible: truncatedHover.hovered
+                    text: qsTr("Showing the most recent part only")
+                }
+            }
+
+            LevelFilterButton
+            {
+                id: levelFilter
+                objectName: "logsFilterButton"
+                namePrefix: "logs"
+                onLevelsToggled: root.updateLevels()
+            }
+        }
+
+        LogTextView
+        {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            text: logDocument.text
+            placeholderText: filesModel.count === 0 ? qsTr("No logs yet")
+                             : logDocument.errorText.length > 0 ? logDocument.errorText
+                             : logDocument.totalLines > 0 ? qsTr("No matching lines")
+                             : qsTr("Empty log")
+        }
+    }
+}

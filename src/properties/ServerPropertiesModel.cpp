@@ -202,7 +202,7 @@ void ServerPropertiesModel::setServer(Server* argp_server)
     if(mp_server) mp_server->disconnect(this);
     mp_server = argp_server;
     if(mp_server)
-        QObject::connect(mp_server, &Server::serverDirChanged, this, &ServerPropertiesModel::reload);
+        QObject::connect(mp_server, &Server::dirChanged, this, &ServerPropertiesModel::reload);
 
     emit serverChanged();
     reload();

@@ -35,8 +35,8 @@ QString ServerSafetyTests::mf_path(const QString& arg_relative) const
 
 Server* ServerSafetyTests::mf_lastServer()
 {
-    ServerListModel* p_model = ServerManager::instance().serverListModel();
-    return p_model->data(p_model->index(p_model->rowCount() - 1), ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+    GameInstanceListModel* p_model = ServerManager::instance().serverListModel();
+    return p_model->data(p_model->index(p_model->rowCount() - 1), GameInstanceListModel::MODEL_DATA_ROLE).value<Server*>();
 }
 
 //---------------------------------------------------------------------------

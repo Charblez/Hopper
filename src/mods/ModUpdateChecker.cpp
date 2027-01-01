@@ -87,7 +87,7 @@ void ModUpdateChecker::mf_pump()
 
     m_current = m_queue.takeFirst();
 
-    NetworkTicket* p_ticket = ModSource::fetchVersions(m_current.source, m_current.projectId, mp_installedModel->server());
+    NetworkTicket* p_ticket = ModSource::fetchVersions(m_current.source, m_current.projectId, mp_installedModel->instance());
     mp_ticket = p_ticket;
 
     QObject::connect(p_ticket, &NetworkTicket::done, this, &ModUpdateChecker::mf_onReply);

@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QFileInfo>
 
+#include "../client/ClientManager.h"
 #include "../core/DesktopSettingsHandler.h"
 #include "../core/JsonSettingsHandler.h"
 #include "../core/Logging.h"
@@ -37,6 +38,16 @@ bool SettingsManager::saveAppSettings()
         emit appSettingsSaveFailed();
         return false;
     }
+    const QString clientsDirectory = m_appSettings.clientsDir();
+    if(clientsDirectory != m_savedClientsDir
+       && (!ClientManager::instance().canChangeClientsDirectory()
+           || !QDir::isAbsolutePath(clientsDirectory) || !QDir().mkpath(clientsDirectory)
+           || !QFileInfo(clientsDirectory).isWritable()))
+    {
+        qCWarning(CORE) << "Can't use clients folder" << clientsDirectory << "- clients are busy or it isn't writable";
+        emit appSettingsSaveFailed();
+        return false;
+    }
     if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot
        && !DesktopSettingsHandler::setLaunchOnLogin(m_appSettings.launchOnSystemBoot()))
     {
@@ -49,6 +60,7 @@ bool SettingsManager::saveAppSettings()
     {
         m_savedLaunchOnBoot = m_appSettings.launchOnSystemBoot();
         m_savedServersDir = directory;
+        m_savedClientsDir = clientsDirectory;
     }
     else if(m_appSettings.launchOnSystemBoot() != m_savedLaunchOnBoot
             && !DesktopSettingsHandler::setLaunchOnLogin(m_savedLaunchOnBoot))
@@ -58,6 +70,12 @@ bool SettingsManager::saveAppSettings()
 
     ret ? emit appSettingsSaved() : emit appSettingsSaveFailed();
     return ret;
+}
+
+bool SettingsManager::saveShowClients(bool arg_show)
+{
+    m_appSettings.setShowClients(arg_show);
+    return JsonSettingsHandler::saveAppSettings(m_appSettings);
 }
 
 bool SettingsManager::saveDefaultsSettings()
@@ -101,6 +119,7 @@ bool SettingsManager::init()
 
         m_appSettings.setActiveTheme("default");
         m_appSettings.setServersDir(QCoreApplication::applicationDirPath() + "/servers");
+        m_appSettings.setClientsDir(AppSettings::defaultClientsDir());
         m_appSettings.setMinimizeToTray(false);
         m_appSettings.setDetachServersOnClose(false);
         m_appSettings.setLaunchOnSystemBoot(false);
@@ -161,6 +180,7 @@ bool SettingsManager::init()
     }
     m_savedLaunchOnBoot = m_appSettings.launchOnSystemBoot();
     m_savedServersDir = m_appSettings.serversDir();
+    m_savedClientsDir = m_appSettings.clientsDir();
     return true;
 }
 
@@ -182,6 +202,13 @@ void SettingsManager::attachWindow(QWindow* argp_window)
 bool SettingsManager::hideToTray()
 {
     return m_appSettings.minimizeToTray() && mp_desktopHandler && mp_desktopHandler->hideToTray();
+}
+
+void SettingsManager::setPlaying(bool arg_playing)
+{
+    if(!mp_desktopHandler) return;
+    if(!arg_playing) mp_desktopHandler->showAfterPlaying();
+    else if(m_appSettings.hideWhilePlaying()) mp_desktopHandler->hideWhilePlaying();
 }
 
 //---------------------------------------------------------------------------

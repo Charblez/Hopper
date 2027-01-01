@@ -5,11 +5,17 @@
 #include "AppSettings.h"
 //---------------------------------------------------------------------------
 
+#include <QCoreApplication>
+
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
 QString AppSettings::activeTheme() const { return m_activeTheme; }
 QString AppSettings::serversDir() const { return m_serversDir.absolutePath(); }
+QString AppSettings::clientsDir() const { return m_clientsDir.absolutePath(); }
+QString AppSettings::defaultClientsDir() { return QCoreApplication::applicationDirPath() + "/clients"; }
+bool AppSettings::hideWhilePlaying() const { return m_hideWhilePlaying; }
+bool AppSettings::showClients() const { return m_showClients; }
 bool AppSettings::minimizeToTray() const { return m_minimizeToTray; }
 bool AppSettings::detachServersOnClose() const { return m_detachServersOnClose; }
 bool AppSettings::launchOnSystemBoot() const { return m_launchOnSystemBoot; }
@@ -31,6 +37,33 @@ void AppSettings::setServersDir(const QString& arg_dir)
     {
         m_serversDir = arg_dir;
         emit serversDirChanged();
+    }
+}
+
+void AppSettings::setClientsDir(const QString& arg_dir)
+{
+    if(arg_dir != m_clientsDir.absolutePath())
+    {
+        m_clientsDir = arg_dir;
+        emit clientsDirChanged();
+    }
+}
+
+void AppSettings::setHideWhilePlaying(const bool arg_hide)
+{
+    if(arg_hide != m_hideWhilePlaying)
+    {
+        m_hideWhilePlaying = arg_hide;
+        emit hideWhilePlayingChanged();
+    }
+}
+
+void AppSettings::setShowClients(const bool arg_show)
+{
+    if(arg_show != m_showClients)
+    {
+        m_showClients = arg_show;
+        emit showClientsChanged();
     }
 }
 

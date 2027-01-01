@@ -57,6 +57,13 @@ public:
                             const HeaderList& arg_headers,
                             int arg_priority = NetworkTicket::ePriority::NORMAL);
 
+    //POST with form fields, which are never logged. OAuth explains a refusal in
+    //the ticket's errorBody().
+    using FormFields = QList<QPair<QString, QString>>;
+    NetworkTicket* sendForm(const QString& arg_url,
+                            const FormFields& arg_fields,
+                            int arg_priority = NetworkTicket::ePriority::NORMAL);
+
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------

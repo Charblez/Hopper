@@ -1,0 +1,133 @@
+//---------------------------------------------------------------------------
+// Filename: LogDocument.cpp
+// Author: Charles Bassani
+//---------------------------------------------------------------------------
+#include "LogDocument.h"
+//---------------------------------------------------------------------------
+
+#include <QFileInfo>
+
+#include "src/logs/LogFileReader.h"
+#include "src/logs/LogLines.h"
+
+//---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define LOG_TAIL_BYTES (2 * 1024 * 1024)
+#define RELOAD_DELAY_MS 250
+
+//---------------------------------------------------------------------------
+// Constructors/Destructor
+//---------------------------------------------------------------------------
+LogDocument::LogDocument(QObject* argp_parent)
+    : QObject(argp_parent)
+{
+    //Servers write in bursts; batch them into one reload
+    m_reloadTimer.setSingleShot(true);
+    m_reloadTimer.setInterval(RELOAD_DELAY_MS);
+    QObject::connect(&m_reloadTimer, &QTimer::timeout, this, &LogDocument::reload);
+    QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged,
+                     &m_reloadTimer, qOverload<>(&QTimer::start));
+}
+
+//---------------------------------------------------------------------------
+// Invokable Functions
+//---------------------------------------------------------------------------
+void LogDocument::reload()
+{
+    m_lines.clear();
+    m_lineLevels.clear();
+    m_truncated = false;
+    m_errorText.clear();
+
+    if(!m_filePath.isEmpty())
+    {
+        const LogFileReader::Result result = LogFileReader::readTail(m_filePath, LOG_TAIL_BYTES);
+        m_truncated = result.truncated;
+        m_errorText = result.error;
+        m_lines = LogLines::split(result.text);
+
+        //Stack traces and wrapped output belong to the line above them
+        int level = LEVEL_INFO;
+        for(const QString& line : std::as_const(m_lines))
+        {
+            const int own = levelOf(line);
+            if(own != 0) level = own;
+            m_lineLevels.append(level);
+        }
+    }
+
+    mf_watch();
+    mf_applyFilter();
+}
+
+//---------------------------------------------------------------------------
+// Public Functions
+//---------------------------------------------------------------------------
+int LogDocument::levelOf(const QString& arg_line)
+{
+    //"[12:00:00] [Server thread/WARN]: ..." and "[12:00:00 WARN]: ..."
+    if(!arg_line.startsWith('[')) return 0;
+    const QString head = arg_line.left(arg_line.indexOf("]:") + 1);
+    if(head.isEmpty()) return 0;
+
+    if(head.contains("ERROR]") || head.contains("FATAL]")) return LEVEL_ERROR;
+    if(head.contains("WARN]")) return LEVEL_WARN;
+    if(head.contains("INFO]") || head.contains("DEBUG]")) return LEVEL_INFO;
+    return 0;
+}
+
+//---------------------------------------------------------------------------
+// Getters/Setters
+//---------------------------------------------------------------------------
+QString LogDocument::filePath() const { return m_filePath; }
+int LogDocument::levels() const { return m_levels; }
+QString LogDocument::searchText() const { return m_searchText; }
+QString LogDocument::text() const { return m_text; }
+int LogDocument::totalLines() const { return m_lines.size(); }
+int LogDocument::shownLines() const { return m_shownLines; }
+bool LogDocument::truncated() const { return m_truncated; }
+QString LogDocument::errorText() const { return m_errorText; }
+
+void LogDocument::setFilePath(const QString& arg_path)
+{
+    if(arg_path == m_filePath) return;
+    m_filePath = arg_path;
+    emit filePathChanged();
+    reload();
+}
+
+void LogDocument::setLevels(int arg_levels)
+{
+    if(arg_levels == m_levels) return;
+    m_levels = arg_levels;
+    emit levelsChanged();
+    mf_applyFilter();
+}
+
+void LogDocument::setSearchText(const QString& arg_text)
+{
+    if(arg_text == m_searchText) return;
+    m_searchText = arg_text;
+    emit searchTextChanged();
+    mf_applyFilter();
+}
+
+//---------------------------------------------------------------------------
+// Private Functions
+//---------------------------------------------------------------------------
+void LogDocument::mf_applyFilter()
+{
+    const QStringList shown = LogLines::filter(m_lines, m_lineLevels, m_levels, m_searchText);
+    m_shownLines = shown.size();
+    m_text = shown.join('\n');
+    emit textChanged();
+}
+
+void LogDocument::mf_watch()
+{
+    //Only the active log grows; archives never change
+    if(!m_watcher.files().isEmpty()) m_watcher.removePaths(m_watcher.files());
+    if(!m_filePath.isEmpty() && !m_filePath.endsWith(".gz") && QFileInfo::exists(m_filePath))
+        m_watcher.addPath(m_filePath);
+}

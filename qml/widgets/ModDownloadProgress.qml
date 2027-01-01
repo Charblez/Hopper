@@ -102,23 +102,11 @@ ContainerRect
             font: ThemeManager.captionFont
         }
 
-        Rectangle /* Progress Track */
+        StyledProgressBar
         {
             Layout.fillWidth: true
-            implicitHeight: 4
-            radius: 2
-            color: ThemeManager.surface3
-
-            Rectangle /* Progress Fill */
-            {
-                height: parent.height
-                radius: parent.radius
-                width: parent.width * (root._total > 0 ? Math.min(1, root._completed / root._total) : 0)
-                color: root.installing ? ThemeManager.primary0 : ThemeManager.good
-
-                Behavior on width { StyledNumberAnimation {} }
-                Behavior on color { StyledColorAnimation {} }
-            }
+            value: root._total > 0 ? root._completed / root._total : 0
+            fillColor: root.installing ? ThemeManager.primary0 : ThemeManager.good
         }
     }
 }

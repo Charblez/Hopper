@@ -23,6 +23,8 @@ bool NetworkTicket::isPost() const { return m_isPost; }
 int NetworkTicket::retryCount() const { return m_retryCount; }
 int NetworkTicket::maxRetries() const { return m_maxRetries; }
 bool NetworkTicket::autoDelete() const { return m_autoDelete; }
+int NetworkTicket::httpStatus() const { return m_httpStatus; }
+QByteArray NetworkTicket::errorBody() const { return m_errorBody; }
 
 void NetworkTicket::setMaxRetries(int arg_count)
 {
@@ -115,9 +117,8 @@ void NetworkTicket::mf_onFinished()
 
     const QNetworkReply::NetworkError err = mp_reply->error();
 
-    if(m_state == eState::CANCELLED || err == QNetworkReply::OperationCanceledError)
+    if(m_state == eState::CANCELLED)
     {
-        mf_setState(eState::CANCELLED);
         m_settledOk = false;
         m_retryableError = false;
         if(m_writeFile && mp_device) mp_device->close();
@@ -125,9 +126,12 @@ void NetworkTicket::mf_onFinished()
     else if(err != QNetworkReply::NoError)
     {
         m_settledOk = false;
-        m_settledError = mp_reply->errorString();
+        //Qt also calls it cancelled when the transfer timeout runs out
+        m_settledError = err == QNetworkReply::OperationCanceledError ? tr("the server stopped answering")
+                                                                      : mp_reply->errorString();
         m_retryableError = mf_isRetryable();
         if(m_writeFile && mp_device) mp_device->close();
+        else m_errorBody = m_buffer + mp_reply->readAll();
 
         qCCritical(NETWORK) << "Network reply error from" << url().toString()
                             << "- Error:" << m_settledError
@@ -201,6 +205,7 @@ void NetworkTicket::mf_prepareRetry()
     m_buffer.clear();
     m_settledData.clear();
     m_settledError.clear();
+    m_errorBody.clear();
     m_settledOk      = false;
     m_retryableError = false;
     m_httpStatus     = 0;
@@ -226,6 +231,7 @@ bool NetworkTicket::mf_isRetryable() const
 
     switch(mp_reply ? mp_reply->error() : QNetworkReply::NoError)
     {
+        case QNetworkReply::OperationCanceledError:
         case QNetworkReply::TimeoutError:
         case QNetworkReply::TemporaryNetworkFailureError:
         case QNetworkReply::ConnectionRefusedError:

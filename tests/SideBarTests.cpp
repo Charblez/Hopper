@@ -19,6 +19,7 @@
 #include "src/core/Bootstrapper.h"
 #include "src/core/SettingsManager.h"
 #include "src/server/ServerManager.h"
+#include "tests/sidebar/ClientModeTests.h"
 #include "tests/support/QmlTestUtils.h"
 
 class SideBarTests : public QObject
@@ -55,7 +56,7 @@ private slots:
                 server->setServerDir(QDir(dataPath));
                 server->setHasIcon(i == 0);
                 server->setFavorited(true);
-                model->addServer(server);
+                model->addInstance(server);
             }
         }
         QQmlApplicationEngine engine;
@@ -141,7 +142,7 @@ private slots:
             return;
         }
         QVERIFY(!evaluate("favoritesHeader.visible").toBool());
-        QVERIFY(!evaluate("recentServerLoader.active").toBool());
+        QVERIFY(!evaluate("recentLoader.active").toBool());
         const double collapseY = evaluate("collapseButton.y").toDouble();
         click("settingsButton");
         QTRY_VERIFY(evaluate("settingsButton.checked").toBool());
@@ -206,7 +207,7 @@ private slots:
             server->setServerDir(QDir(dataPath));
             server->setHasIcon(i % 2 != 0);
             server->setFavorited(true);
-            model->addServer(server);
+            model->addInstance(server);
             servers.append(server);
         }
         QTRY_COMPARE(evaluate("favoritedListView.count").toInt(), 60);
@@ -223,13 +224,13 @@ private slots:
         QCoreApplication::sendEvent(window, &wheel);
         QTRY_VERIFY(evaluate("favoritedListView.contentY > 0").toBool());
 
-        auto proxy = qobject_cast<QAbstractItemModel*>(evaluate("serverFilterModel").value<QObject*>());
+        auto proxy = qobject_cast<QAbstractItemModel*>(evaluate("favoritesFilterModel").value<QObject*>());
         QVERIFY(proxy);
-        auto last = proxy->data(proxy->index(59, 0), ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+        auto last = proxy->data(proxy->index(59, 0), GameInstanceListModel::MODEL_DATA_ROLE).value<Server*>();
         QVERIFY(last);
         QVERIFY(evaluate("favoritedListView.itemAtIndex(59) === null").toBool());
-        QVERIFY(QMetaObject::invokeMethod(sidebar, "openServerDashboard", Q_ARG(QVariant, QVariant::fromValue(last))));
-        QTRY_COMPARE(sidebar->property("_activeServer").value<Server*>(), last);
+        QVERIFY(QMetaObject::invokeMethod(sidebar, "openInstance", Q_ARG(QVariant, QVariant::fromValue(last))));
+        QTRY_COMPARE(sidebar->property("_activeInstance").value<Server*>(), last);
         QVERIFY(!evaluate("homeButton.checked || settingsButton.checked").toBool());
         evaluate("favoritedListView.positionViewAtEnd()");
         QTRY_VERIFY(evaluate("favoritedListView.itemAtIndex(59) !== null && favoritedListView.itemAtIndex(59).checked").toBool());
@@ -249,19 +250,19 @@ private slots:
             [&]() { sectionPositions.append(favoritesHeader->y()); });
         const qreal closedY = favoritesHeader->y();
         last->setFavorited(false);
-        QTRY_VERIFY(evaluate("recentServerLoader.active && recentServerLoader.item.checked").toBool());
-        QCOMPARE(sidebar->property("_recentServer").value<Server*>(), last);
+        QTRY_VERIFY(evaluate("recentLoader.active && recentLoader.item.checked").toBool());
+        QCOMPARE(sidebar->property("_recentInstance").value<Server*>(), last);
         QTRY_COMPARE(evaluate("recentSection.reveal").toDouble(), 1.0);
         QTRY_VERIFY(favoritesHeader->y() > closedY);
         const qreal openY = favoritesHeader->y();
         QVERIFY(std::any_of(sectionPositions.begin(), sectionPositions.end(),
             [=](qreal y) { return y > closedY && y < openY; }));
-        QCOMPARE(evaluate("recentServerLoader.item.height").toDouble(),
-            evaluate("recentServerLoader.item.implicitHeight").toDouble());
-        snapshot("recent-expanded", "recentServerLoader.item");
+        QCOMPARE(evaluate("recentLoader.item.height").toDouble(),
+            evaluate("recentLoader.item.implicitHeight").toDouble());
+        snapshot("recent-expanded", "recentLoader.item");
         sectionPositions.clear();
         last->setFavorited(true);
-        QTRY_VERIFY(!evaluate("recentServerLoader.active").toBool());
+        QTRY_VERIFY(!evaluate("recentLoader.active").toBool());
         QTRY_COMPARE(favoritesHeader->y(), closedY);
         QVERIFY(std::any_of(sectionPositions.begin(), sectionPositions.end(),
             [=](qreal y) { return y > closedY && y < openY; }));
@@ -283,14 +284,14 @@ private slots:
         for(auto server : servers) server->setFavorited(false);
         QTRY_COMPARE(evaluate("favoritedListView.count").toInt(), 0);
         QTRY_VERIFY(!evaluate("favoritesHeader.visible").toBool());
-        QTRY_VERIFY(evaluate("recentServerLoader.active && !recentServerLoader.item.checked").toBool());
+        QTRY_VERIFY(evaluate("recentLoader.active && !recentLoader.item.checked").toBool());
         QTRY_COMPARE(evaluate("recentSection.reveal").toDouble(), 1.0);
         QTest::qWait(30); // Allow layout polish before clicking the revealed button.
-        click("recentServerLoader.item");
-        QTRY_COMPARE(sidebar->property("_activeServer").value<Server*>(), last);
-        QVERIFY(evaluate("recentServerLoader.item.checked").toBool());
-        evaluate("openServerDashboard(null)");
-        QCOMPARE(sidebar->property("_activeServer").value<Server*>(), last);
+        click("recentLoader.item");
+        QTRY_COMPARE(sidebar->property("_activeInstance").value<Server*>(), last);
+        QVERIFY(evaluate("recentLoader.item.checked").toBool());
+        evaluate("openInstance(null)");
+        QCOMPARE(sidebar->property("_activeInstance").value<Server*>(), last);
         // Settings currently passes a QStringList to StyledCombo's model signal
         // Connections. Allow only those existing warnings; sidebar warnings fail.
         for(const auto& emission : warnings)
@@ -318,6 +319,12 @@ int main(int argc, char** argv)
     app.setOrganizationName("HopperSideBarTests");
     app.setApplicationName(QUuid::createUuid().toString(QUuid::WithoutBraces));
     QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 1));
+    //Each scenario needs its own process, since the managers serve one engine
+    if(qEnvironmentVariable("HOPPER_SIDEBAR_SCENARIO") == "clients")
+    {
+        ClientModeTests clientTests;
+        return QTest::qExec(&clientTests, argc, argv);
+    }
     SideBarTests tests;
     return QTest::qExec(&tests, argc, argv);
 }

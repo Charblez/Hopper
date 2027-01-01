@@ -45,5 +45,6 @@ private:
     Bootstrapper m_bootstrapper;
     Server* mp_server = nullptr;
     QTemporaryDir m_serversDir;
+    QTemporaryDir m_clientsDir;
     bool m_ready = false;
 };

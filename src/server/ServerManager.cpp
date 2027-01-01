@@ -11,6 +11,7 @@
 
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
+#include "../instance/InstanceFileActions.h"
 #include "../server/JsonServerMetadataHandler.h"
 #include "../server/ServerCreationHandler.h"
 #include "../server/ServerFetcher.h"
@@ -91,7 +92,7 @@ void ServerManager::createServer(const QString& arg_serverName,
     //Put into LUTs and model
     m_creationHandlerLUT.insert(id, p_sch);
     m_serverLUT.insert(id, p_server);
-    m_serverListModel.addServer(p_server);
+    m_serverListModel.addInstance(p_server);
     mf_updateTotalServers();
 }
 
@@ -133,7 +134,7 @@ bool ServerManager::renameServer(const QString& arg_id, const QString& arg_name)
         return mf_actionFailed(arg_id, "rename", tr("A server with that name already exists."));
 
     QString error;
-    if(!ServerFileActions::rename(*server, name, error)) return mf_actionFailed(arg_id, "rename", error);
+    if(!InstanceFileActions::rename(*server, name, error)) return mf_actionFailed(arg_id, "rename", error);
 
     emit serverActionFinished(arg_id, "rename", true, tr("Server renamed."));
     return true;
@@ -145,7 +146,7 @@ bool ServerManager::changeServerIcon(const QString& arg_id, const QUrl& arg_icon
     if(!server) return mf_actionFailed(arg_id, "icon", tr("Server not found."));
 
     QString error;
-    if(!ServerFileActions::writeIcons(server->serverDir(), arg_iconPath, error))
+    if(!InstanceFileActions::writeIcons(*server, arg_iconPath, error))
         return mf_actionFailed(arg_id, "icon", error);
 
     server->setHasIcon(true);
@@ -228,8 +229,8 @@ bool ServerManager::updateJavaSettings(const QString& arg_id,
         return mf_actionFailed(arg_id, "java", tr("Maximum RAM must be at least the minimum RAM."));
 
     QString error;
-    if(!ServerFileActions::changeJavaSettings(*server, arg_javaBinary.trimmed(), arg_javaXms, arg_javaXmx,
-                                              QProcess::splitCommand(arg_javaArgs), error))
+    if(!InstanceFileActions::changeJavaSettings(*server, arg_javaBinary.trimmed(), arg_javaXms, arg_javaXmx,
+                                                QProcess::splitCommand(arg_javaArgs), error))
         return mf_actionFailed(arg_id, "java", error);
 
     emit serverActionFinished(arg_id, "java", true,
@@ -312,13 +313,14 @@ void ServerManager::reset()
     m_processController.removeAllConsoles();
     m_serverLUT.clear();
 
-    QList<Server*>* p_servers = ServerFetcher::fetchServers();
-    for(Server* p_server : *p_servers)
+    QList<GameInstance*> instances;
+    for(Server* p_server : ServerFetcher::fetchServers())
     {
         p_server->setParent(this);
         m_serverLUT.insert(p_server->id(), p_server);
+        instances.append(p_server);
     }
-    m_serverListModel.setServers(p_servers);
+    m_serverListModel.setInstances(instances);
 
     mf_updateTotalServers();
 }
@@ -328,7 +330,7 @@ void ServerManager::shutdown() { m_processController.shutdown(); }
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-ServerListModel *ServerManager::serverListModel() { return &m_serverListModel; }
+GameInstanceListModel *ServerManager::serverListModel() { return &m_serverListModel; }
 int ServerManager::totalServers() const { return m_totalServers; }
 int ServerManager::activeServers() const { return m_processController.activeServers(); }
 
@@ -363,7 +365,7 @@ void ServerManager::mf_removeServer(const QString& arg_id)
 {
     Server* p_server = m_serverLUT.take(arg_id);
     m_processController.removeConsole(arg_id);
-    m_serverListModel.removeServer(arg_id);
+    m_serverListModel.removeInstance(arg_id);
     p_server->deleteLater();
     mf_updateTotalServers();
 }

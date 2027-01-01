@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: ModManager.h
 // Author: Charles Bassani
-// Description: What the mods tab can do to one server's mods or plugins
+// Description: What the mods tab can do to one instance's mods or plugins
 //              folder; installs, update checks and metadata lookups run in
 //              their own classes
 //---------------------------------------------------------------------------
@@ -16,7 +16,7 @@
 
 #include "InstalledModsModel.h"
 #include "ModBrowserModel.h"
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -34,7 +34,7 @@ class ModManager : public QObject
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
+    Q_PROPERTY(GameInstance* instance READ instance WRITE setInstance NOTIFY instanceChanged)
     Q_PROPERTY(ModBrowserModel* browserModel READ browserModel CONSTANT)
     Q_PROPERTY(InstalledModsModel* installedModel READ installedModel CONSTANT)
     Q_PROPERTY(bool installActive READ installActive NOTIFY installStateChanged)
@@ -65,7 +65,7 @@ public:
                                     const QString& arg_websiteUrl = QString());
 
     //Downloads the newest compatible pack version and installs its files
-    //and overrides into this server; refused while the server runs
+    //and overrides into this server; refused while the instance runs
     Q_INVOKABLE void installModpack(const QString& arg_projectId,
                                     const QString& arg_title,
                                     const QString& arg_source);
@@ -83,7 +83,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    Server* server() const;
+    GameInstance* instance() const;
     ModBrowserModel* browserModel() const;
     InstalledModsModel* installedModel() const;
     bool installActive() const;
@@ -93,13 +93,13 @@ public:
     QString installCurrentName() const;
     bool checkingUpdates() const;
 
-    void setServer(Server* argp_server);
+    void setInstance(GameInstance* argp_instance);
 
 private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
+    QPointer<GameInstance> mp_instance;
     ModBrowserModel* mp_browserModel = nullptr;
     InstalledModsModel* mp_installedModel = nullptr;
     ModInstaller* mp_installer = nullptr;
@@ -110,7 +110,7 @@ signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
-    void serverChanged();
+    void instanceChanged();
     void installStateChanged();
     void installFinished();
     void checkingUpdatesChanged();

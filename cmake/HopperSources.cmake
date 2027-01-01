@@ -65,6 +65,66 @@ set(sources
         src/players/PlayerRecord.cpp
         src/players/PlayerSkins.h
         src/players/PlayerSkins.cpp
+    #instance
+        src/instance/GameInstance.h
+        src/instance/GameInstance.cpp
+        src/instance/InstanceFileActions.h
+        src/instance/InstanceFileActions.cpp
+        src/instance/InstanceMetadata.h
+        src/instance/InstanceMetadata.cpp
+        src/instance/GameInstanceListCriteria.h
+        src/instance/GameInstanceListCriteria.cpp
+        src/instance/GameInstanceListModel.h
+        src/instance/GameInstanceListModel.cpp
+        src/instance/GameInstanceListProxyModel.h
+        src/instance/GameInstanceListProxyModel.cpp
+    #account
+        src/account/PlayerSession.h
+        src/account/AccountManager.h
+        src/account/AccountManager.cpp
+        src/account/KeychainTokenStore.h
+        src/account/KeychainTokenStore.cpp
+        src/account/MinecraftAuthenticator.h
+        src/account/MinecraftAuthenticator.cpp
+        src/account/TokenStore_Base.h
+        src/account/TokenStore_Base.cpp
+    #client
+        src/client/GamePaths.h
+        src/client/GamePaths.cpp
+        src/client/VersionProfile.h
+        src/client/LoaderInstaller_Base.h
+        src/client/LoaderInstaller_Base.cpp
+        src/client/ClientInstaller.h
+        src/client/ClientInstaller.cpp
+        src/client/ClientLaunchResolver.h
+        src/client/ClientLaunchResolver.cpp
+        src/client/Client.h
+        src/client/Client.cpp
+        src/client/ClientManager.h
+        src/client/ClientManager.cpp
+        src/client/ClientLauncher.h
+        src/client/ClientLauncher.cpp
+        src/client/ServerModsCopier.h
+        src/client/ServerModsCopier.cpp
+    #client files
+        src/client/VersionProfile.cpp
+        src/client/GameFileDownloader.h
+        src/client/GameFileDownloader.cpp
+        src/client/AssetIndex.h
+        src/client/AssetIndex.cpp
+        src/client/JavaRuntimeInstaller.h
+        src/client/JavaRuntimeInstaller.cpp
+    #client loaders
+        src/client/SteppedLoaderInstaller_Base.h
+        src/client/SteppedLoaderInstaller_Base.cpp
+        src/client/LoaderInstallSteps.h
+        src/client/LoaderInstallSteps.cpp
+        src/client/FabricLoaderInstaller.h
+        src/client/FabricLoaderInstaller.cpp
+        src/client/ForgeInstallProfile.h
+        src/client/ForgeInstallProfile.cpp
+        src/client/ForgeLoaderInstaller.h
+        src/client/ForgeLoaderInstaller.cpp
     #server
         src/server/Server.h
         src/server/ServerCreationHandler.h
@@ -91,12 +151,6 @@ set(sources
         src/server/ServerManager.cpp
         src/server/ServerNetworkHandler.h
         src/server/ServerNetworkHandler.cpp
-        src/server/ServerListModel.h
-        src/server/ServerListModel.cpp
-        src/server/ServerListProxyModel.h
-        src/server/ServerListProxyModel.cpp
-        src/server/ServerListCriteria.h
-        src/server/ServerListCriteria.cpp
         src/server/ServerLaunchResolver.h
         src/server/ServerLaunchResolver.cpp
     #version
@@ -201,8 +255,8 @@ set(sources
         src/properties/MotdFormatter.h
         src/properties/MotdFormatter.cpp
     #files
-        src/files/ServerFileLocationsModel.h
-        src/files/ServerFileLocationsModel.cpp
+        src/files/FileLocationsModel.h
+        src/files/FileLocationsModel.cpp
     #mods
         src/mods/ModSource.h
         src/mods/ModSource.cpp
@@ -256,10 +310,10 @@ set(sources
         src/logs/LogFileReader.cpp
         src/logs/LogLines.h
         src/logs/LogLines.cpp
-        src/logs/ServerLogFilesModel.h
-        src/logs/ServerLogFilesModel.cpp
-        src/logs/ServerLogDocument.h
-        src/logs/ServerLogDocument.cpp
+        src/logs/LogFilesModel.h
+        src/logs/LogFilesModel.cpp
+        src/logs/LogDocument.h
+        src/logs/LogDocument.cpp
     #console
         src/console/CommandTree.h
         src/console/CommandTree.cpp

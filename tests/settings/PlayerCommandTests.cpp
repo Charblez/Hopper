@@ -37,7 +37,7 @@ void PlayerCommandTests::commandsAreConfirmedByTheServer()
     servers.reset();
     auto* p_list = servers.serverListModel();
     QCOMPARE(p_list->rowCount(), 1);
-    Server* server = p_list->data(p_list->index(0), ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+    Server* server = p_list->data(p_list->index(0), GameInstanceListModel::MODEL_DATA_ROLE).value<Server*>();
 
     PlayerManager manager;
     manager.setServer(server);

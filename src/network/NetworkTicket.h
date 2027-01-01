@@ -64,6 +64,11 @@ public:
     int maxRetries() const;
     bool autoDelete() const;
 
+    //For receivers of done() and failed(). The status is 0 without a connection;
+    //the body is what the server sent along with an error.
+    int httpStatus() const;
+    QByteArray errorBody() const;
+
     void setMaxRetries(int arg_count);
     void setAutoDelete(bool arg_on);
 
@@ -115,6 +120,7 @@ private:
     bool m_settledOk = false;
     QByteArray m_settledData;
     QString m_settledError;
+    QByteArray m_errorBody;
     QString m_writeError;
     bool m_retryableError = false;
     int m_httpStatus = 0;

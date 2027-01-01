@@ -153,7 +153,7 @@ QString ModBrowserModel::modrinthSearchUrl(int arg_offset) const
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-Server* ModBrowserModel::server() const { return mp_server; }
+GameInstance* ModBrowserModel::instance() const { return mp_instance; }
 QString ModBrowserModel::searchText() const { return m_searchText; }
 bool ModBrowserModel::loading() const { return mp_search->loading(); }
 bool ModBrowserModel::hasMore() const { return m_hits.size() < m_totalHits; }
@@ -163,21 +163,21 @@ bool ModBrowserModel::categoriesLoading() const { return mp_categories->loading(
 QStringList ModBrowserModel::selectedCategories() const { return m_selectedCategories; }
 QString ModBrowserModel::source() const { return m_source; }
 bool ModBrowserModel::modpacks() const { return m_modpacks; }
-bool ModBrowserModel::serverSideOnly() const { return m_serverSideOnly; }
+bool ModBrowserModel::sideOnly() const { return m_sideOnly; }
 
-void ModBrowserModel::setServer(Server* argp_server)
+void ModBrowserModel::setInstance(GameInstance* argp_instance)
 {
-    if(argp_server == mp_server) return;
+    if(argp_instance == mp_instance) return;
 
     clear();
     mf_resetCategories();
-    if(!m_serverSideOnly)
+    if(!m_sideOnly)
     {
-        m_serverSideOnly = true;
-        emit serverSideOnlyChanged();
+        m_sideOnly = true;
+        emit sideOnlyChanged();
     }
-    mp_server = argp_server;
-    emit serverChanged();
+    mp_instance = argp_instance;
+    emit instanceChanged();
 }
 
 void ModBrowserModel::setSearchText(const QString& arg_text)
@@ -203,7 +203,7 @@ void ModBrowserModel::setSelectedCategories(const QStringList& arg_names)
     emit selectedCategoriesChanged();
 
     //Filters apply right away, starting again from the first page
-    if(mp_server) search();
+    if(mp_instance) search();
 }
 
 void ModBrowserModel::setSource(const QString& arg_source)
@@ -227,15 +227,15 @@ void ModBrowserModel::setModpacks(bool arg_modpacks)
     emit modpacksChanged();
 }
 
-void ModBrowserModel::setServerSideOnly(bool arg_serverSideOnly)
+void ModBrowserModel::setSideOnly(bool arg_sideOnly)
 {
-    if(arg_serverSideOnly == m_serverSideOnly) return;
+    if(arg_sideOnly == m_sideOnly) return;
 
-    m_serverSideOnly = arg_serverSideOnly;
-    emit serverSideOnlyChanged();
+    m_sideOnly = arg_sideOnly;
+    emit sideOnlyChanged();
 
     //Filter applies right away, starting again from the first page
-    if(mp_server) search();
+    if(mp_instance) search();
 }
 
 //---------------------------------------------------------------------------
@@ -245,11 +245,12 @@ ModSearchQuery ModBrowserModel::mf_query(int arg_offset) const
 {
     ModSearchQuery query;
     query.searchText = m_searchText;
-    query.flavorInfo = mp_server ? mp_server->flavorInfo() : FlavorInfo();
-    query.gameVersion = mp_server ? mp_server->versionInfo().version : QString();
+    query.flavorInfo = mp_instance ? mp_instance->flavorInfo() : FlavorInfo();
+    query.gameVersion = mp_instance ? mp_instance->versionInfo().version : QString();
     query.categories = m_selectedCategories;
     query.modpacks = m_modpacks;
-    query.serverSideOnly = m_serverSideOnly;
+    query.client = mp_instance && mp_instance->isClient();
+    query.sideOnly = m_sideOnly;
     query.offset = arg_offset;
     return query;
 }

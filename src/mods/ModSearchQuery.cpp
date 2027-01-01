@@ -22,7 +22,7 @@ QString ModSearchQuery::projectType() const
 
 QString ModSearchQuery::modrinthUrl() const
 {
-    //Results are limited to the server's loader and game version
+    //Results are limited to the instance's loader and game version
     QUrl url(ModrinthApi::url("/search"));
     QUrlQuery query;
 
@@ -57,10 +57,10 @@ QString ModSearchQuery::modrinthUrl() const
 
     if(!gameVersion.isEmpty()) facetGroups << QString("[\"versions:%1\"]").arg(gameVersion);
 
-    //Exclude client-only mods and plugins when server-side filtering is enabled;
-    //modpacks skip this facet since the pack installer already filters out client-only files
-    if(serverSideOnly && !modpacks)
-        facetGroups << QStringLiteral("[\"server_side:required\",\"server_side:optional\"]");
+    //Exclude mods and plugins made only for the other side; modpacks skip this
+    //facet since the pack installer already leaves those files out
+    if(sideOnly && !modpacks)
+        facetGroups << QString("[\"%1:required\",\"%1:optional\"]").arg(client ? "client_side" : "server_side");
 
     //One group per category, so results match all of them
     for(const QString& category : categories)
@@ -95,7 +95,7 @@ QString ModSearchQuery::curseForgeUrl() const
 
     //CurseForge API v1 /v1/mods/search has no server-side environment filter
     //parameter (its "Server Utility" category is a narrow topic tag that would
-    //exclude regular gameplay mods), so serverSideOnly only applies to Modrinth.
+    //exclude regular gameplay mods), so sideOnly only applies to Modrinth.
     query.addQueryItem("sortField", "2");
     query.addQueryItem("sortOrder", "desc");
     query.addQueryItem("index", QString::number(offset));

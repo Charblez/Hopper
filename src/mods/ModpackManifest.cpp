@@ -25,13 +25,13 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
         return manifest;
     }
 
-    //Never change the server; only matching packs are installed
+    //Never change the version or loader; only matching packs are installed
     const QJsonObject dependencies = arg_index.value("dependencies").toObject();
     const QString packVersion = dependencies.value("minecraft").toString();
-    const QString serverVersion = arg_target.gameVersion;
-    if(!packVersion.isEmpty() && packVersion != serverVersion)
+    const QString instanceVersion = arg_target.gameVersion;
+    if(!packVersion.isEmpty() && packVersion != instanceVersion)
     {
-        manifest.error = QObject::tr("It's for Minecraft %1, but the server runs %2").arg(packVersion, serverVersion);
+        manifest.error = QObject::tr("It's for Minecraft %1, but this is %2").arg(packVersion, instanceVersion);
         return manifest;
     }
 
@@ -51,7 +51,7 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
 
     if(!packLoader.isEmpty() && packLoader.toLower() != loaderName(arg_target.flavorInfo))
     {
-        manifest.error = QObject::tr("It needs %1, but the server runs %2").arg(packLoader, arg_target.flavorInfo.flavorString());
+        manifest.error = QObject::tr("It needs %1, but this runs %2").arg(packLoader, arg_target.flavorInfo.flavorString());
         return manifest;
     }
 
@@ -59,11 +59,11 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
     {
         const QJsonObject file = value.toObject();
 
-        //Client-only files are left out of a server
-        if(file.value("env").toObject().value("server").toString() == "unsupported") continue;
+        //Files made only for the other side are left out
+        if(file.value("env").toObject().value(arg_target.client ? "client" : "server").toString() == "unsupported") continue;
 
         const QString path = file.value("path").toString();
-        const QString target = ZipArchive::safeJoin(arg_target.serverDir, path);
+        const QString target = ZipArchive::safeJoin(arg_target.instanceDir, path);
         if(target.isEmpty())
         {
             manifest.error = QObject::tr("It contains an unsafe path: %1").arg(path);
@@ -101,7 +101,7 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
         manifest.downloads.append(task);
     }
 
-    manifest.overrideDirs = {QStringLiteral("overrides"), QStringLiteral("server-overrides")};
+    manifest.overrideDirs = {QStringLiteral("overrides"), arg_target.client ? QStringLiteral("client-overrides") : QStringLiteral("server-overrides")};
     return manifest;
 }
 
@@ -114,13 +114,13 @@ ModpackManifest ModpackManifest::fromCurseForgeManifest(const QJsonObject& arg_m
         return manifest;
     }
 
-    //Never change the server; only matching packs are installed
+    //Never change the version or loader; only matching packs are installed
     const QJsonObject minecraft = arg_manifest.value("minecraft").toObject();
     const QString packVersion = minecraft.value("version").toString();
-    const QString serverVersion = arg_target.gameVersion;
-    if(!packVersion.isEmpty() && packVersion != serverVersion)
+    const QString instanceVersion = arg_target.gameVersion;
+    if(!packVersion.isEmpty() && packVersion != instanceVersion)
     {
-        manifest.error = QObject::tr("It's for Minecraft %1, but the server runs %2").arg(packVersion, serverVersion);
+        manifest.error = QObject::tr("It's for Minecraft %1, but this is %2").arg(packVersion, instanceVersion);
         return manifest;
     }
 
@@ -137,7 +137,7 @@ ModpackManifest ModpackManifest::fromCurseForgeManifest(const QJsonObject& arg_m
     const QString packLoader = packLoaderId.section('-', 0, 0).toLower();
     if(!packLoader.isEmpty() && packLoader != loaderName(arg_target.flavorInfo))
     {
-        manifest.error = QObject::tr("It needs %1, but the server runs %2").arg(packLoaderId, arg_target.flavorInfo.flavorString());
+        manifest.error = QObject::tr("It needs %1, but this runs %2").arg(packLoaderId, arg_target.flavorInfo.flavorString());
         return manifest;
     }
 

@@ -10,7 +10,7 @@
 
 #include "src/console/ConsoleDocument.h"
 #include "src/logs/LogFileReader.h"
-#include "src/logs/ServerLogDocument.h"
+#include "src/logs/LogDocument.h"
 #include "src/players/PlayerLogLine.h"
 #include "src/server/ServerPlayerTracker.h"
 #include "tests/support/TestFiles.h"
@@ -76,12 +76,12 @@ void ConsoleLogTests::logReading()
     QVERIFY(tail.truncated);
     QCOMPARE(tail.text, QString("[12:00:03] [Server thread/INFO]: Done\n"));
 
-    ServerLogDocument document;
+    LogDocument document;
     document.setFilePath(dir.filePath("old.log.gz"));
     QCOMPARE(document.totalLines(), 5);
-    document.setLevels(ServerLogDocument::LEVEL_ERROR);
+    document.setLevels(LogDocument::LEVEL_ERROR);
     QCOMPARE(document.text(), QString("[12:00:02] [Server thread/ERROR]: Broke\n\tat some.Trace(Trace.java:1)"));
-    document.setLevels(ServerLogDocument::LEVEL_ALL);
+    document.setLevels(LogDocument::LEVEL_ALL);
     document.setSearchText("careful");
     QCOMPARE(document.shownLines(), 1);
 }

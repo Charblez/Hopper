@@ -63,7 +63,7 @@ QString ModpackFiles::extract(const QString& arg_archivePath, const QString& arg
 }
 
 QString ModpackFiles::applyOverrides(const QString& arg_extractDir,
-                                     const QString& arg_serverDir,
+                                     const QString& arg_instanceDir,
                                      const QStringList& arg_overrideDirs)
 {
     QString firstError;
@@ -73,7 +73,7 @@ QString ModpackFiles::applyOverrides(const QString& arg_extractDir,
         if(sourceDir.isEmpty() || !QFileInfo(sourceDir).isDir()) continue;
 
         QString error;
-        if(!mf_mergeDirectory(sourceDir, arg_serverDir, &error) && firstError.isEmpty()) firstError = error;
+        if(!mf_mergeDirectory(sourceDir, arg_instanceDir, &error) && firstError.isEmpty()) firstError = error;
     }
     return firstError;
 }

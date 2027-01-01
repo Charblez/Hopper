@@ -36,8 +36,10 @@ namespace ModpackReplies
     //when there is none. The caller fills in its name and target
     ModDownloadTask archive(const QByteArray& arg_data, const QString& arg_source, QString* argp_error);
 
-    //Server mods among a CurseForge pack's files; argp_ok is required
-    ModpackFileList curseForgeFiles(const QByteArray& arg_data, const QString& arg_serverDir, bool* argp_ok);
+    //What a CurseForge pack's files put into the instance: mods, plus resource
+    //packs and shaders for clients; argp_ok is required
+    ModpackFileList curseForgeFiles(const QByteArray& arg_data, const QString& arg_instanceDir,
+                                    bool arg_client, bool* argp_ok);
 
     //Replaces placeholder names and links; false on a malformed reply
     bool nameBlockedFiles(const QByteArray& arg_data, QVariantList* argp_blocked);

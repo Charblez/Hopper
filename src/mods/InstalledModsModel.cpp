@@ -170,7 +170,7 @@ void InstalledModsModel::setUpdateInfo(const QString& arg_fileName,
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-Server* InstalledModsModel::server() const { return mp_server; }
+GameInstance* InstalledModsModel::instance() const { return mp_instance; }
 QString InstalledModsModel::searchText() const { return m_searchText; }
 int InstalledModsModel::count() const { return m_rows.size(); }
 int InstalledModsModel::totalCount() const { return m_allRows.size(); }
@@ -178,28 +178,28 @@ int InstalledModsModel::conflictCount() const { return m_conflictCount; }
 
 QString InstalledModsModel::contentDirPath() const
 {
-    if(!mp_server) return {};
+    if(!mp_instance) return {};
 
-    const QString dirName = mp_server->flavorInfo().contentDirName();
+    const QString dirName = mp_instance->flavorInfo().contentDirName();
     if(dirName.isEmpty()) return {};
 
-    return mp_server->serverDir().absoluteFilePath(dirName);
+    return mp_instance->dir().absoluteFilePath(dirName);
 }
 
-void InstalledModsModel::setServer(Server* argp_server)
+void InstalledModsModel::setInstance(GameInstance* argp_instance)
 {
-    if(argp_server == mp_server) return;
+    if(argp_instance == mp_instance) return;
 
-    if(mp_server) mp_server->disconnect(this);
-    mp_server = argp_server;
+    if(mp_instance) mp_instance->disconnect(this);
+    mp_instance = argp_instance;
 
-    if(mp_server)
+    if(mp_instance)
     {
-        QObject::connect(mp_server, &Server::flavorInfoChanged, this, &InstalledModsModel::refresh);
-        QObject::connect(mp_server, &Server::serverDirChanged, this, &InstalledModsModel::refresh);
+        QObject::connect(mp_instance, &GameInstance::flavorInfoChanged, this, &InstalledModsModel::refresh);
+        QObject::connect(mp_instance, &GameInstance::dirChanged, this, &InstalledModsModel::refresh);
     }
 
-    emit serverChanged();
+    emit instanceChanged();
     refresh();
 }
 
