@@ -7,6 +7,7 @@
 //---------------------------------------------------------------------------
 
 #include <QObject>
+#include <QStringList>
 #include <QUrl>
 
 #include "../core/AppSettings.h"
@@ -57,6 +58,7 @@ public:
     Q_INVOKABLE QString localFilePath(const QUrl& arg_url) const;
     bool startupSupported() const;
     void attachWindow(QWindow* argp_window);
+    QStringList recoveryWarnings() const;
 
     //-----------------------------------------------------------------------
     // Functions
@@ -87,6 +89,9 @@ private:
     DesktopSettingsHandler* mp_desktopHandler = nullptr;
     bool m_savedLaunchOnBoot = false;
     QString m_savedServersDir;
+    QStringList m_recoveryWarnings;
+
+    bool mf_backupCorruptSettings(const QString& arg_fileName);
 
 signals:
     //-----------------------------------------------------------------------
@@ -100,4 +105,5 @@ signals:
     void homePageSettingsSaveFailed();
     void networkSettingsSaved();
     void networkSettingsSaveFailed();
+    void settingsRecovered(const QString& arg_message);
 };

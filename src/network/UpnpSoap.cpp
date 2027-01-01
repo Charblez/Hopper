@@ -14,8 +14,10 @@
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
-UpnpSoapResponse UpnpSoap::call(const UpnpService& arg_service, const QString& arg_action,
-                                const QList<QPair<QString, QString>>& arg_arguments)
+UpnpSoapResponse UpnpSoap::call(const UpnpService& arg_service,
+                                const QString& arg_action,
+                                const QList<QPair<QString, QString>>& arg_arguments,
+                                const std::atomic_bool* argp_cancel)
 {
     QByteArray body = "<?xml version=\"1.0\"?>"
                       "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" "
@@ -29,7 +31,8 @@ UpnpSoapResponse UpnpSoap::call(const UpnpService& arg_service, const QString& a
     const UpnpHttpResponse http = UpnpHttp::send(arg_service.controlUrl, "POST",
         {{"Content-Type", "text/xml; charset=\"utf-8\""},
          {"SOAPAction", "\"" + arg_service.type.toUtf8() + "#" + arg_action.toUtf8() + "\""}},
-        body);
+        body,
+        argp_cancel);
 
     UpnpSoapResponse response;
     QXmlStreamReader xml(http.body);

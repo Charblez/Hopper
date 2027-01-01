@@ -60,12 +60,20 @@ elseif(APPLE)
     )
 endif()
 
+set(HOPPER_PLATFORM_LIBS)
+if(WIN32)
+    list(APPEND HOPPER_PLATFORM_LIBS advapi32)
+elseif(APPLE)
+    list(APPEND HOPPER_PLATFORM_LIBS "-framework Security" "-framework CoreFoundation")
+endif()
+
 target_link_libraries(appHopper PRIVATE
     Qt6::Quick
     Qt6::Sql
     Qt6::Svg
     Qt6::Widgets
     ${HOPPER_ZLIB_TARGET}
+    ${HOPPER_PLATFORM_LIBS}
 )
 hopper_enable_warnings(appHopper)
 

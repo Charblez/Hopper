@@ -1,7 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: DownloadTests.h
 // Author: Charles Bassani
-// Description: Download integrity checks against a local HTTP server
+// Description: Download integrity, redirect, size limit, Retry-After and
+//              timeout checks against local HTTP servers
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -20,4 +21,9 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void downloadIntegrity();
+    void mavenSidecarVerification();
+    void crossOriginRedirectStripsSensitiveHeaders();
+    void replySizeLimit();
+    void retryAfterCap();
+    void downloaderTimeouts();
 };

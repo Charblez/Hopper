@@ -48,5 +48,10 @@ private:
     // Private Functions
     //-----------------------------------------------------------------------
     void mf_downloadInstaller(const QString& arg_artifactVersion);
+    void mf_fetchSha1AndDownload(const QString& arg_url, const QString& arg_installerPath);
+    void mf_downloadVerifiedInstaller(const QString& arg_url,
+                                      const QString& arg_installerPath,
+                                      const QByteArray& arg_expectedHex,
+                                      QCryptographicHash::Algorithm arg_algorithm);
     void mf_runInstaller(const QString& arg_installerPath);
 };
