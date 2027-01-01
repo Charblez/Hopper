@@ -7,10 +7,13 @@
 
 #include <QtTest>
 
+#include "src/core/HomePageSettings.h"
 #include "src/core/SettingsManager.h"
 #include "src/server/JsonServerMetadataHandler.h"
 #include "src/server/Server.h"
+#include "src/server/ServerFileActions.h"
 #include "src/server/ServerFilesGenerator.h"
+#include "src/server/ServerListProxyModel.h"
 #include "src/server/ServerManager.h"
 #include "tests/support/TestFiles.h"
 
@@ -151,4 +154,201 @@ void ServerSafetyTests::firstRunRecognisesSplitOutput()
     generator.start(server);
     QTRY_COMPARE(failed.count(), 1);
 #endif
+}
+
+void ServerSafetyTests::resetWorldRemovesDimensionsAndBlocksUnsafeNames()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QDir dir(directory.path());
+
+    //Removes overworld plus Paper/Spigot Nether and End folders
+    writeFile(dir.filePath("server.properties"), "level-name=myworld\n");
+    writeFile(dir.filePath("myworld/level.dat"), "overworld");
+    writeFile(dir.filePath("myworld_nether/level.dat"), "nether");
+    writeFile(dir.filePath("myworld_the_end/level.dat"), "end");
+    writeFile(dir.filePath("plugins/keep.txt"), "plugin");
+    QString error;
+    QVERIFY(ServerFileActions::resetWorld(dir, error));
+    QVERIFY(!QFileInfo::exists(dir.filePath("myworld")));
+    QVERIFY(!QFileInfo::exists(dir.filePath("myworld_nether")));
+    QVERIFY(!QFileInfo::exists(dir.filePath("myworld_the_end")));
+    QVERIFY(QFileInfo::exists(dir.filePath("plugins/keep.txt")));
+
+    //Partial reset (only _nether present) still succeeds; none present fails
+    writeFile(dir.filePath("myworld_nether/level.dat"), "nether2");
+    QVERIFY(ServerFileActions::resetWorld(dir, error));
+    QVERIFY(!QFileInfo::exists(dir.filePath("myworld_nether")));
+    QVERIFY(!ServerFileActions::resetWorld(dir, error));
+
+    //Protected folders and path tricks must all be refused without deleting anything
+    const QStringList protectedFolders = {"plugins", "mods", "config", "logs", "libraries",
+                                          "versions", "cache", "crash-reports", "debug", "bundler"};
+    for(const QString& folder : protectedFolders) writeFile(dir.filePath(folder + "/keep.txt"), "keep");
+    writeFile(dir.filePath("sub/world/keep.txt"), "keep");
+    writeFile(dir.filePath("regularfile"), "keep");
+
+    QStringList unsafeNames = {"", ".", "..", "../escape", "sub/world", "sub\\world",
+                               "/abs", "C:\\abs", "world:stream", "CON", "NUL",
+                               "PLUGINS", "plugins.", "plugins ", "regularfile"};
+    unsafeNames.append(protectedFolders);
+    for(const QString& unsafe : unsafeNames)
+    {
+        writeFile(dir.filePath("server.properties"), ("level-name=" + unsafe + "\n").toUtf8());
+        error.clear();
+        QVERIFY2(!ServerFileActions::resetWorld(dir, error), qPrintable("Expected refusal for: " + unsafe));
+        QVERIFY(!error.isEmpty());
+    }
+    for(const QString& folder : protectedFolders)
+        QVERIFY(QFileInfo::exists(dir.filePath(folder + "/keep.txt")));
+    QVERIFY(QFileInfo::exists(dir.filePath("sub/world/keep.txt")));
+    QVERIFY(QFileInfo::exists(dir.filePath("regularfile")));
+}
+
+void ServerSafetyTests::firstRunTimesOut()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    writeFile(directory.filePath("server.jar"), "jar");
+
+    Server server;
+    server.setServerDir(QDir(directory.path()));
+    server.setJavaBinary(QCoreApplication::applicationFilePath());
+    server.setJavaXms(512);
+    server.setJavaXmx(512);
+    server.setJavaArgs({"--hang"});
+
+    ServerFilesGenerator generator;
+    QSignalSpy generated(&generator, &ServerFilesGenerator::generated);
+    QSignalSpy failed(&generator, &ServerFilesGenerator::failed);
+    generator.start(server, 300);
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, 4000);
+    QCOMPARE(generated.count(), 0);
+    QVERIFY(failed.first().first().toString().contains("timed out", Qt::CaseInsensitive));
+
+    //Also times out if the server prints Done but ignores stop
+    server.setJavaArgs({"--ignore-stop"});
+    generator.start(server, 300);
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 2, 4000);
+    QCOMPARE(generated.count(), 0);
+    QVERIFY(failed.last().first().toString().contains("timed out", Qt::CaseInsensitive));
+}
+
+void ServerSafetyTests::shutdownCancelsCreationAndCleansPartialFolder()
+{
+    ServerManager& manager = ServerManager::instance();
+    manager.createServer("interrupted", release(), FlavorInfo::VANILLA);
+    QTRY_VERIFY(QFileInfo::exists(mf_path("interrupted")));
+    const QString id = mf_lastServer()->id();
+
+    manager.shutdown();
+    QVERIFY(!QFileInfo::exists(mf_path("interrupted")));
+
+    QString error;
+    QVERIFY(ServerFileActions::createServerFolder(QDir(mf_path("")), "interrupted", error));
+    QVERIFY(QDir(mf_path("interrupted")).removeRecursively());
+    QVERIFY(manager.deleteServer(id, "interrupted"));
+}
+
+void ServerSafetyTests::incompleteMarkerAllowsRecreatingFolder()
+{
+    const QDir serversDir(mf_path(""));
+    QVERIFY(serversDir.mkpath("stale"));
+    writeFile(mf_path("stale/" + QString::fromLatin1(ServerFileActions::INCOMPLETE_MARKER)), "");
+    QString error;
+    QVERIFY(ServerFileActions::createServerFolder(serversDir, "stale", error));
+    QVERIFY(!QFileInfo::exists(mf_path("stale/" + QString::fromLatin1(ServerFileActions::INCOMPLETE_MARKER))));
+    QVERIFY(QDir(mf_path("stale")).removeRecursively());
+
+    //Never reclaim a folder that has metadata.json even if the marker is present
+    QVERIFY(serversDir.mkpath("protected"));
+    writeFile(mf_path("protected/" + QString::fromLatin1(ServerFileActions::INCOMPLETE_MARKER)), "");
+    writeFile(mf_path("protected/metadata.json"), "{}");
+    QVERIFY(!ServerFileActions::createServerFolder(serversDir, "protected", error));
+    QVERIFY(QFileInfo::exists(mf_path("protected/metadata.json")));
+    QVERIFY(QDir(mf_path("protected")).removeRecursively());
+}
+
+void ServerSafetyTests::proxyPreservesPersistentIndexesRegisteredInLayoutAboutToBeChanged()
+{
+    Server* p_first = new Server;
+    p_first->setName("Alpha");
+    Server* p_second = new Server;
+    p_second->setName("Beta");
+
+    ServerListModel source;
+    source.setServers(new QList<Server*>({p_first, p_second}));
+    ServerListProxyModel proxy;
+    proxy.setSourceModel(&source);
+
+    auto* p_settings = SettingsManager::instance().homePageSettings();
+    const auto originalMode = p_settings->sortMode();
+    const auto originalDir = p_settings->sortDirection();
+    p_settings->setSortMode(HomePageSettings::ALPHABETICAL);
+    p_settings->setSortDirection(HomePageSettings::ASCENDING);
+    QCOMPARE(proxy.data(proxy.index(0, 0), ServerListModel::MODEL_DATA_ROLE).value<Server*>(), p_first);
+
+    QPersistentModelIndex tracked;
+    int layoutSignals = 0;
+    QObject::connect(&proxy, &QAbstractItemModel::layoutAboutToBeChanged, &proxy, [&]()
+    {
+        ++layoutSignals;
+        tracked = proxy.index(0, 0);
+    });
+
+    p_settings->setSortDirection(HomePageSettings::DESCENDING);
+    QCOMPARE(layoutSignals, 1);
+    QVERIFY(tracked.isValid());
+    QCOMPARE(tracked.row(), 1);
+    QCOMPARE(proxy.data(tracked, ServerListModel::MODEL_DATA_ROLE).value<Server*>(), p_first);
+
+    p_settings->setSortMode(originalMode);
+    p_settings->setSortDirection(originalDir);
+    source.setServers(nullptr);
+}
+
+void ServerSafetyTests::modpackInstallBlocksStartResetDeleteAndDirChange()
+{
+    ServerManager& manager = ServerManager::instance();
+    const QString world = mf_path("mp/world");
+    QVERIFY(QDir().mkpath(world));
+
+    Server saved;
+    saved.setName("mp");
+    saved.setServerDir(QDir(mf_path("mp")));
+    saved.setVersionInfo(release());
+    QVERIFY(JsonServerMetadataHandler::saveMetadata(saved));
+    writeFile(mf_path("mp/eula.txt"), "eula=true");
+    writeFile(mf_path("mp/server.jar"), "jar");
+    writeFile(mf_path("mp/server.properties"), "level-name=world\n");
+
+    manager.reset();
+    Server* p_server = mf_lastServer();
+    QVERIFY(p_server);
+    QSignalSpy actionFinished(&manager, &ServerManager::serverActionFinished);
+    QSignalSpy installingChanged(p_server, &Server::modpackInstallingChanged);
+
+    p_server->setModpackInstalling(true);
+    QCOMPARE(installingChanged.count(), 1);
+    p_server->setModpackInstalling(true);
+    QCOMPARE(installingChanged.count(), 1);
+    QVERIFY(!manager.canChangeServersDirectory());
+
+    manager.startServer(p_server->id());
+    QCOMPARE(manager.activeServers(), 0);
+    QCOMPARE(p_server->status(), Server::STOPPED);
+    QCOMPARE(actionFinished.count(), 1);
+    QCOMPARE(actionFinished.last()[1].toString(), QStringLiteral("start"));
+    QVERIFY(!actionFinished.last()[2].toBool());
+
+    QVERIFY(!manager.resetWorld(p_server->id(), "mp"));
+    QVERIFY(QFileInfo::exists(world));
+    QVERIFY(!manager.deleteServer(p_server->id(), "mp"));
+    QVERIFY(QFileInfo::exists(mf_path("mp")));
+
+    p_server->setModpackInstalling(false);
+    QCOMPARE(installingChanged.count(), 2);
+    QVERIFY(manager.canChangeServersDirectory());
+    QVERIFY(manager.resetWorld(p_server->id(), "mp"));
+    QVERIFY(manager.deleteServer(p_server->id(), "mp"));
 }

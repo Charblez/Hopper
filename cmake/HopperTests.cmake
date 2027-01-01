@@ -30,6 +30,7 @@ qt_add_executable(featureTests ${test_sources}
     tests/features/LaunchTests.cpp
     tests/features/LiveTests.cpp
     tests/features/PlayerDataTests.cpp
+    tests/features/PlayerPerfTests.cpp
     tests/features/PropertiesTests.cpp
     tests/features/ZipArchiveTests.cpp
     tests/support/StaticHttpServer.cpp

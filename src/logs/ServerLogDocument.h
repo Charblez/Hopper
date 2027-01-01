@@ -11,6 +11,8 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <atomic>
+#include <memory>
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -29,6 +31,7 @@ class ServerLogDocument : public QObject
     Q_PROPERTY(int shownLines READ shownLines NOTIFY textChanged)
     Q_PROPERTY(bool truncated READ truncated NOTIFY textChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY textChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -47,6 +50,7 @@ public:
     // Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ServerLogDocument(QObject* argp_parent = nullptr);
+    ~ServerLogDocument();
 
     //-----------------------------------------------------------------------
     // Invokable Functions
@@ -70,6 +74,7 @@ public:
     int shownLines() const;
     bool truncated() const;
     QString errorText() const;
+    bool loading() const;
 
     void setFilePath(const QString& arg_path);
     void setLevels(int arg_levels);
@@ -79,6 +84,9 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
+    void mf_startLoad(bool arg_clearCurrent);
+    void mf_cancelPending();
+    void mf_setLoading(bool arg_loading);
     void mf_applyFilter();
     void mf_watch();
 
@@ -95,6 +103,9 @@ private:
     int m_shownLines = 0;
     bool m_truncated = false;
     QString m_errorText;
+    bool m_loading = false;
+    quint64 m_generation = 0;
+    std::shared_ptr<std::atomic_bool> m_cancelFlag;
 
     QFileSystemWatcher m_watcher;
     QTimer m_reloadTimer;
@@ -107,4 +118,5 @@ signals:
     void levelsChanged();
     void searchTextChanged();
     void textChanged();
+    void loadingChanged();
 };

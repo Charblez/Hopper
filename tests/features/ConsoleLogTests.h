@@ -21,4 +21,5 @@ private slots:
     //-----------------------------------------------------------------------
     void playerTrackerAndConsoleDocument();
     void logReading();
+    void asyncGzipLogLoadingAndCancellation();
 };

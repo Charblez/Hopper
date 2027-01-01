@@ -224,6 +224,8 @@ void ServerListProxyModel::mf_rebuildSort()
 {
     if(!sourceModel() || m_rows.size() < 2) return;
 
+    emit layoutAboutToBeChanged({}, QAbstractItemModel::VerticalSortHint);
+
     const QModelIndexList oldProxyIndexes = persistentIndexList();
 
     QList<QPersistentModelIndex> sourceIndexes;
@@ -233,8 +235,6 @@ void ServerListProxyModel::mf_rebuildSort()
     {
         sourceIndexes.append(QPersistentModelIndex(mapToSource(proxyIndex)));
     }
-
-    emit layoutAboutToBeChanged({}, QAbstractItemModel::VerticalSortHint);
 
     mf_sortRows();
 

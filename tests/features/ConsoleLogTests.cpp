@@ -77,11 +77,60 @@ void ConsoleLogTests::logReading()
     QCOMPARE(tail.text, QString("[12:00:03] [Server thread/INFO]: Done\n"));
 
     ServerLogDocument document;
+    QSignalSpy loadingChanged(&document, &ServerLogDocument::loadingChanged);
     document.setFilePath(dir.filePath("old.log.gz"));
-    QCOMPARE(document.totalLines(), 5);
+    QTRY_COMPARE(document.totalLines(), 5);
+    QVERIFY(!document.loading());
+    QVERIFY(loadingChanged.count() >= 2);
     document.setLevels(ServerLogDocument::LEVEL_ERROR);
     QCOMPARE(document.text(), QString("[12:00:02] [Server thread/ERROR]: Broke\n\tat some.Trace(Trace.java:1)"));
     document.setLevels(ServerLogDocument::LEVEL_ALL);
     document.setSearchText("careful");
     QCOMPARE(document.shownLines(), 1);
+}
+
+void ConsoleLogTests::asyncGzipLogLoadingAndCancellation()
+{
+    QTemporaryDir directory;
+    const QDir dir(directory.path());
+
+    //Build a ~4 MB log compressed with gzip so streaming tail truncation is exercised
+    QByteArray bigLog;
+    bigLog.reserve(4 * 1024 * 1024 + 1024);
+    for(int i = 0; bigLog.size() < 4 * 1024 * 1024; ++i)
+        bigLog += QByteArray("[12:00:00] [Server thread/INFO]: line ") + QByteArray::number(i) + " padding-text-0123456789\n";
+    bigLog += "[12:00:59] [Server thread/INFO]: FINAL_SENTINEL\n";
+
+    writeFile(dir.filePath("big.log.gz"), gzip(bigLog));
+    writeFile(dir.filePath("small.log"), "[12:01:00] [Server thread/INFO]: SMALL_ONLY\n");
+    writeFile(dir.filePath("corrupt.log.gz"), "not valid gzip bytes");
+
+    {
+        ServerLogDocument document;
+        document.setFilePath(dir.filePath("big.log.gz"));
+        QVERIFY(document.loading());
+        QTRY_VERIFY_WITH_TIMEOUT(!document.loading(), 10000);
+        QVERIFY(document.truncated());
+        QVERIFY(document.errorText().isEmpty());
+        QVERIFY(document.text().contains("FINAL_SENTINEL"));
+        QVERIFY(!document.text().contains("line 0 "));
+
+        //Switching files mid-load must let the newer file win
+        document.setFilePath(dir.filePath("big.log.gz"));
+        document.setFilePath(dir.filePath("small.log"));
+        QTRY_VERIFY_WITH_TIMEOUT(!document.loading(), 5000);
+        QCOMPARE(document.totalLines(), 1);
+        QCOMPARE(document.text(), QString("[12:01:00] [Server thread/INFO]: SMALL_ONLY"));
+
+        //Corrupt archive reports an error without hanging
+        document.setFilePath(dir.filePath("corrupt.log.gz"));
+        QTRY_VERIFY_WITH_TIMEOUT(!document.loading(), 5000);
+        QVERIFY(!document.errorText().isEmpty());
+    }
+
+    //Destroying mid-load must cancel safely without crashing
+    auto* p_ephemeral = new ServerLogDocument;
+    p_ephemeral->setFilePath(dir.filePath("big.log.gz"));
+    delete p_ephemeral;
+    QTest::qWait(100);
 }

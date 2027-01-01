@@ -24,12 +24,20 @@ class ServerFileActions
 {
 public:
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr const char* INCOMPLETE_MARKER = ".hopper-incomplete";
+
+    //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
     ServerFileActions() = delete;
 
     //Fails when the folder exists or the name isn't that of a direct child
     static bool createServerFolder(const QDir& arg_serversDir, const QString& arg_folderName, QString& arg_error);
+
+    //Removes a partially created server folder, or marks it so a retry can reclaim it
+    static void removeOrMarkIncomplete(const QDir& arg_serverDir, const QString& arg_serverName);
 
     //Both save the metadata file and restore the server's values if that fails
     static bool rename(Server& arg_server, const QString& arg_name, QString& arg_error);

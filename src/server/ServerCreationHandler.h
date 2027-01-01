@@ -36,6 +36,7 @@ public:
     // Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ServerCreationHandler(QObject* argp_parent = nullptr);
+    ~ServerCreationHandler();
 
     //-----------------------------------------------------------------------
     // Public Functions
@@ -67,6 +68,7 @@ private:
     void mf_nextStep();
     void mf_setProgress(const QString& arg_status, int arg_percentage);
     void mf_handleCreationError(const QString& arg_reason);
+    void mf_stopWorkers();
     void mf_cleanup();
 
     //-----------------------------------------------------------------------

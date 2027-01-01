@@ -29,6 +29,12 @@ private slots:
     void cancelAndDeleteDuringCreation();
     void metadataSurvivesReload();
     void firstRunRecognisesSplitOutput();
+    void resetWorldRemovesDimensionsAndBlocksUnsafeNames();
+    void firstRunTimesOut();
+    void shutdownCancelsCreationAndCleansPartialFolder();
+    void incompleteMarkerAllowsRecreatingFolder();
+    void proxyPreservesPersistentIndexesRegisteredInLayoutAboutToBeChanged();
+    void modpackInstallBlocksStartResetDeleteAndDirChange();
 
 private:
     //-----------------------------------------------------------------------

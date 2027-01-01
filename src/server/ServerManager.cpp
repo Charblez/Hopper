@@ -8,6 +8,7 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QProcess>
+#include <utility>
 
 #include "../core/Logging.h"
 #include "../core/SettingsManager.h"
@@ -40,20 +41,11 @@ void ServerManager::createServer(const QString& arg_serverName,
                                  const QString& arg_javaArgs,
                                  const QString& arg_javaBinary)
 {
-    FlavorInfo info = { .flavor = arg_flavor,
-                        .build = arg_build,
-                        .loader = arg_loader,
-                        .installer = arg_installer };
+    FlavorInfo info = {.flavor = arg_flavor, .build = arg_build, .loader = arg_loader, .installer = arg_installer};
 
     ServerCreationHandler* p_sch = new ServerCreationHandler(this);
-    Server* p_server = p_sch->create(arg_serverName,
-                                     arg_version,
-                                     info,
-                                     arg_iconPath,
-                                     arg_javaXms,
-                                     arg_javaXmx,
-                                     QProcess::splitCommand(arg_javaArgs),
-                                     arg_javaBinary);
+    Server* p_server = p_sch->create(arg_serverName, arg_version, info, arg_iconPath,
+                                     arg_javaXms, arg_javaXmx, QProcess::splitCommand(arg_javaArgs), arg_javaBinary);
 
     if(!p_server)
     {
@@ -338,7 +330,17 @@ void ServerManager::reset()
     mf_updateTotalServers();
 }
 
-void ServerManager::shutdown() { m_processController.shutdown(); }
+void ServerManager::shutdown()
+{
+    const auto handlers = std::exchange(m_creationHandlerLUT, {});
+    for(ServerCreationHandler* p_sch : handlers)
+    {
+        p_sch->disconnect(this);
+        p_sch->cancel();
+        p_sch->deleteLater();
+    }
+    m_processController.shutdown();
+}
 
 //---------------------------------------------------------------------------
 // Getters/Setters

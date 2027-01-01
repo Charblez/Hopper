@@ -105,4 +105,6 @@ signals:
     // Signals
     //-----------------------------------------------------------------------
     void changed();
+    void chatChanged(const QString& arg_playerName);
+    void onlineChanged(const QStringList& arg_affectedNames);
 };

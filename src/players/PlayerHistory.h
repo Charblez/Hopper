@@ -54,6 +54,7 @@ public:
     // Getters/Setters
     //-----------------------------------------------------------------------
     const QList<Entry>& entries() const;
+    const Entry* find(const QString& arg_uuid, const QString& arg_name) const;
 
 private:
     //-----------------------------------------------------------------------

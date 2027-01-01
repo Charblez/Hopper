@@ -5,7 +5,11 @@
 #include "PlayerManager.h"
 //---------------------------------------------------------------------------
 
+#include <QDateTime>
 #include <QFileInfo>
+#include <QSet>
+#include <QThread>
+#include <utility>
 
 #include "src/core/Logging.h"
 #include "src/players/PlayerActivity.h"
@@ -16,6 +20,57 @@
 // Macros
 //---------------------------------------------------------------------------
 #define READ_DELAY_MS 150
+#define REBUILD_DELAY_MS 100
+#define SYNC_READ_MAX_BYTES (256 * 1024)
+
+//---------------------------------------------------------------------------
+// Internal Structs
+//---------------------------------------------------------------------------
+namespace
+{
+    struct ReadResult
+    {
+        PlayerRecord::Lists lists;
+        bool whitelistOn = false;
+        QStringList unreadable;
+        QStringList errors;
+        bool cancelled = false;
+    };
+
+    bool sf_readLists(const QDir& arg_dir, PlayerRecord::Lists& arg_lists,
+                      bool arg_includeLastPlayed, bool& arg_whitelistOn,
+                      QStringList& arg_unreadable, QStringList& arg_errors,
+                      std::atomic_bool* argp_cancel = nullptr)
+    {
+        if(argp_cancel && argp_cancel->load(std::memory_order_relaxed)) return false;
+
+        if(arg_includeLastPlayed) arg_lists.lastPlayed = PlayerListFile::lastPlayed(arg_dir);
+        const auto read = [&](PlayerListFile::eKind arg_kind, QList<PlayerListFile::Entry>& arg_entries)
+        {
+            if(argp_cancel && argp_cancel->load(std::memory_order_relaxed)) return false;
+            QString error;
+            if(PlayerListFile::read(arg_dir, arg_kind, arg_entries, &error)) return true;
+            arg_unreadable.append(PlayerListFile::fileName(arg_kind));
+            arg_errors.append(error);
+            return true;
+        };
+        if(!read(PlayerListFile::NAME_CACHE, arg_lists.cached)) return false;
+        if(!read(PlayerListFile::OPS, arg_lists.ops)) return false;
+        if(!read(PlayerListFile::WHITELIST, arg_lists.whitelisted)) return false;
+        if(!read(PlayerListFile::BANS, arg_lists.banned)) return false;
+        if(argp_cancel && argp_cancel->load(std::memory_order_relaxed)) return false;
+
+        arg_whitelistOn = ServerPropertiesFile::value(arg_dir.filePath("server.properties"), "white-list") == "true";
+        return true;
+    }
+
+    bool sf_hasPlayerDataDir(const QDir& arg_dir)
+    {
+        const QDir world(arg_dir.filePath(ServerPropertiesFile::value(
+            arg_dir.filePath("server.properties"), "level-name", "world")));
+        return world.exists("playerdata") || world.exists("players/data");
+    }
+}
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -26,13 +81,25 @@ PlayerManager::PlayerManager(QObject* argp_parent)
     //One change often touches several files, and a server may still be writing
     m_readTimer.setSingleShot(true);
     m_readTimer.setInterval(READ_DELAY_MS);
-    QObject::connect(&m_readTimer, &QTimer::timeout, this, &PlayerManager::mf_readFiles);
+    QObject::connect(&m_readTimer, &QTimer::timeout, this, [this]() { mf_readFilesAsync(m_needLastPlayed); });
     QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_readTimer, qOverload<>(&QTimer::start));
     QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_readTimer, qOverload<>(&QTimer::start));
 
+    m_rebuildTimer.setSingleShot(true);
+    m_rebuildTimer.setInterval(REBUILD_DELAY_MS);
+    QObject::connect(&m_rebuildTimer, &QTimer::timeout, this, &PlayerManager::mf_rebuild);
+
     m_confirmTimer.setSingleShot(true);
     QObject::connect(&m_confirmTimer, &QTimer::timeout, this, &PlayerManager::mf_giveUpWaiting);
-    QObject::connect(mp_skins, &PlayerSkins::ready, this, &PlayerManager::mf_rebuild);
+    QObject::connect(mp_skins, &PlayerSkins::ready, this, &PlayerManager::mf_onSkinReady);
+}
+
+PlayerManager::~PlayerManager()
+{
+    m_readTimer.stop();
+    m_rebuildTimer.stop();
+    m_confirmTimer.stop();
+    mf_cancelRead();
 }
 
 //---------------------------------------------------------------------------
@@ -94,6 +161,9 @@ void PlayerManager::setServer(Server* argp_server)
 {
     if(argp_server == mp_server) return;
 
+    mf_cancelRead();
+    m_readTimer.stop();
+    m_rebuildTimer.stop();
     if(mp_server)
     {
         mp_server->disconnect(this);
@@ -103,9 +173,12 @@ void PlayerManager::setServer(Server* argp_server)
     mf_setPending({});
     if(mp_server)
     {
+        PlayerActivity* p_activity = mp_server->playerActivity();
         QObject::connect(mp_server, &Server::statusChanged, this, &PlayerManager::editableChanged);
         QObject::connect(mp_server, &Server::serverDirChanged, this, &PlayerManager::mf_openServer);
-        QObject::connect(mp_server->playerActivity(), &PlayerActivity::changed, this, &PlayerManager::mf_rebuild);
+        QObject::connect(p_activity, &PlayerActivity::changed, &m_rebuildTimer, qOverload<>(&QTimer::start));
+        QObject::connect(p_activity, &PlayerActivity::chatChanged, this, &PlayerManager::mf_onChatChanged);
+        QObject::connect(p_activity, &PlayerActivity::onlineChanged, this, &PlayerManager::mf_onOnlineChanged);
     }
 
     emit serverChanged();
@@ -127,13 +200,44 @@ void PlayerManager::setSelectedKey(const QString& arg_key)
 //---------------------------------------------------------------------------
 void PlayerManager::mf_openServer()
 {
-    //Later dates come from the history, which follows the console
+    mf_cancelRead();
+    m_readTimer.stop();
+    m_rebuildTimer.stop();
     m_lists = {};
-    if(mp_server) m_lists.lastPlayed = PlayerListFile::lastPlayed(mp_server->serverDir());
-    mf_readFiles();
+    if(!mp_server)
+    {
+        mf_watchFiles();
+        mf_rebuild();
+        return;
+    }
+
+    //Keep small servers immediate while loading large JSON lists and playerdata/ off the UI thread
+    m_needLastPlayed = sf_hasPlayerDataDir(mp_server->serverDir());
+    if(mf_listFilesBytes() > SYNC_READ_MAX_BYTES)
+    {
+        m_needLastPlayed = true;
+        mp_players->setPlayers({});
+        mf_watchFiles();
+        mf_readFilesAsync(true);
+        return;
+    }
+
+    mf_readFilesSync();
+    if(m_needLastPlayed) mf_readFilesAsync(true);
 }
 
-void PlayerManager::mf_readFiles()
+qint64 PlayerManager::mf_listFilesBytes() const
+{
+    if(!mp_server) return 0;
+    const QDir dir = mp_server->serverDir();
+    qint64 total = 0;
+    for(const PlayerListFile::eKind kind : {PlayerListFile::NAME_CACHE, PlayerListFile::OPS,
+                                            PlayerListFile::WHITELIST, PlayerListFile::BANS})
+        total += QFileInfo(dir.filePath(PlayerListFile::fileName(kind))).size();
+    return total;
+}
+
+void PlayerManager::mf_readFilesSync()
 {
     if(!mp_server)
     {
@@ -141,32 +245,77 @@ void PlayerManager::mf_readFiles()
         return;
     }
 
-    //A list that can't be read keeps its last contents
     QStringList unreadable;
-    const QDir dir = mp_server->serverDir();
-    const auto read = [&dir, &unreadable](PlayerListFile::eKind arg_kind, QList<PlayerListFile::Entry>& arg_entries)
-    {
-        QString error;
-        if(PlayerListFile::read(dir, arg_kind, arg_entries, &error)) return;
-        unreadable.append(PlayerListFile::fileName(arg_kind));
-        qCWarning(FS) << "Couldn't read" << unreadable.last() << ":" << error;
-    };
-    read(PlayerListFile::NAME_CACHE, m_lists.cached);
-    read(PlayerListFile::OPS, m_lists.ops);
-    read(PlayerListFile::WHITELIST, m_lists.whitelisted);
-    read(PlayerListFile::BANS, m_lists.banned);
+    QStringList errors;
+    bool whitelistOn = m_whitelistOn;
+    sf_readLists(mp_server->serverDir(), m_lists, false, whitelistOn, unreadable, errors);
+    for(qsizetype i = 0; i < unreadable.size(); ++i)
+        qCWarning(FS) << "Couldn't read" << unreadable[i] << ":" << errors[i];
+    mf_applyReadResult(m_lists, whitelistOn, unreadable);
+}
 
-    const QString problem = unreadable.isEmpty() ? QString() : tr("Couldn't read %1.").arg(unreadable.join(", "));
+void PlayerManager::mf_readFilesAsync(bool arg_includeLastPlayed)
+{
+    if(!mp_server) return;
+
+    mf_cancelRead();
+    const QDir dir = mp_server->serverDir();
+    const PlayerRecord::Lists previousLists = m_lists;
+    const quint64 generation = m_readGeneration;
+    auto cancelFlag = std::make_shared<std::atomic_bool>(false);
+    m_readCancel = cancelFlag;
+    auto p_result = std::make_shared<ReadResult>();
+    p_result->lists = previousLists;
+
+    QThread* p_worker = QThread::create([dir, arg_includeLastPlayed, cancelFlag, p_result]()
+    {
+        if(!sf_readLists(dir, p_result->lists, arg_includeLastPlayed, p_result->whitelistOn,
+                         p_result->unreadable, p_result->errors, cancelFlag.get()))
+            p_result->cancelled = true;
+    });
+
+    QObject::connect(p_worker, &QThread::finished, p_worker, &QObject::deleteLater);
+    QObject::connect(p_worker, &QThread::finished, this, [this, generation, arg_includeLastPlayed, p_result]()
+    {
+        if(generation != m_readGeneration || p_result->cancelled || !mp_server) return;
+        m_readCancel.reset();
+        if(arg_includeLastPlayed) m_needLastPlayed = false;
+        for(qsizetype i = 0; i < p_result->unreadable.size(); ++i)
+            qCWarning(FS) << "Couldn't read" << p_result->unreadable[i] << ":" << p_result->errors[i];
+        mf_applyReadResult(p_result->lists, p_result->whitelistOn, p_result->unreadable);
+    });
+    p_worker->start();
+}
+
+void PlayerManager::mf_refreshAfterEdit()
+{
+    if(mf_listFilesBytes() > SYNC_READ_MAX_BYTES) mf_readFilesAsync(m_needLastPlayed);
+    else mf_readFilesSync();
+}
+
+void PlayerManager::mf_cancelRead()
+{
+    ++m_readGeneration;
+    if(m_readCancel)
+    {
+        m_readCancel->store(true, std::memory_order_relaxed);
+        m_readCancel.reset();
+    }
+}
+
+void PlayerManager::mf_applyReadResult(const PlayerRecord::Lists& arg_lists, bool arg_whitelistOn,
+                                       const QStringList& arg_unreadable)
+{
+    m_lists = arg_lists;
+    const QString problem = arg_unreadable.isEmpty() ? QString() : tr("Couldn't read %1.").arg(arg_unreadable.join(", "));
     if(problem != m_problem)
     {
         m_problem = problem;
         emit problemChanged();
     }
-
-    const bool whitelistOn = ServerPropertiesFile::value(dir.filePath("server.properties"), "white-list") == "true";
-    if(whitelistOn != m_whitelistOn)
+    if(arg_whitelistOn != m_whitelistOn)
     {
-        m_whitelistOn = whitelistOn;
+        m_whitelistOn = arg_whitelistOn;
         emit whitelistOnChanged();
     }
 
@@ -179,6 +328,7 @@ void PlayerManager::mf_watchFiles()
     //Replaced files drop off the watch list, so start over each time
     if(!m_watcher.files().isEmpty()) m_watcher.removePaths(m_watcher.files());
     if(!m_watcher.directories().isEmpty()) m_watcher.removePaths(m_watcher.directories());
+    if(!mp_server) return;
 
     //The folder catches files being created or replaced
     const QDir dir = mp_server->serverDir();
@@ -192,6 +342,7 @@ void PlayerManager::mf_watchFiles()
 
 void PlayerManager::mf_rebuild()
 {
+    m_rebuildTimer.stop();
     QList<PlayerRecord> players;
     if(mp_server) players = PlayerRecord::collect(m_lists, mp_server->onlinePlayers(), mp_server->playerActivity());
     for(PlayerRecord& player : players)

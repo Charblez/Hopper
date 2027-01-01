@@ -14,6 +14,7 @@
 #include <QJsonDocument>
 #include <QTextStream>
 #include <QThread>
+#include <cstdio>
 
 #include "src/server/Server.h"
 #include "src/server/ServerProcessHandler.h"
@@ -69,6 +70,29 @@ namespace
                 }
             }
             return 1;
+        }
+
+        if(arguments.contains("--hang"))
+        {
+            QTextStream(stdout) << "Starting server...\n" << Qt::flush;
+            QThread::msleep(60000);
+            return 1;
+        }
+
+        if(arguments.contains("--ignore-stop"))
+        {
+            QTextStream(stdout) << "Done (0.1s)! For help, type \"help\"\n" << Qt::flush;
+            QThread::msleep(60000);
+            return 1;
+        }
+
+        if(arguments.contains("--close-stdin"))
+        {
+            QTextStream(stdout) << "Done (0.1s)! For help, type \"help\"\n" << Qt::flush;
+            std::fclose(stdin);
+            writeInWorkingDirectory("stdin-closed");
+            QThread::msleep(10000);
+            return 0;
         }
 
         if(arguments.contains("--fail-startup"))

@@ -29,6 +29,16 @@
 ServerCreationHandler::ServerCreationHandler(QObject *argp_parent)
     : QObject(argp_parent) {}
 
+ServerCreationHandler::~ServerCreationHandler()
+{
+    mf_stopWorkers();
+    if(m_ownsServerDir)
+    {
+        ServerFileActions::removeOrMarkIncomplete(m_serverDir, m_serverName);
+        m_ownsServerDir = false;
+    }
+}
+
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
@@ -316,16 +326,8 @@ void ServerCreationHandler::mf_handleCreationError(const QString& arg_reason)
     emit serverCreationFailed(arg_reason + ": " + m_serverName);
 }
 
-void ServerCreationHandler::mf_cleanup()
+void ServerCreationHandler::mf_stopWorkers()
 {
-    //Debug announcement
-    qCDebug(SERVER) << "Cleaning up server files for" << m_serverName;
-
-    //Set status to broken
-    mp_server->setStatusMessage("");
-    mp_server->setStatus(Server::BROKEN);
-
-    //Stop downloader
     if(mp_downloader)
     {
         mp_downloader->disconnect(this);
@@ -333,8 +335,6 @@ void ServerCreationHandler::mf_cleanup()
         mp_downloader->deleteLater();
         mp_downloader = nullptr;
     }
-
-    //Stop generating files
     if(mp_filesGenerator)
     {
         mp_filesGenerator->disconnect(this);
@@ -342,13 +342,17 @@ void ServerCreationHandler::mf_cleanup()
         mp_filesGenerator->deleteLater();
         mp_filesGenerator = nullptr;
     }
+}
 
-    //Clear the folder, unless creation stopped before this handler made it
-    if(m_ownsServerDir && !m_serverDir.removeRecursively())
-        qCWarning(SERVER) << "Failed to cleanup server folder for" << m_serverName;
-    else mf_releaseServerDir();
+void ServerCreationHandler::mf_cleanup()
+{
+    qCDebug(SERVER) << "Cleaning up server files for" << m_serverName;
+    mp_server->setStatusMessage("");
+    mp_server->setStatus(Server::BROKEN);
 
-    //Set flags
+    mf_stopWorkers();
+    if(m_ownsServerDir) ServerFileActions::removeOrMarkIncomplete(m_serverDir, m_serverName);
+    mf_releaseServerDir();
     m_creating = false;
     m_pendingEULA = false;
 }

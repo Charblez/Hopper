@@ -96,6 +96,24 @@ void PlayerHistory::record(const QString& arg_uuid, const QString& arg_name,
 //---------------------------------------------------------------------------
 const QList<PlayerHistory::Entry>& PlayerHistory::entries() const { return m_entries; }
 
+const PlayerHistory::Entry* PlayerHistory::find(const QString& arg_uuid, const QString& arg_name) const
+{
+    const QString uuid = PlayerIdentity::normalizedUuid(arg_uuid);
+    if(!uuid.isEmpty())
+    {
+        for(const Entry& entry : m_entries)
+            if(entry.uuid == uuid) return &entry;
+    }
+
+    for(const Entry& entry : m_entries)
+    {
+        if(entry.name.compare(arg_name, Qt::CaseInsensitive) != 0) continue;
+        if(!uuid.isEmpty() && !entry.uuid.isEmpty()) continue;
+        return &entry;
+    }
+    return nullptr;
+}
+
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------

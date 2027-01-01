@@ -5,6 +5,8 @@
 #include "PlayerActivity.h"
 //---------------------------------------------------------------------------
 
+#include <QSet>
+
 #include "src/core/Logging.h"
 #include "src/players/PlayerIdentity.h"
 #include "src/players/PlayerLogLine.h"
@@ -45,7 +47,7 @@ void PlayerActivity::processLine(const PlayerLogLine& arg_line)
         QList<ChatLine>& lines = m_chat[key];
         lines.append({QDateTime::currentDateTime(), arg_line.text});
         if(lines.size() > MAX_CHAT_LINES) lines.removeFirst();
-        emit changed();
+        emit chatChanged(arg_line.name);
     }
 }
 
@@ -85,23 +87,33 @@ void PlayerActivity::mf_onOnlinePlayersChanged()
     history();    //Loads before the first change
     const QDateTime now = QDateTime::currentDateTime();
 
-    QStringList online;
+    QSet<QString> online;
+    QStringList affected;
     const QStringList names = m_server.onlinePlayers();
+    online.reserve(names.size());
     for(const QString& name : names)
     {
         const QString key = name.toLower();
-        online.append(key);
+        online.insert(key);
         if(m_sessions.contains(key)) continue;
         m_sessions.insert(key, {name, now});
         m_history.record(uuidOf(name), name, now);
+        affected.append(name);
     }
 
     const QStringList keys = m_sessions.keys();
     for(const QString& key : keys)
-        if(!online.contains(key)) mf_endSession(key);
+    {
+        if(!online.contains(key))
+        {
+            affected.append(m_sessions.value(key).name);
+            mf_endSession(key);
+        }
+    }
 
+    if(affected.isEmpty()) return;
     m_saveTimer.start();
-    emit changed();
+    emit onlineChanged(affected);
 }
 
 void PlayerActivity::mf_onStatusChanged()

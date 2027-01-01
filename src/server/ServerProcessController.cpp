@@ -5,6 +5,11 @@
 #include "ServerProcessController.h"
 //---------------------------------------------------------------------------
 
+#include <QEventLoop>
+#include <QPointer>
+#include <QTimer>
+#include <algorithm>
+
 #include "../core/SettingsManager.h"
 #include "../server/Server.h"
 #include "../server/ServerProcessHandler.h"
@@ -78,14 +83,62 @@ void ServerProcessController::writeLine(const QString& arg_id, const QString& ar
         mf_appendConsole(arg_id, (QStringLiteral("> ") + trimmed + '\n').toUtf8(), false);
 }
 
-void ServerProcessController::shutdown()
+void ServerProcessController::shutdown(int arg_graceMs)
 {
     const auto handlers = m_processHandlerLUT.values();
-    for(auto* handler : handlers)
+    if(handlers.isEmpty()) return;
+
+    //Initiate detach or stop across all running servers in parallel
+    const bool detach = SettingsManager::instance().appSettings()->detachServersOnClose();
+    QList<QPointer<ServerProcessHandler>> stopping;
+    for(ServerProcessHandler* p_sph : handlers)
     {
-        if(SettingsManager::instance().appSettings()->detachServersOnClose()) handler->detachOnExit();
-        else handler->stopAndWait();
+        if(detach) p_sph->detachOnExit();
+        else
+        {
+            p_sph->stop();
+            stopping.append(p_sph);
+        }
     }
+    if(stopping.isEmpty()) return;
+
+    const auto waitAll = [this, &stopping](int arg_timeoutMs)
+    {
+        const auto hasRunning = [&stopping]()
+        {
+            return std::any_of(stopping.cbegin(), stopping.cend(),
+                               [](const QPointer<ServerProcessHandler>& arg_sph)
+            {
+                return arg_sph && arg_sph->isProcessRunning();
+            });
+        };
+        if(!hasRunning()) return;
+
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+        const QMetaObject::Connection conn = QObject::connect(
+            this, &ServerProcessController::activeServersChanged, &loop,
+            [&loop, &hasRunning]() { if(!hasRunning()) loop.quit(); });
+        timer.start(qMax(1, arg_timeoutMs));
+        //Keep UI/process events alive while blocking new user input mid-quit
+        loop.exec(QEventLoop::ExcludeUserInputEvents);
+        QObject::disconnect(conn);
+    };
+
+    waitAll(arg_graceMs);
+
+    bool killedAny = false;
+    for(const QPointer<ServerProcessHandler>& p_sph : std::as_const(stopping))
+    {
+        if(p_sph && p_sph->isProcessRunning())
+        {
+            p_sph->forceKill();
+            killedAny = true;
+        }
+    }
+    if(killedAny) waitAll(SHUTDOWN_KILL_WAIT_MS);
 }
 
 bool ServerProcessController::isRunning(const QString& arg_id) const
