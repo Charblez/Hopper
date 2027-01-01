@@ -75,18 +75,20 @@ Item
     {
         id: imageSource
         anchors.fill: parent
+        visible: root._hasImage
 
         // Apply the effect to the live layer so icons created inside a clipped
         // view during startup are rendered before their texture is sampled.
-        layer.enabled: true
+        // Blur stays off unless actively blurring so Qt skips blur mipmaps.
+        layer.enabled: root._needsLayer
         layer.effect: MultiEffect
         {
-            blurEnabled: true
+            blurEnabled: root._useBlur
             blurMax: 32
-            blur: root._currentBlur
+            blur: root._useBlur ? root._currentBlur : 0.0
 
-            maskEnabled: true
-            maskSource: mask
+            maskEnabled: root._hasRadius
+            maskSource: root._hasRadius ? mask : null
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
 
@@ -101,6 +103,8 @@ Item
             id: image
             anchors.fill: parent
             source: root.source
+            sourceSize: root._hasImage ? Qt.size(root._sourceSide, root._sourceSide) : Qt.size(0, 0)
+            asynchronous: true
             fillMode: Image.PreserveAspectCrop
 
             scale: root.zoom ? root.zoomAmount : 1.0
@@ -125,13 +129,13 @@ Item
         anchors.fill: parent
 
         radius: root.radius
-        bottomLeftRadius: root.bottomLeftRadius ? root.bottomLeftRadius : root.radius
-        bottomRightRadius: root.bottomRightRadius ? root.bottomRightRadius : root.radius
-        topLeftRadius: root.topLeftRadius ? root.topLeftRadius : root.radius
-        topRightRadius: root.topRightRadius ? root.topRightRadius : root.radius
+        bottomLeftRadius: root._blRadius
+        bottomRightRadius: root._brRadius
+        topLeftRadius: root._tlRadius
+        topRightRadius: root._trRadius
 
         visible: false
-        layer.enabled: true
+        layer.enabled: root._hasImage && root._hasRadius
         layer.smooth: true
     }
 
@@ -161,11 +165,24 @@ Item
 
     property bool zoom: false
     property real zoomAmount: 1.2
+    property bool blurEnabled: true
     property bool blur: false
     property real blurAmount: 0.5
 
     property string source: ""
     property string serverName: ""
 
-    property real _currentBlur: blur ? blurAmount : 0.0
+    property real _currentBlur: (blurEnabled && blur) ? blurAmount : 0.0
+
+    readonly property bool _hasImage: root.source !== ""
+    readonly property int _tlRadius: root.topLeftRadius ? root.topLeftRadius : root.radius
+    readonly property int _trRadius: root.topRightRadius ? root.topRightRadius : root.radius
+    readonly property int _blRadius: root.bottomLeftRadius ? root.bottomLeftRadius : root.radius
+    readonly property int _brRadius: root.bottomRightRadius ? root.bottomRightRadius : root.radius
+    readonly property bool _hasRadius: _tlRadius > 0 || _trRadius > 0 || _blRadius > 0 || _brRadius > 0
+    readonly property bool _useBlur: _hasImage && root.blurEnabled && (root.blur || root._currentBlur > 0)
+    readonly property bool _needsLayer: _hasImage && (_useBlur || _hasRadius)
+    readonly property real _logicalSize: Math.max(root.width, root.height, root.implicitWidth, root.implicitHeight)
+    readonly property int _rawSourceSide: Math.ceil((_logicalSize > 0 ? _logicalSize : 64) * (Screen.devicePixelRatio || 1))
+    readonly property int _sourceSide: Math.min(256, Math.max(32, Math.ceil(_rawSourceSide / 32) * 32))
 }

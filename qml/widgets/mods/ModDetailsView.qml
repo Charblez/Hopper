@@ -47,8 +47,8 @@ StyledColumnLayout
                                          + "hr { background-color: " + ThemeManager.surface3 + "; }"
                                          + "li { margin-bottom: 4px; }</style>"
 
-    //In steps, so dragging the window edge doesn't rebuild the page every frame
-    readonly property int _imageWidth: Math.max(160, Math.floor((detailsScroll.availableWidth - 4) / 40) * 40)
+    //In steps and debounced so dragging the window edge doesn't rebuild the page every frame
+    property int _imageWidth: 480
     readonly property string _html: _descriptionHtml(_imageWidth)
 
     //-----------------------------------------------------------------------
@@ -60,9 +60,16 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
+    function _updateImageWidth()
+    {
+        const nextWidth = Math.max(160, Math.floor((detailsScroll.availableWidth - 4) / 40) * 40)
+        if(root._imageWidth !== nextWidth) root._imageWidth = nextWidth
+    }
+
     function show(project, installed, modpack)
     {
-        clearTimer.stop()
+        resizeDebounce.stop()
+        root._updateImageWidth()
         root._project = project
         root._installed = installed
         root._modpack = modpack
@@ -79,7 +86,7 @@ StyledColumnLayout
 
     function clear()
     {
-        clearTimer.stop()
+        resizeDebounce.stop()
         root._project = ({})
         root._installed = false
         root._modpack = false
@@ -87,11 +94,10 @@ StyledColumnLayout
         root._offline = false
     }
 
-    //Keeps the content while the view slides out
+    //Release rich text and project payload immediately when leaving details
     function clearAfterSlide()
     {
-        root._loading = false
-        clearTimer.restart()
+        root.clear()
     }
 
     function _projectKey()
@@ -137,9 +143,9 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     Timer
     {
-        id: clearTimer
-        interval: 220
-        onTriggered: root.clear()
+        id: resizeDebounce
+        interval: 180
+        onTriggered: root._updateImageWidth()
     }
 
     StyledRowLayout /* Back & Breadcrumb */
@@ -212,6 +218,7 @@ StyledColumnLayout
             contentWidth: availableWidth
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             ScrollBar.vertical.policy: ScrollBar.AsNeeded
+            onAvailableWidthChanged: resizeDebounce.restart()
 
             StyledText
             {

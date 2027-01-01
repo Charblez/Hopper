@@ -126,7 +126,8 @@ StyledColumnLayout
             id: modList
             objectName: "modsInstalledList"
             anchors.fill: parent
-            cacheBuffer: 600
+            cacheBuffer: 240
+            reuseItems: true
             model: root._installed
 
             remove: Transition
@@ -155,6 +156,7 @@ StyledColumnLayout
                 width: modList.rowWidth
                 implicitHeight: modRow.implicitHeight
                 height: implicitHeight
+                ListView.onPooled: modRow._confirmingDelete = false
 
                 InstalledModRow
                 {

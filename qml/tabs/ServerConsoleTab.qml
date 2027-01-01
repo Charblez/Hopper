@@ -19,6 +19,7 @@ StyledColumnLayout
     // Properties
     //-----------------------------------------------------------------------
     required property Server server
+    property bool active: true
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -34,6 +35,11 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
+    function _syncActive()
+    {
+        if("active" in consoleDoc) consoleDoc.active = root.active
+    }
+
     function updateLevels()
     {
         consoleDoc.levels = (filterButton.showInfo ? ConsoleDocument.LEVEL_INFO : 0)
@@ -56,6 +62,8 @@ StyledColumnLayout
     id: root
     objectName: "serverConsoleTab"
     spacing: ThemeManager.contentSpacingPx
+    onActiveChanged: root._syncActive()
+    Component.onCompleted: root._syncActive()
 
     //-----------------------------------------------------------------------
     // Component Setup

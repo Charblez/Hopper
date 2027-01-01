@@ -19,10 +19,16 @@ StyledColumnLayout
     // Properties
     //-----------------------------------------------------------------------
     required property Server server
+    property bool active: true
 
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
+    function _syncActive()
+    {
+        if("active" in logDocument) logDocument.active = root.active
+    }
+
     function showFeedback(message, good)
     {
         NotificationManager.show(message, good ? "good" : "bad")
@@ -46,6 +52,8 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     id: root
     objectName: "serverFilesTab"
+    onActiveChanged: root._syncActive()
+    Component.onCompleted: root._syncActive()
 
     //-----------------------------------------------------------------------
     // Models
