@@ -12,6 +12,9 @@
 #include "tests/client/ClientModelTests.h"
 #include "tests/client/GameFileTests.h"
 #include "tests/client/VersionProfileTests.h"
+#include "tests/client/FabricLoaderTests.h"
+#include "tests/client/ForgeLoaderTests.h"
+#include "tests/support/FakeProcessor.h"
 #include "tests/support/TestRunner.h"
 
 //---------------------------------------------------------------------------
@@ -19,6 +22,8 @@
 //---------------------------------------------------------------------------
 int main(int argc, char** argv)
 {
+    if(const std::optional<int> exitCode = runFakeProcessor(argc, argv)) return *exitCode;
+
     QCoreApplication app(argc, argv);
     QStandardPaths::setTestModeEnabled(true);
 
@@ -27,6 +32,13 @@ int main(int argc, char** argv)
     GameFileTests gameFileTests;
     ClientInstallTests clientInstallTests;
     ClientLaunchTests clientLaunchTests;
-    return runTestClasses({&clientModelTests, &versionProfileTests, &gameFileTests, &clientInstallTests,
-                           &clientLaunchTests}, argc, argv);
+    FabricLoaderTests fabricLoaderTests;
+    ForgeLoaderTests forgeLoaderTests;
+    return runTestClasses({&clientModelTests,
+                           &versionProfileTests,
+                           &gameFileTests,
+                           &clientInstallTests,
+                           &clientLaunchTests,
+                           &fabricLoaderTests,
+                           &forgeLoaderTests}, argc, argv);
 }
