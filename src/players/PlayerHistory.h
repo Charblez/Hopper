@@ -9,8 +9,12 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QHash>
 #include <QList>
+#include <QMultiHash>
 #include <QString>
+#include <set>
+#include <utility>
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -60,10 +64,18 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    Entry& mf_entry(const QString& arg_uuid, const QString& arg_name);
+    int mf_findIndex(const QString& arg_uuid, const QString& arg_name) const;
+    void mf_indexEntry(int arg_index);
+    void mf_unindexEntry(int arg_index);
+    void mf_removeAt(int arg_index);
+    void mf_rebuildIndexes();
+    static qint64 mf_orderKey(const QDateTime& arg_when);
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QList<Entry> m_entries;
+    QHash<QString, int> m_uuidIndex;
+    QMultiHash<QString, int> m_nameIndex;
+    std::set<std::pair<qint64, int>> m_byLastSeen;
 };

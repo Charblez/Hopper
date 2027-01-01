@@ -52,6 +52,16 @@ bool NetworkHttpPolicy::isSameOrigin(const QUrl& arg_from, const QUrl& arg_to)
            && sf_effectivePort(arg_from) == sf_effectivePort(arg_to);
 }
 
+bool NetworkHttpPolicy::hasSensitiveHeaders(const QNetworkRequest& arg_request)
+{
+    const QList<QByteArray> headers = arg_request.rawHeaderList();
+    for(const QByteArray& name : headers)
+    {
+        if(sf_isSensitiveHeader(name)) return true;
+    }
+    return false;
+}
+
 void NetworkHttpPolicy::stripSensitiveHeaders(QNetworkRequest& arg_request)
 {
     const QList<QByteArray> headers = arg_request.rawHeaderList();

@@ -5,13 +5,18 @@
 #include "NetworkAccessManager.h"
 //---------------------------------------------------------------------------
 
+#include <QDir>
+#include <QNetworkDiskCache>
 #include <QNetworkReply>
+#include <QStandardPaths>
 #include <QTimer>
 #include <algorithm>
 #include <chrono>
 
+#include "src/core/FileSystemStager.h"
 #include "src/core/Logging.h"
 #include "src/core/SettingsManager.h"
+#include "src/network/NetworkHttpPolicy.h"
 
 //---------------------------------------------------------------------------
 // Macros
@@ -34,6 +39,12 @@ namespace
         request.setTransferTimeout(std::chrono::milliseconds(TRANSFER_TIMEOUT_MS));
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
         for(const auto& header : arg_headers) request.setRawHeader(header.first, header.second);
+        //Never persist responses for requests carrying API keys, auth tokens, or cookies
+        if(NetworkHttpPolicy::hasSensitiveHeaders(request))
+        {
+            request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+            request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+        }
         return request;
     }
 }
@@ -59,6 +70,36 @@ void NetworkAccessManager::init()
     {
         setConcurrentOperations(qMax(1, p_settings->concurrentOperations()));
     });
+
+    if(!mp_diskCache && !QStandardPaths::isTestModeEnabled())
+        setDiskCacheDirectory(FileSystemStager::directoryPath("cache") + "/http", DISK_CACHE_MAX_BYTES);
+}
+
+void NetworkAccessManager::setDiskCacheDirectory(const QString& arg_dir, qint64 arg_maxBytes)
+{
+    if(arg_dir.isEmpty() || arg_maxBytes <= 0)
+    {
+        disableDiskCache();
+        return;
+    }
+
+    QDir().mkpath(arg_dir);
+    auto* p_cache = new QNetworkDiskCache(mp_nam);
+    p_cache->setCacheDirectory(arg_dir);
+    p_cache->setMaximumCacheSize(arg_maxBytes);
+    mp_nam->setCache(p_cache);
+    mp_diskCache = p_cache;
+}
+
+void NetworkAccessManager::disableDiskCache()
+{
+    mp_nam->setCache(nullptr);
+    mp_diskCache = nullptr;
+}
+
+QString NetworkAccessManager::diskCacheDirectory() const
+{
+    return mp_diskCache ? mp_diskCache->cacheDirectory() : QString();
 }
 
 NetworkTicket *NetworkAccessManager::fetchData(const QString &arg_url, QIODevice *argp_device, int arg_priority)
@@ -133,6 +174,8 @@ NetworkTicket* NetworkAccessManager::mf_makeTicket(const QNetworkRequest &arg_re
         p_ticket->m_writeFile = true;
         p_ticket->mp_device   = argp_device;
         p_ticket->m_maxResponseBytes = NetworkTicket::DEFAULT_MAX_STREAM_BYTES;
+        p_ticket->m_request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+        p_ticket->m_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
     }
     else
     {

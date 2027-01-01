@@ -40,13 +40,11 @@ void PlayerActivity::processLine(const PlayerLogLine& arg_line)
     const QString key = arg_line.name.toLower();
     if(arg_line.type == PlayerLogLine::UUID)
     {
-        m_uuids.insert(key, PlayerIdentity::normalizedUuid(arg_line.text));
+        mf_recordUuid(key, PlayerIdentity::normalizedUuid(arg_line.text));
     }
     else if(arg_line.type == PlayerLogLine::CHAT && m_sessions.contains(key))
     {
-        QList<ChatLine>& lines = m_chat[key];
-        lines.append({QDateTime::currentDateTime(), arg_line.text});
-        if(lines.size() > MAX_CHAT_LINES) lines.removeFirst();
+        mf_recordChat(key, arg_line.text);
         emit chatChanged(arg_line.name);
     }
 }
@@ -75,9 +73,19 @@ const PlayerHistory& PlayerActivity::history()
     return m_history;
 }
 
-QString PlayerActivity::uuidOf(const QString& arg_name) const { return m_uuids.value(arg_name.toLower()); }
+QString PlayerActivity::uuidOf(const QString& arg_name) const
+{
+    const auto it = m_uuids.constFind(arg_name.toLower());
+    return it == m_uuids.constEnd() ? QString() : it->uuid;
+}
+
 QDateTime PlayerActivity::sessionStart(const QString& arg_name) const { return m_sessions.value(arg_name.toLower()).start; }
-QList<PlayerActivity::ChatLine> PlayerActivity::chatOf(const QString& arg_name) const { return m_chat.value(arg_name.toLower()); }
+
+QList<PlayerActivity::ChatLine> PlayerActivity::chatOf(const QString& arg_name) const
+{
+    const auto it = m_chat.constFind(arg_name.toLower());
+    return it == m_chat.constEnd() ? QList<ChatLine>() : it->lines;
+}
 
 //---------------------------------------------------------------------------
 // Private Functions
@@ -122,12 +130,61 @@ void PlayerActivity::mf_onStatusChanged()
     if(status == Server::STARTING)
     {
         m_uuids.clear();
+        m_uuidOrder.clear();
         m_chat.clear();
+        m_chatOrder.clear();
         emit changed();
     }
     else if((status == Server::STOPPED || status == Server::CRASHED) && m_saveTimer.isActive())
     {
         mf_save();
+    }
+}
+
+void PlayerActivity::mf_recordUuid(const QString& arg_key, const QString& arg_uuid)
+{
+    auto it = m_uuids.find(arg_key);
+    if(it != m_uuids.end())
+    {
+        it->uuid = arg_uuid;
+        m_uuidOrder.splice(m_uuidOrder.end(), m_uuidOrder, it->lruIt);
+        return;
+    }
+
+    m_uuidOrder.push_back(arg_key);
+    m_uuids.insert(arg_key, {arg_uuid, std::prev(m_uuidOrder.end())});
+
+    while(m_uuids.size() > MAX_CACHED_UUIDS)
+    {
+        auto victim = m_uuidOrder.begin();
+        while(victim != m_uuidOrder.end() && m_sessions.contains(*victim)) ++victim;
+        if(victim == m_uuidOrder.end()) victim = m_uuidOrder.begin();
+        m_uuids.remove(*victim);
+        m_uuidOrder.erase(victim);
+    }
+}
+
+void PlayerActivity::mf_recordChat(const QString& arg_key, const QString& arg_text)
+{
+    auto it = m_chat.find(arg_key);
+    if(it == m_chat.end())
+    {
+        m_chatOrder.push_back(arg_key);
+        it = m_chat.insert(arg_key, {{}, std::prev(m_chatOrder.end())});
+    }
+    else
+    {
+        m_chatOrder.splice(m_chatOrder.end(), m_chatOrder, it->lruIt);
+    }
+
+    it->lines.append({QDateTime::currentDateTime(), arg_text});
+    if(it->lines.size() > MAX_CHAT_LINES) it->lines.removeFirst();
+
+    while(m_chat.size() > MAX_CHAT_PLAYERS)
+    {
+        const QString oldest = m_chatOrder.front();
+        m_chatOrder.pop_front();
+        m_chat.remove(oldest);
     }
 }
 

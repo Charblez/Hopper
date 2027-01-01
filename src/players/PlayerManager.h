@@ -129,7 +129,18 @@ private:
     void mf_cancelRead();
     void mf_applyReadResult(const PlayerRecord::Lists& arg_lists, bool arg_whitelistOn,
                             const QStringList& arg_unreadable);
+    struct FileStamp
+    {
+        bool exists = false;
+        qint64 size = -1;
+        qint64 lastModifiedMs = 0;
+
+        bool operator==(const FileStamp&) const = default;
+    };
+
     void mf_watchFiles();
+    void mf_onDirectoryChanged();
+    QList<FileStamp> mf_fileStamps() const;
     void mf_rebuild();
     void mf_onChatChanged(const QString& arg_playerName);
     void mf_onOnlineChanged(const QStringList& arg_names);
@@ -152,6 +163,7 @@ private:
     QTimer m_confirmTimer;
 
     QFileSystemWatcher m_watcher;
+    QList<FileStamp> m_watchedStamps;
     QTimer m_readTimer;
     QTimer m_rebuildTimer;
     quint64 m_readGeneration = 0;

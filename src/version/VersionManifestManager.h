@@ -82,6 +82,11 @@ private:
     QString mf_secondariesKey(FlavorInfo::eFlavors arg_flavor, const QString& arg_version) const;
 
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr int MAX_SECONDARIES_CACHE = 20;
+
+    //-----------------------------------------------------------------------
     // Variables
     //-----------------------------------------------------------------------
     VersionListModel m_versionListModel;
@@ -91,6 +96,7 @@ private:
     QStringList m_failedManifests;
 
     QHash<QString, QStringList> m_secondariesCache;
+    QStringList m_secondariesOrder;
     QString m_secondariesKey;
     QStringList m_secondaries;
     bool m_secondariesLoading = false;

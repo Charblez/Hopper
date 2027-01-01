@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <algorithm>
+#include <limits>
 
 #include "src/core/JsonUtils.h"
 #include "src/core/Logging.h"
@@ -21,6 +22,7 @@
 bool PlayerHistory::load(const QDir& arg_serverDir, QString* argp_error)
 {
     m_entries.clear();
+    mf_rebuildIndexes();
     QFile file(arg_serverDir.filePath(FILE_NAME));
     if(!file.exists()) return true;
 
@@ -54,23 +56,23 @@ bool PlayerHistory::load(const QDir& arg_serverDir, QString* argp_error)
         entry.playSeconds = qMax<qint64>(0, object.value("play_seconds").toInteger());
         if(!entry.name.isEmpty()) m_entries.append(entry);
     }
+
+    if(m_entries.size() > MAX_ENTRIES)
+    {
+        std::sort(m_entries.begin(), m_entries.end(), [](const Entry& arg_left, const Entry& arg_right)
+        {
+            return arg_left.lastSeen > arg_right.lastSeen;
+        });
+        m_entries.resize(MAX_ENTRIES);
+    }
+    mf_rebuildIndexes();
     return true;
 }
 
 bool PlayerHistory::save(const QDir& arg_serverDir, QString* argp_error) const
 {
-    QList<Entry> kept = m_entries;
-    if(kept.size() > MAX_ENTRIES)
-    {
-        std::sort(kept.begin(), kept.end(), [](const Entry& arg_left, const Entry& arg_right)
-        {
-            return arg_left.lastSeen > arg_right.lastSeen;
-        });
-        kept.resize(MAX_ENTRIES);
-    }
-
     QJsonArray players;
-    for(const Entry& entry : std::as_const(kept))
+    for(const Entry& entry : std::as_const(m_entries))
     {
         players.append(QJsonObject{{"uuid", PlayerIdentity::dashedUuid(entry.uuid)},
                                    {"name", entry.name},
@@ -84,11 +86,32 @@ bool PlayerHistory::save(const QDir& arg_serverDir, QString* argp_error) const
 void PlayerHistory::record(const QString& arg_uuid, const QString& arg_name,
                            const QDateTime& arg_when, qint64 arg_playSeconds)
 {
-    Entry& entry = mf_entry(PlayerIdentity::normalizedUuid(arg_uuid), arg_name);
-    entry.name = arg_name;
-    if(!entry.firstSeen.isValid()) entry.firstSeen = arg_when;
-    entry.lastSeen = arg_when;
-    entry.playSeconds += qMax<qint64>(0, arg_playSeconds);
+    const QString uuid = PlayerIdentity::normalizedUuid(arg_uuid);
+    int idx = mf_findIndex(uuid, arg_name);
+    if(idx >= 0)
+    {
+        mf_unindexEntry(idx);
+        Entry& entry = m_entries[idx];
+        if(entry.uuid.isEmpty()) entry.uuid = uuid;
+        entry.name = arg_name;
+        if(!entry.firstSeen.isValid()) entry.firstSeen = arg_when;
+        entry.lastSeen = arg_when;
+        entry.playSeconds += qMax<qint64>(0, arg_playSeconds);
+        mf_indexEntry(idx);
+        return;
+    }
+
+    if(m_entries.size() >= MAX_ENTRIES)
+    {
+        const qint64 newKey = mf_orderKey(arg_when);
+        if(!m_byLastSeen.empty() && newKey < m_byLastSeen.begin()->first) return;
+        while(m_entries.size() >= MAX_ENTRIES)
+            mf_removeAt(m_byLastSeen.empty() ? 0 : m_byLastSeen.begin()->second);
+    }
+
+    idx = m_entries.size();
+    m_entries.append({uuid, arg_name, arg_when, arg_when, qMax<qint64>(0, arg_playSeconds)});
+    mf_indexEntry(idx);
 }
 
 //---------------------------------------------------------------------------
@@ -98,43 +121,82 @@ const QList<PlayerHistory::Entry>& PlayerHistory::entries() const { return m_ent
 
 const PlayerHistory::Entry* PlayerHistory::find(const QString& arg_uuid, const QString& arg_name) const
 {
-    const QString uuid = PlayerIdentity::normalizedUuid(arg_uuid);
-    if(!uuid.isEmpty())
-    {
-        for(const Entry& entry : m_entries)
-            if(entry.uuid == uuid) return &entry;
-    }
-
-    for(const Entry& entry : m_entries)
-    {
-        if(entry.name.compare(arg_name, Qt::CaseInsensitive) != 0) continue;
-        if(!uuid.isEmpty() && !entry.uuid.isEmpty()) continue;
-        return &entry;
-    }
-    return nullptr;
+    const int idx = mf_findIndex(PlayerIdentity::normalizedUuid(arg_uuid), arg_name);
+    return idx >= 0 ? &m_entries[idx] : nullptr;
 }
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-PlayerHistory::Entry& PlayerHistory::mf_entry(const QString& arg_uuid, const QString& arg_name)
+int PlayerHistory::mf_findIndex(const QString& arg_uuid, const QString& arg_name) const
 {
     if(!arg_uuid.isEmpty())
     {
-        for(Entry& entry : m_entries)
-            if(entry.uuid == arg_uuid) return entry;
+        const auto it = m_uuidIndex.constFind(arg_uuid);
+        if(it != m_uuidIndex.constEnd()) return it.value();
     }
 
     //Without an id only the name is left. An entry with another id is someone
     //else who used the name before.
-    for(Entry& entry : m_entries)
+    const QString lower = arg_name.toLower();
+    int best = -1;
+    for(auto it = m_nameIndex.constFind(lower); it != m_nameIndex.constEnd() && it.key() == lower; ++it)
     {
-        if(entry.name.compare(arg_name, Qt::CaseInsensitive) != 0) continue;
-        if(!arg_uuid.isEmpty() && !entry.uuid.isEmpty()) continue;
-        if(entry.uuid.isEmpty()) entry.uuid = arg_uuid;
-        return entry;
+        const int idx = it.value();
+        if(!arg_uuid.isEmpty() && !m_entries[idx].uuid.isEmpty()) continue;
+        if(best < 0 || idx < best) best = idx;
     }
+    return best;
+}
 
-    m_entries.append({arg_uuid, arg_name, {}, {}, 0});
-    return m_entries.last();
+void PlayerHistory::mf_indexEntry(int arg_index)
+{
+    const Entry& entry = m_entries[arg_index];
+    if(!entry.uuid.isEmpty()) m_uuidIndex.insert(entry.uuid, arg_index);
+    if(!entry.name.isEmpty()) m_nameIndex.insert(entry.name.toLower(), arg_index);
+    m_byLastSeen.insert({mf_orderKey(entry.lastSeen), arg_index});
+}
+
+void PlayerHistory::mf_unindexEntry(int arg_index)
+{
+    const Entry& entry = m_entries[arg_index];
+    if(!entry.uuid.isEmpty())
+    {
+        const auto it = m_uuidIndex.find(entry.uuid);
+        if(it != m_uuidIndex.end() && it.value() == arg_index) m_uuidIndex.erase(it);
+    }
+    if(!entry.name.isEmpty()) m_nameIndex.remove(entry.name.toLower(), arg_index);
+    m_byLastSeen.erase({mf_orderKey(entry.lastSeen), arg_index});
+}
+
+void PlayerHistory::mf_removeAt(int arg_index)
+{
+    mf_unindexEntry(arg_index);
+    const int lastIndex = m_entries.size() - 1;
+    if(arg_index != lastIndex)
+    {
+        mf_unindexEntry(lastIndex);
+        m_entries[arg_index] = std::move(m_entries[lastIndex]);
+        m_entries.removeLast();
+        mf_indexEntry(arg_index);
+    }
+    else
+    {
+        m_entries.removeLast();
+    }
+}
+
+void PlayerHistory::mf_rebuildIndexes()
+{
+    m_uuidIndex.clear();
+    m_nameIndex.clear();
+    m_byLastSeen.clear();
+    m_uuidIndex.reserve(m_entries.size());
+    m_nameIndex.reserve(m_entries.size());
+    for(int i = 0; i < m_entries.size(); ++i) mf_indexEntry(i);
+}
+
+qint64 PlayerHistory::mf_orderKey(const QDateTime& arg_when)
+{
+    return arg_when.isValid() ? arg_when.toMSecsSinceEpoch() : std::numeric_limits<qint64>::min();
 }

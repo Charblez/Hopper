@@ -36,6 +36,7 @@ qt_add_executable(featureTests ${test_sources}
     tests/features/PlayerDataTests.cpp
     tests/features/PlayerPerfTests.cpp
     tests/features/PropertiesTests.cpp
+    tests/features/RamPerfTests.cpp
     tests/features/ZipArchiveTests.cpp
     tests/support/StaticHttpServer.cpp
     tests/support/TestFiles.cpp

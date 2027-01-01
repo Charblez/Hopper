@@ -7,6 +7,7 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -90,6 +91,7 @@ private:
     QPointer<NetworkTicket> mp_ticket;
     QList<Task> m_queue;
     Task m_current;
+    QJsonObject m_sidecar;
     bool m_checking = false;
 
 signals:

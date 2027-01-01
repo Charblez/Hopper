@@ -57,6 +57,7 @@ void ModUpdateChecker::start()
 
     if(m_queue.isEmpty()) return;
 
+    m_sidecar = ModSidecar::read(mp_installedModel->contentDirPath());
     m_checking = true;
     emit checkingChanged();
     mf_pump();
@@ -134,10 +135,9 @@ ModUpdateChecker::UpdateResult ModUpdateChecker::evaluateReply(const QByteArray&
 
 void ModUpdateChecker::mf_onReply(const QByteArray& arg_data)
 {
-    //Compared against the version recorded for the file on disk
+    //Compared against the version snapshot read at the start of the run
     const QString baseName = ModSidecar::baseFileName(m_current.fileName);
-    const QJsonObject installed = ModSidecar::read(mp_installedModel->contentDirPath()).value(baseName).toObject();
-    const QString installedVersionId = installed.value("versionId").toString();
+    const QString installedVersionId = m_sidecar.value(baseName).toObject().value("versionId").toString();
 
     const UpdateResult result = evaluateReply(arg_data, m_current.source, installedVersionId);
     if(!result.ok) mf_warnMalformed();
@@ -152,6 +152,7 @@ void ModUpdateChecker::mf_finish()
 {
     if(!m_checking) return;
 
+    m_sidecar = {};
     m_checking = false;
     emit checkingChanged();
 }

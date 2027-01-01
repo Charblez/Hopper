@@ -57,6 +57,8 @@ void VersionManifestManager::selectSecondaries(FlavorInfo::eFlavors arg_flavor, 
     }
     else if(m_secondariesCache.contains(key))
     {
+        m_secondariesOrder.removeOne(key);
+        m_secondariesOrder.append(key);
         m_secondaries = m_secondariesCache.value(key);
         m_secondariesLoading = false;
     }
@@ -121,6 +123,10 @@ VersionManifestManager::VersionManifestManager(QObject *argp_parent)
         {
             const QString key = mf_secondariesKey(flavor, arg_version);
             m_secondariesCache.insert(key, arg_secondaries);
+            m_secondariesOrder.removeOne(key);
+            m_secondariesOrder.append(key);
+            while(m_secondariesOrder.size() > MAX_SECONDARIES_CACHE)
+                m_secondariesCache.remove(m_secondariesOrder.takeFirst());
             if(key != m_secondariesKey) return;
 
             m_secondaries = arg_secondaries;
