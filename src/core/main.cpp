@@ -7,6 +7,7 @@
 #include <QQuickWindow>
 #include <QWindow>
 #include "SettingsManager.h"
+#include "../client/ClientManager.h"
 #include "../server/ServerManager.h"
 #include <QQmlApplicationEngine>
 
@@ -50,5 +51,7 @@ int main(int argc, char *argv[])
     });
     QObject::connect(&app, &QCoreApplication::aboutToQuit,
                      &ServerManager::instance(), &ServerManager::shutdown);
+    QObject::connect(&app, &QCoreApplication::aboutToQuit,
+                     &ClientManager::instance(), &ClientManager::shutdown);
     return app.exec();
 }

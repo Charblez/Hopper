@@ -74,6 +74,26 @@ set(sources
         src/instance/GameInstanceListModel.cpp
         src/instance/GameInstanceListProxyModel.h
         src/instance/GameInstanceListProxyModel.cpp
+    #account
+        src/account/PlayerSession.h
+        src/account/AccountManager.h
+        src/account/AccountManager.cpp
+    #client
+        src/client/GamePaths.h
+        src/client/GamePaths.cpp
+        src/client/VersionProfile.h
+        src/client/LoaderInstaller_Base.h
+        src/client/LoaderInstaller_Base.cpp
+        src/client/ClientInstaller.h
+        src/client/ClientInstaller.cpp
+        src/client/ClientLaunchResolver.h
+        src/client/ClientLaunchResolver.cpp
+        src/client/Client.h
+        src/client/Client.cpp
+        src/client/ClientManager.h
+        src/client/ClientManager.cpp
+    #client files
+    #client loaders
     #server
         src/server/Server.h
         src/server/ServerCreationHandler.h

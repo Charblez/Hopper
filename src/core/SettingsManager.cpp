@@ -101,6 +101,7 @@ bool SettingsManager::init()
 
         m_appSettings.setActiveTheme("default");
         m_appSettings.setServersDir(QCoreApplication::applicationDirPath() + "/servers");
+        m_appSettings.setClientsDir(AppSettings::defaultClientsDir());
         m_appSettings.setMinimizeToTray(false);
         m_appSettings.setDetachServersOnClose(false);
         m_appSettings.setLaunchOnSystemBoot(false);

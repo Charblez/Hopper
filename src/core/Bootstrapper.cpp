@@ -22,6 +22,9 @@
 #include "../version/VersionManifestManager.h"
 #include "../version/VersionListFilterProxyModel.h"
 
+#include "../account/AccountManager.h"
+#include "../client/ClientManager.h"
+
 #include "../server/ServerManager.h"
 #include "../instance/GameInstanceListProxyModel.h"
 
@@ -76,7 +79,7 @@ void Bootstrapper::boot()
     const QList<QObject*> managers = {
         &SettingsManager::instance(), &ThemeManager::instance(),
         &DatabaseManager::instance(), &VersionManifestManager::instance(),
-        &ServerManager::instance()
+        &ServerManager::instance(), &ClientManager::instance()
     };
     QThread* uiThread = thread();
     mp_worker = QThread::create([this, managers, uiThread]() {
@@ -102,6 +105,8 @@ void Bootstrapper::boot()
                 VersionManifestManager::instance().loadCachedVersions();
             if(error.isEmpty() && stage(80, tr("Loading servers")))
                 ServerManager::instance().init();
+            if(error.isEmpty() && stage(90, tr("Loading clients")))
+                ClientManager::instance().init();
         }
         catch(const std::exception& exception)
         {
@@ -155,6 +160,7 @@ void Bootstrapper::mf_finish(const QString& arg_error)
     // Uses cached versions immediately; optional downloads stay asynchronous.
     VersionManifestManager::instance().init();
     JavaRuntimeManager::instance().rescan();
+    AccountManager::instance().init();
     m_ready = true;
     mf_setProgress(100, tr("Ready"));
     emit finished();
@@ -169,6 +175,7 @@ void Bootstrapper::registerQmlTypes()
 
     //Uncreatable Types
     qmlRegisterUncreatableType<GameInstance>("Hopper", 1, 0, "GameInstance", "");
+    qmlRegisterUncreatableType<Client>("Hopper", 1, 0, "Client", "");
     qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "Server", "");
     qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
     qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
@@ -188,6 +195,8 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NetworkAccessManager", &NetworkAccessManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "VersionManifestManager", &VersionManifestManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "ServerManager", &ServerManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "ClientManager", &ClientManager::instance());
+    qmlRegisterSingletonInstance("Hopper", 1, 0, "AccountManager", &AccountManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "JavaRuntimeManager", &JavaRuntimeManager::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "MotdFormatter", &MotdFormatter::instance());
     qmlRegisterSingletonInstance("Hopper", 1, 0, "NotificationManager", &NotificationManager::instance());

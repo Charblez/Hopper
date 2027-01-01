@@ -20,6 +20,8 @@ class AppSettings : public QObject
     Q_OBJECT
     Q_PROPERTY(QString activeTheme READ activeTheme WRITE setActiveTheme NOTIFY activeThemeChanged)
     Q_PROPERTY(QString serversDir READ serversDir WRITE setServersDir NOTIFY serversDirChanged)
+    Q_PROPERTY(QString clientsDir READ clientsDir WRITE setClientsDir NOTIFY clientsDirChanged)
+    Q_PROPERTY(bool hideWhilePlaying READ hideWhilePlaying WRITE setHideWhilePlaying NOTIFY hideWhilePlayingChanged)
     Q_PROPERTY(bool minimizeToTray READ minimizeToTray WRITE setMinimizeToTray NOTIFY minimizeToTrayChanged)
     Q_PROPERTY(bool detachServersOnClose READ detachServersOnClose WRITE setDetachServersOnClose NOTIFY detachServersOnCloseChanged)
     Q_PROPERTY(bool launchOnSystemBoot READ launchOnSystemBoot WRITE setLaunchOnSystemBoot NOTIFY launchOnSystemBootChanged)
@@ -32,6 +34,11 @@ public:
     //-----------------------------------------------------------------------
     QString activeTheme() const;
     QString serversDir() const;
+    QString clientsDir() const;
+    static QString defaultClientsDir();
+
+    //Hides Hopper's window while a client runs
+    bool hideWhilePlaying() const;
     bool minimizeToTray() const;
     bool detachServersOnClose() const;
     bool launchOnSystemBoot() const;
@@ -40,6 +47,8 @@ public:
 
     void setActiveTheme(const QString& arg_theme);
     void setServersDir(const QString& arg_dir);
+    void setClientsDir(const QString& arg_dir);
+    void setHideWhilePlaying(const bool arg_hide);
     void setMinimizeToTray(const bool arg_minimize);
     void setDetachServersOnClose(const bool arg_detach);
     void setLaunchOnSystemBoot(const bool arg_boot);
@@ -54,6 +63,8 @@ private:
     //-----------------------------------------------------------------------
     QString m_activeTheme;
     QDir m_serversDir;
+    QDir m_clientsDir;
+    bool m_hideWhilePlaying = false;
     bool m_minimizeToTray = false;
     bool m_detachServersOnClose = false;
     bool m_launchOnSystemBoot = false;
@@ -66,6 +77,8 @@ signals:
     //-----------------------------------------------------------------------
     void activeThemeChanged();
     void serversDirChanged();
+    void clientsDirChanged();
+    void hideWhilePlayingChanged();
     void minimizeToTrayChanged();
     void detachServersOnCloseChanged();
     void launchOnSystemBootChanged();

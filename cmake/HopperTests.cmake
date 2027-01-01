@@ -38,6 +38,14 @@ qt_add_executable(featureTests ${test_sources}
     tests/support/VersionLists.cpp
     tests/support/ZipBuilder.cpp
 )
+qt_add_executable(clientTests ${test_sources}
+    tests/ClientTests.cpp
+    tests/client/ClientModelTests.cpp
+    tests/support/FakeHttpServer.cpp
+    tests/support/TestFiles.cpp
+    tests/support/TestRunner.cpp
+    tests/support/ZipBuilder.cpp
+)
 qt_add_executable(dashboardTests ${test_sources}
     tests/DashboardTests.cpp
     tests/dashboard/ConsoleTabTests.cpp
@@ -55,7 +63,7 @@ qt_add_executable(dashboardTests ${test_sources}
 # module (which would overwrite the app's generated registration resources).
 get_target_property(app_qml_dir appHopper QT_QML_MODULE_OUTPUT_DIRECTORY)
 set_source_files_properties(${app_qml_dir}/qmldir PROPERTIES QT_RESOURCE_ALIAS qmldir)
-foreach(test_target bootstrapTests sideBarTests settingsTests featureTests dashboardTests)
+foreach(test_target bootstrapTests sideBarTests settingsTests featureTests clientTests dashboardTests)
     target_include_directories(${test_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     set_target_properties(${test_target} PROPERTIES WIN32_EXECUTABLE FALSE)
     qt_add_resources(${test_target} ${test_target}_qml
@@ -75,8 +83,9 @@ set_tests_properties(app_startup PROPERTIES
 add_test(NAME sidebar COMMAND sideBarTests)
 add_test(NAME settings COMMAND settingsTests)
 add_test(NAME features COMMAND featureTests)
+add_test(NAME clients COMMAND clientTests)
 add_test(NAME dashboard COMMAND dashboardTests)
-set_tests_properties(features dashboard PROPERTIES
+set_tests_properties(features clients dashboard PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
     TIMEOUT 60
 )
