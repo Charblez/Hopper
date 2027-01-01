@@ -8,6 +8,7 @@
 #include <array>
 #include <utility>
 
+#include <QBuffer>
 #include <QDir>
 #include <QFileInfo>
 #include <QStorageInfo>
@@ -173,6 +174,28 @@ bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
     }
 
     return true;
+}
+
+QStringList ZipArchive::fileNames() const
+{
+    QStringList names;
+    for(const Entry& entry : m_entries)
+    {
+        if(!entry.isDirectory()) names.append(entry.name);
+    }
+    return names;
+}
+
+bool ZipArchive::readFile(const QString& arg_name, QByteArray& arg_contents, QString* argp_error)
+{
+    for(const Entry& entry : std::as_const(m_entries))
+    {
+        if(entry.name != arg_name) continue;
+
+        QBuffer buffer(&arg_contents);
+        return buffer.open(QIODevice::WriteOnly | QIODevice::Truncate) && mf_readEntry(entry, &buffer, argp_error);
+    }
+    return mf_fail(argp_error, QObject::tr("%1 is missing from the archive").arg(arg_name));
 }
 
 bool ZipArchive::isSafeRelativePath(const QString& arg_path)

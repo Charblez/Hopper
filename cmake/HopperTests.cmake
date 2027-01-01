@@ -41,7 +41,11 @@ qt_add_executable(featureTests ${test_sources}
 qt_add_executable(clientTests ${test_sources}
     tests/ClientTests.cpp
     tests/client/ClientModelTests.cpp
+    tests/client/FabricLoaderTests.cpp
+    tests/client/ForgeFixture.cpp
+    tests/client/ForgeLoaderTests.cpp
     tests/support/FakeHttpServer.cpp
+    tests/support/FakeProcessor.cpp
     tests/support/TestFiles.cpp
     tests/support/TestRunner.cpp
     tests/support/ZipBuilder.cpp

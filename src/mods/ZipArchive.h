@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: ZipArchive.h
 // Author: Charles Bassani
-// Description: Minimal read-only zip reader on Qt's bundled zlib, for
-//              modpack archives (stored and deflated entries, no zip64)
+// Description: Minimal read-only zip reader on Qt's bundled zlib, for modpacks
+//              and loader jars (stored and deflated entries, no zip64)
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -53,6 +54,9 @@ public:
 
     //Every entry below arg_destDir; fails on any unsafe path or bad CRC
     bool extractAll(const QString& arg_destDir, QString* argp_error);
+
+    QStringList fileNames() const;
+    bool readFile(const QString& arg_name, QByteArray& arg_contents, QString* argp_error);
 
     //Relative, without "..", drive letters or a leading slash
     static bool isSafeRelativePath(const QString& arg_path);

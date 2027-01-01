@@ -43,6 +43,10 @@ public:
     //Null for flavors without a client loader
     static LoaderInstaller_Base* create(FlavorInfo::eFlavors arg_flavor, QObject* argp_parent);
 
+    //Tests only: replaces Fabric's meta address or the loader's maven folder,
+    //an empty address restores the default
+    static void setBaseUrl(const QString& arg_url);
+
     //-----------------------------------------------------------------------
     // Public Functions
     //-----------------------------------------------------------------------
@@ -50,6 +54,12 @@ public:
     //kept, so installing the same version again works without a connection.
     virtual void install(const LoaderInstallRequest& arg_request) = 0;
     virtual void cancel() = 0;
+
+protected:
+    //-----------------------------------------------------------------------
+    // Protected Functions
+    //-----------------------------------------------------------------------
+    static QString mf_baseUrl(const QString& arg_default);
 
 signals:
     //-----------------------------------------------------------------------

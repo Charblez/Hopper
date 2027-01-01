@@ -94,6 +94,16 @@ set(sources
         src/client/ClientManager.cpp
     #client files
     #client loaders
+        src/client/SteppedLoaderInstaller_Base.h
+        src/client/SteppedLoaderInstaller_Base.cpp
+        src/client/LoaderInstallSteps.h
+        src/client/LoaderInstallSteps.cpp
+        src/client/FabricLoaderInstaller.h
+        src/client/FabricLoaderInstaller.cpp
+        src/client/ForgeInstallProfile.h
+        src/client/ForgeInstallProfile.cpp
+        src/client/ForgeLoaderInstaller.h
+        src/client/ForgeLoaderInstaller.cpp
     #server
         src/server/Server.h
         src/server/ServerCreationHandler.h
