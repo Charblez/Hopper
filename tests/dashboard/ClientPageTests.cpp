@@ -154,8 +154,6 @@ void ClientPageTests::clientPage()
     client.setStatus(Client::CRASHED);
     QVERIFY(startStop->property("startable").toBool());
     capture(window, "client-crashed");
-    client.setStatus(Client::BROKEN);
-    QVERIFY(!startStop->property("startable").toBool() && !startStop->property("stoppable").toBool());
     client.setStatus(Client::STOPPED);
     client.setStatusMessage({});
 

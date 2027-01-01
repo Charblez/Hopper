@@ -14,8 +14,8 @@ deployed beside it with `windeployqt --qmldir qml`. The tests use the offscreen
 platform plugin; include `plugins/platforms/qoffscreen.dll` in the deployed
 `platforms` directory if using a standalone build.
 
-`FeatureTests.cpp`, `SettingsTests.cpp` and `DashboardTests.cpp` only hold `main`.
-Their test classes live in `features/`, `settings/` and `dashboard/`, and shared
+`FeatureTests.cpp`, `ClientTests.cpp`, `SettingsTests.cpp` and `DashboardTests.cpp` only hold `main`.
+Their test classes live in `features/`, `client/`, `settings/` and `dashboard/`, and shared
 fixtures and helpers in `support/`. Each executable compiles the whole app, so add
 a class to an existing one instead of a new executable: create it in the matching
 folder, list it in `main` and add its source to `cmake/HopperTests.cmake`.
@@ -46,6 +46,9 @@ Configure with `-DHOPPER_TEST_NATIVE_RENDERING=ON` on Windows to also register
 The software renderer cannot render the MultiEffect shader used by icons.
 Set `HOPPER_SIDEBAR_SCENARIO=initial` to select this scenario when running the
 executable directly.
+
+The `sidebar_clients` test switches between servers and clients, and checks that Home
+and Favorites follow and that the choice is remembered (`HOPPER_SIDEBAR_SCENARIO=clients`).
 
 Set `HOPPER_TEST_SCREENSHOT_DIR` to capture sidebar snapshots. On Windows, run
 `sideBarTests` with `QT_QPA_PLATFORM=windows`, `QT_QUICK_BACKEND=rhi`, and
@@ -108,6 +111,12 @@ each flavor (Forge and NeoForge run their installers), and run Minecraft's data
 generator for console suggestions. These need internet access and Java on PATH
 and take several minutes. Spigot's BuildTools run is skipped unless
 `HOPPER_TEST_LIVE_SPIGOT` is also set, since it needs Git and takes longer still.
+
+The `clients` test covers clients and accounts without a window. `FakeHttpServer` stands in
+for Mojang, Microsoft, Fabric and the Forge mavens, an in-memory store for the keychain,
+and the test executable itself for the game and for Forge's installer steps. It never
+signs in, downloads the game or opens the keychain. One Forge test also runs a real Java
+step and is skipped without `java` and `javac`.
 
 The `dashboard` test loads every server dashboard tab and the New Server popup
 against a fixture Paper server, failing on any QML warning. It checks that
