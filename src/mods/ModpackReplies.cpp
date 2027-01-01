@@ -15,6 +15,8 @@
 #include <QVariantMap>
 
 #include "CurseForgeApi.h"
+#include "ModpackFiles.h"
+#include "ModpackManifest.h"
 #include "ModrinthApi.h"
 #include "ModSource.h"
 #include "../core/Logging.h"
@@ -99,6 +101,15 @@ ModDownloadTask ModpackReplies::archive(const QByteArray& arg_data, const QStrin
         return {};
     }
 
+    const QStringList allowedHosts = ModSource::isCurseForge(arg_source)
+                                         ? ModpackManifest::curseForgeAllowedHosts()
+                                         : ModpackManifest::modrinthAllowedHosts();
+    if(!ModpackManifest::isAllowedDownloadUrl(task.url, allowedHosts))
+    {
+        *argp_error = QObject::tr("The modpack download URL is not from an allowed HTTPS host");
+        return {};
+    }
+
     return task;
 }
 
@@ -125,6 +136,11 @@ ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, cons
             qCInfo(NETWORK) << "Skipping non-mod modpack file" << fileName;
             continue;
         }
+        if(ModpackFiles::isProtectedPath(fileName))
+        {
+            qCWarning(NETWORK) << "Skipping unsafe modpack file name" << fileName;
+            continue;
+        }
 
         const QString url = file.value("downloadUrl").toString();
         if(url.isEmpty())
@@ -135,6 +151,11 @@ ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, cons
             entry["url"] = CurseForgeApi::fallbackProjectUrl(modId);
             list.blocked.append(entry);
             if(!modId.isEmpty()) list.blockedModIds.append(file.value("modId"));
+            continue;
+        }
+        if(!ModpackManifest::isAllowedDownloadUrl(url, ModpackManifest::curseForgeAllowedHosts()))
+        {
+            qCWarning(NETWORK) << "Skipping modpack file with disallowed download URL:" << fileName;
             continue;
         }
 

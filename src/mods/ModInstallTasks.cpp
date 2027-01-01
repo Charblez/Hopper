@@ -11,6 +11,8 @@
 #include <QJsonParseError>
 
 #include "CurseForgeApi.h"
+#include "ModpackFiles.h"
+#include "ModpackManifest.h"
 #include "ModrinthApi.h"
 #include "ModSource.h"
 
@@ -72,6 +74,16 @@ namespace
             *argp_error = QObject::tr("Version file is missing a download URL");
             return {};
         }
+        if(ModpackFiles::isProtectedPath(task.fileName))
+        {
+            *argp_error = QObject::tr("Version file has an unsafe name");
+            return {};
+        }
+        if(!ModpackManifest::isAllowedDownloadUrl(task.url, ModpackManifest::modrinthAllowedHosts()))
+        {
+            *argp_error = QObject::tr("Version file download URL is not from an allowed HTTPS host");
+            return {};
+        }
         return task;
     }
 
@@ -103,6 +115,16 @@ namespace
         if(task.fileName.isEmpty())
         {
             *argp_error = QObject::tr("Version file is missing a name");
+            return {};
+        }
+        if(ModpackFiles::isProtectedPath(task.fileName))
+        {
+            *argp_error = QObject::tr("Version file has an unsafe name");
+            return {};
+        }
+        if(!ModpackManifest::isAllowedDownloadUrl(task.url, ModpackManifest::curseForgeAllowedHosts()))
+        {
+            *argp_error = QObject::tr("Version file download URL is not from an allowed HTTPS host");
             return {};
         }
 

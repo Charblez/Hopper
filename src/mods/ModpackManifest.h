@@ -35,9 +35,19 @@ struct ModpackManifest
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
+    static QStringList modrinthAllowedHosts();
+    static QStringList curseForgeAllowedHosts();
+    static QStringList defaultAllowedDownloadHosts();
+
+    //HTTPS only, no credentials, default port, exact host match.
+    //Empty arg_allowedHosts uses defaultAllowedDownloadHosts().
+    static bool isAllowedDownloadUrl(const QString& arg_url, const QStringList& arg_allowedHosts = {});
+
     //Packs for another game version or loader, or with unsafe paths, only
-    //carry an error
-    static ModpackManifest fromModrinthIndex(const QJsonObject& arg_index, const ModpackTarget& arg_target);
+    //carry an error. Empty arg_allowedHosts uses modrinthAllowedHosts().
+    static ModpackManifest fromModrinthIndex(const QJsonObject& arg_index,
+                                             const ModpackTarget& arg_target,
+                                             const QStringList& arg_allowedHosts = {});
     static ModpackManifest fromCurseForgeManifest(const QJsonObject& arg_manifest, const ModpackTarget& arg_target);
 
     //Loader a pack must match, empty for flavors packs can't be installed on

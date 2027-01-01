@@ -29,6 +29,9 @@ qt_add_executable(featureTests ${test_sources}
     tests/features/FlavorTests.cpp
     tests/features/LaunchTests.cpp
     tests/features/LiveTests.cpp
+    tests/features/ModSafetyTests.cpp
+    tests/features/ModWebTests.cpp
+    tests/features/ModWorkflowTests.cpp
     tests/features/PlayerDataTests.cpp
     tests/features/PlayerPerfTests.cpp
     tests/features/PropertiesTests.cpp

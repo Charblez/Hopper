@@ -13,6 +13,9 @@
 #include "tests/features/FlavorTests.h"
 #include "tests/features/LaunchTests.h"
 #include "tests/features/LiveTests.h"
+#include "tests/features/ModSafetyTests.h"
+#include "tests/features/ModWebTests.h"
+#include "tests/features/ModWorkflowTests.h"
 #include "tests/features/PlayerDataTests.h"
 #include "tests/features/PlayerPerfTests.h"
 #include "tests/features/PropertiesTests.h"
@@ -33,6 +36,9 @@ int main(int argc, char** argv)
     CommandTreeTests commandTreeTests;
     ConsoleLogTests consoleLogTests;
     ZipArchiveTests zipArchiveTests;
+    ModSafetyTests modSafetyTests;
+    ModWebTests modWebTests;
+    ModWorkflowTests modWorkflowTests;
     LiveTests liveTests;
     PlayerDataTests playerDataTests;
     PlayerPerfTests playerPerfTests;
@@ -43,6 +49,9 @@ int main(int argc, char** argv)
                            &commandTreeTests,
                            &consoleLogTests,
                            &zipArchiveTests,
+                           &modSafetyTests,
+                           &modWebTests,
+                           &modWorkflowTests,
                            &liveTests,
                            &playerDataTests,
                            &playerPerfTests,

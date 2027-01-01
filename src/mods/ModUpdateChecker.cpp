@@ -98,6 +98,40 @@ void ModUpdateChecker::mf_pump()
     });
 }
 
+ModUpdateChecker::UpdateResult ModUpdateChecker::evaluateReply(const QByteArray& arg_data,
+                                                                const QString& arg_source,
+                                                                const QString& arg_installedVersionId)
+{
+    UpdateResult result;
+    if(ModSource::isCurseForge(arg_source))
+    {
+        bool ok = false;
+        const QJsonObject newest = CurseForgeApi::newestFile(CurseForgeApi::data(arg_data, &ok).toArray());
+        result.ok = ok;
+        if(!ok) return result;
+
+        result.latestVersionId = CurseForgeApi::idString(newest.value("id"));
+        result.latestVersionName = newest.value("displayName").toString();
+        result.hasUpdate = !result.latestVersionId.isEmpty()
+                           && !arg_installedVersionId.isEmpty()
+                           && arg_installedVersionId != result.latestVersionId;
+        return result;
+    }
+
+    QJsonParseError jsonError;
+    const QJsonDocument doc = QJsonDocument::fromJson(arg_data, &jsonError);
+    if(jsonError.error != QJsonParseError::NoError || !doc.isArray()) return result;
+
+    result.ok = true;
+    const QJsonObject newest = ModrinthApi::newestVersion(doc.array());
+    result.latestVersionId = newest.value("id").toString();
+    result.latestVersionName = newest.value("version_number").toString();
+    result.hasUpdate = !result.latestVersionId.isEmpty()
+                       && !arg_installedVersionId.isEmpty()
+                       && arg_installedVersionId != result.latestVersionId;
+    return result;
+}
+
 void ModUpdateChecker::mf_onReply(const QByteArray& arg_data)
 {
     //Compared against the version recorded for the file on disk
@@ -105,37 +139,11 @@ void ModUpdateChecker::mf_onReply(const QByteArray& arg_data)
     const QJsonObject installed = ModSidecar::read(mp_installedModel->contentDirPath()).value(baseName).toObject();
     const QString installedVersionId = installed.value("versionId").toString();
 
-    if(ModSource::isCurseForge(m_current.source))
-    {
-        bool ok = false;
-        const QJsonObject newest = CurseForgeApi::newestFile(CurseForgeApi::data(arg_data, &ok).toArray());
-        const QString latestId = CurseForgeApi::idString(newest.value("id"));
-        if(ok && !latestId.isEmpty())
-        {
-            const bool hasUpdate = !installedVersionId.isEmpty() && installedVersionId != latestId;
-            mp_installedModel->setUpdateInfo(m_current.fileName, latestId,
-                                             newest.value("displayName").toString(), hasUpdate);
-        }
-        if(!ok) mf_warnMalformed();
-
-        mf_pump();
-        return;
-    }
-
-    QJsonParseError jsonError;
-    const QJsonDocument doc = QJsonDocument::fromJson(arg_data, &jsonError);
-    if(jsonError.error == QJsonParseError::NoError && doc.isArray())
-    {
-        const QJsonObject newest = ModrinthApi::newestVersion(doc.array());
-        const QString latestId = newest.value("id").toString();
-        if(!latestId.isEmpty())
-        {
-            const bool hasUpdate = !installedVersionId.isEmpty() && installedVersionId != latestId;
-            mp_installedModel->setUpdateInfo(m_current.fileName, latestId,
-                                             newest.value("version_number").toString(), hasUpdate);
-        }
-    }
-    else mf_warnMalformed();
+    const UpdateResult result = evaluateReply(arg_data, m_current.source, installedVersionId);
+    if(!result.ok) mf_warnMalformed();
+    else if(!result.latestVersionId.isEmpty())
+        mp_installedModel->setUpdateInfo(m_current.fileName, result.latestVersionId,
+                                         result.latestVersionName, result.hasUpdate);
 
     mf_pump();
 }

@@ -50,6 +50,11 @@ public:
     //Drops the current run and forgets which files were tried
     void reset();
 
+    //Merges matched Modrinth versions and project details into sidecar entries
+    static int applyMatches(QJsonObject* argp_files,
+                            const QHash<QString, QJsonObject>& arg_versionsByFile,
+                            const QHash<QString, QJsonObject>& arg_projects);
+
 private:
     //-----------------------------------------------------------------------
     // Private Types

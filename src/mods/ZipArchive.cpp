@@ -48,6 +48,13 @@ namespace
         if(argp_error) *argp_error = arg_message;
         return false;
     }
+
+    bool mf_cancelled(const std::atomic_bool* argp_cancel, QString* argp_error)
+    {
+        if(!argp_cancel || !argp_cancel->load(std::memory_order_relaxed)) return false;
+        if(argp_error) *argp_error = QObject::tr("Cancelled");
+        return true;
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -59,6 +66,8 @@ ZipArchive::ZipArchive(const QString& arg_path)
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
+void ZipArchive::setLimits(const Limits& arg_limits) { m_limits = arg_limits; }
+const QList<ZipArchive::Entry>& ZipArchive::entries() const { return m_entries; }
 bool ZipArchive::open(QString* argp_error)
 {
     m_entries.clear();
@@ -90,6 +99,10 @@ bool ZipArchive::open(QString* argp_error)
     const quint32 directoryOffset = mf_le32(tail, endOffset + 16);
     if(entryCount == 0xFFFF || directoryOffset == 0xFFFFFFFFu)
         return mf_fail(argp_error, QObject::tr("Zip64 archives aren't supported"));
+    if(entryCount > m_limits.maxEntryCount)
+        return mf_fail(argp_error, QObject::tr("The archive contains too many entries"));
+    if(directorySize > DEFAULT_MAX_DIRECTORY_BYTES)
+        return mf_fail(argp_error, QObject::tr("The archive directory is too large"));
     if(static_cast<qint64>(directoryOffset) + directorySize > fileSize)
         return mf_fail(argp_error, QObject::tr("The archive is damaged"));
 
@@ -120,6 +133,8 @@ bool ZipArchive::open(QString* argp_error)
 
         //Pack tools write UTF-8; ASCII names read the same either way
         entry.name = QString::fromUtf8(directory.mid(cursor + 46, nameLength));
+        if(entry.name.contains(QChar('\0')))
+            return mf_fail(argp_error, QObject::tr("The archive contains an unsafe path"));
         entry.name.replace('\\', '/');
         m_entries.append(entry);
 
@@ -129,12 +144,14 @@ bool ZipArchive::open(QString* argp_error)
     return true;
 }
 
-bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
+bool ZipArchive::extractAll(const QString& arg_destDir,
+                            QString* argp_error,
+                            const std::atomic_bool* argp_cancel)
 {
+    if(mf_cancelled(argp_cancel, argp_error)) return false;
     if(!QDir().mkpath(arg_destDir)) return mf_fail(argp_error, QObject::tr("Couldn't create %1").arg(arg_destDir));
+    if(!mf_checkLimits(argp_error)) return false;
 
-    //Declared sizes are enforced per entry, so a bomb that can't fit is refused
-    //before it fills the drive
     qint64 totalSize = 0;
     for(const Entry& entry : std::as_const(m_entries)) totalSize += entry.uncompressedSize;
     const qint64 available = QStorageInfo(arg_destDir).bytesAvailable();
@@ -143,6 +160,7 @@ bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
 
     for(const Entry& entry : std::as_const(m_entries))
     {
+        if(mf_cancelled(argp_cancel, argp_error)) return false;
         const QString target = safeJoin(arg_destDir, entry.name);
         if(target.isEmpty())
             return mf_fail(argp_error, QObject::tr("The archive contains an unsafe path: %1").arg(entry.name));
@@ -160,7 +178,7 @@ bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
         if(!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
             return mf_fail(argp_error, QObject::tr("Couldn't write %1").arg(entry.name));
 
-        if(!mf_readEntry(entry, &out, argp_error))
+        if(!mf_readEntry(entry, &out, argp_error, argp_cancel))
         {
             out.close();
             out.remove();
@@ -177,6 +195,7 @@ bool ZipArchive::extractAll(const QString& arg_destDir, QString* argp_error)
 
 bool ZipArchive::isSafeRelativePath(const QString& arg_path)
 {
+    if(arg_path.contains(QChar('\0'))) return false;
     QString path = arg_path;
     path.replace('\\', '/');
 
@@ -206,7 +225,32 @@ QString ZipArchive::safeJoin(const QString& arg_baseDir, const QString& arg_rela
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-bool ZipArchive::mf_readEntry(const Entry& arg_entry, QIODevice* argp_out, QString* argp_error)
+bool ZipArchive::mf_checkLimits(QString* argp_error) const
+{
+    if(m_entries.size() > m_limits.maxEntryCount)
+        return mf_fail(argp_error, QObject::tr("The archive contains too many entries"));
+
+    qint64 totalSize = 0;
+    for(const Entry& entry : std::as_const(m_entries))
+    {
+        const qint64 entrySize = static_cast<qint64>(entry.uncompressedSize);
+        if(entrySize > m_limits.maxEntryBytes)
+            return mf_fail(argp_error, QObject::tr("%1 exceeds the maximum extraction size").arg(entry.name));
+        if(entry.method == ZIP_METHOD_DEFLATED && entrySize >= m_limits.minRatioCheckBytes
+           && (entry.compressedSize == 0
+               || entrySize / static_cast<qint64>(entry.compressedSize) > m_limits.maxCompressionRatio))
+            return mf_fail(argp_error, QObject::tr("%1 exceeds the safe compression ratio").arg(entry.name));
+        if(entrySize > m_limits.maxTotalBytes - totalSize)
+            return mf_fail(argp_error, QObject::tr("The archive exceeds the maximum extraction size"));
+        totalSize += entrySize;
+    }
+    return true;
+}
+
+bool ZipArchive::mf_readEntry(const Entry& arg_entry,
+                              QIODevice* argp_out,
+                              QString* argp_error,
+                              const std::atomic_bool* argp_cancel)
 {
     const QString damaged = QObject::tr("%1 is damaged").arg(arg_entry.name);
 
@@ -222,7 +266,10 @@ bool ZipArchive::mf_readEntry(const Entry& arg_entry, QIODevice* argp_out, QStri
 
     const qint64 dataOffset = static_cast<qint64>(arg_entry.localHeaderOffset) + 30
                               + mf_le16(header, 26) + mf_le16(header, 28);
-    if(!m_file.seek(dataOffset)) return mf_fail(argp_error, damaged);
+    if(dataOffset < 0 || dataOffset > m_file.size()
+       || static_cast<qint64>(arg_entry.compressedSize) > m_file.size() - dataOffset
+       || !m_file.seek(dataOffset))
+        return mf_fail(argp_error, damaged);
 
     qint64 remaining = arg_entry.compressedSize;
     qint64 produced = 0;
@@ -234,6 +281,7 @@ bool ZipArchive::mf_readEntry(const Entry& arg_entry, QIODevice* argp_out, QStri
 
         while(remaining > 0)
         {
+            if(mf_cancelled(argp_cancel, argp_error)) return false;
             const QByteArray chunk = m_file.read(qMin(remaining, CHUNK_SIZE));
             if(chunk.isEmpty()) return mf_fail(argp_error, damaged);
             if(argp_out->write(chunk) != chunk.size())
@@ -254,6 +302,11 @@ bool ZipArchive::mf_readEntry(const Entry& arg_entry, QIODevice* argp_out, QStri
         int status = Z_OK;
         while(status != Z_STREAM_END)
         {
+            if(mf_cancelled(argp_cancel, argp_error))
+            {
+                inflateEnd(&stream);
+                return false;
+            }
             if(stream.avail_in == 0 && remaining > 0)
             {
                 input = m_file.read(qMin(remaining, CHUNK_SIZE));
