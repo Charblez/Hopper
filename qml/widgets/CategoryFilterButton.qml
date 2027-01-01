@@ -235,22 +235,30 @@ StyledButton
             radius: ThemeManager.outerRadiusPx
         }
 
-        contentItem: ColumnLayout
+        contentItem: Loader
+        {
+            active: categoryPopup.opened
+            sourceComponent: categoryPopupContent
+        }
+    }
+
+    Component
+    {
+        id: categoryPopupContent
+
+        ColumnLayout
         {
             spacing: 4
-
             StyledRowLayout /* Loading & Empty State */
             {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.margins: 8
                 visible: root.categories.length === 0
                 spacing: 8
-
                 Item /* Spinner */
                 {
                     implicitWidth: 14
                     implicitHeight: 14
-
                     SvgIcon
                     {
                         anchors.centerIn: parent
@@ -258,7 +266,6 @@ StyledButton
                         source: root.loading ? "../../rsc/icons/refresh.svg" : "../../rsc/icons/tag.svg"
                         color: ThemeManager.contrastDull
                     }
-
                     RotationAnimation on rotation
                     {
                         running: root.loading && categoryPopup.opened
@@ -269,7 +276,6 @@ StyledButton
                         loops: Animation.Infinite
                     }
                 }
-
                 StyledText
                 {
                     text: root.loading ? qsTr("Loading categories…") : qsTr("No categories")
@@ -277,7 +283,6 @@ StyledButton
                     color: ThemeManager.contrastDull
                 }
             }
-
             ScrollView /* Category Rows */
             {
                 id: categoryScroll
@@ -288,29 +293,23 @@ StyledButton
                 contentWidth: availableWidth
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
                 ScrollBar.vertical.policy: ScrollBar.AsNeeded
-
                 ColumnLayout
                 {
                     id: categoryColumn
                     width: categoryScroll.availableWidth
                     spacing: 2
-
                     Repeater
                     {
                         model: root.categories
-
                         delegate: ColumnLayout
                         {
                             id: categoryEntry
                             required property var modelData
                             required property int index
-
                             readonly property bool firstOfHeader: index === 0
                                 || (root.categories[index - 1].header || "") !== (modelData.header || "")
-
                             Layout.fillWidth: true
                             spacing: 2
-
                             StyledText /* Group Header */
                             {
                                 Layout.fillWidth: true
@@ -321,7 +320,6 @@ StyledButton
                                 font: ThemeManager.captionFont
                                 color: ThemeManager.contrastDull
                             }
-
                             CategoryRow
                             {
                                 objectName: root.namePrefix + "Category_" + categoryEntry.modelData.name
@@ -334,12 +332,7 @@ StyledButton
                     }
                 }
             }
-
-            Separator
-            {
-                visible: root.filtering
-            }
-
+            Separator { visible: root.filtering }
             ItemDelegate /* Clear Selection */
             {
                 id: clearRow
@@ -352,19 +345,15 @@ StyledButton
                 leftPadding: 8
                 rightPadding: 8
                 onClicked: root.clearRequested()
-
                 background: Rectangle
                 {
                     radius: ThemeManager.innerRadiusPx
                     color: clearRow.hovered ? ThemeManager.surface1 : "transparent"
-
                     Behavior on color { StyledColorAnimation {} }
                 }
-
                 contentItem: RowLayout
                 {
                     spacing: 8
-
                     SvgIcon
                     {
                         Layout.alignment: Qt.AlignVCenter
@@ -372,7 +361,6 @@ StyledButton
                         source: "../../rsc/icons/cross.svg"
                         color: clearRow.hovered ? ThemeManager.contrast : ThemeManager.contrastDull
                     }
-
                     StyledText
                     {
                         Layout.fillWidth: true

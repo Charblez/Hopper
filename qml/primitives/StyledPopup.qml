@@ -72,19 +72,48 @@ Popup
         id: overlayItem
         anchors.fill: parent
 
-        property Item blurSource: ApplicationWindow.window ? ApplicationWindow.window.mainContent: null
+        property Item blurSource: ApplicationWindow.window ? ApplicationWindow.window.mainContent : null
+
+        function _scheduleBlurRefresh()
+        {
+            if(overlayItem.visible && blurTexture.sourceItem)
+                Qt.callLater(function() { if(overlayItem.visible && blurTexture.sourceItem) blurTexture.scheduleUpdate() })
+        }
+
+        Component.onCompleted: _scheduleBlurRefresh()
+        onVisibleChanged: _scheduleBlurRefresh()
+        onWidthChanged: _scheduleBlurRefresh()
+        onHeightChanged: _scheduleBlurRefresh()
+        onBlurSourceChanged: _scheduleBlurRefresh()
+
+        Connections
+        {
+            target: root
+            function onAboutToShow() { overlayItem._scheduleBlurRefresh() }
+            function onOpened() { overlayItem._scheduleBlurRefresh() }
+        }
+
+        Connections
+        {
+            target: overlayItem.blurSource
+            enabled: overlayItem.visible
+            function onXChanged() { overlayItem._scheduleBlurRefresh() }
+            function onYChanged() { overlayItem._scheduleBlurRefresh() }
+            function onWidthChanged() { overlayItem._scheduleBlurRefresh() }
+            function onHeightChanged() { overlayItem._scheduleBlurRefresh() }
+        }
 
         ShaderEffectSource
         {
             id: blurTexture
             anchors.fill: parent
-            sourceItem: overlayItem.blurSource
+            sourceItem: root.visible ? overlayItem.blurSource : null
             sourceRect: overlayItem.blurSource ? Qt.rect(0,
                                                          0,
                                                          overlayItem.blurSource.width,
                                                          overlayItem.blurSource.height)
-                                        : Qt.rect(0, 0, 0, 0)
-            live: true
+                                               : Qt.rect(0, 0, 0, 0)
+            live: false
             visible: false
         }
 
@@ -93,7 +122,7 @@ Popup
             id: blurEffect
             anchors.fill: parent
             source: blurTexture
-            blurEnabled: true
+            blurEnabled: root._currentBlur > 0
             blurMax: 32
             blur: root._currentBlur
             autoPaddingEnabled: false

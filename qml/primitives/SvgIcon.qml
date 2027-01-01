@@ -20,6 +20,7 @@ Item
     property int size: 18
     property string source: ""
     property color color: ThemeManager.contrast
+    readonly property int _sourceSide: Math.max(1, Math.ceil(root.size * (Screen.devicePixelRatio || 1)))
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -44,6 +45,7 @@ Item
         width: root.size
         height: root.size
         source: root.source
+        sourceSize: Qt.size(root._sourceSide, root._sourceSide)
         visible: false
     }
 

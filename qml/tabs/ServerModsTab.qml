@@ -64,10 +64,17 @@ Item
         Qt.callLater(function() { browserView.focusSearch() })
     }
 
+    function _unloadDetailsNow()
+    {
+        detailsUnloadTimer.stop()
+        if(detailsLoader.item) detailsLoader.item.clear()
+        detailsLoader.active = false
+    }
+
     function _closeBrowser()
     {
         root.activeView = root.installedViewIndex
-        detailsView.clear()
+        root._unloadDetailsNow()
         root._browser.clear()
     }
 
@@ -75,7 +82,10 @@ Item
     {
         if(!project) return
 
-        detailsView.show(project, installed, !installed && root._browser.modpacks)
+        detailsUnloadTimer.stop()
+        detailsLoader.active = true
+        if(detailsLoader.item)
+            detailsLoader.item.show(project, installed, !installed && root._browser.modpacks)
         //A second click while the view slides in must not return to itself
         if(root.activeView !== root.detailsViewIndex) root.detailsReturnView = root.activeView
         root.activeView = root.detailsViewIndex
@@ -84,7 +94,8 @@ Item
     function _closeDetails()
     {
         root.activeView = root.detailsReturnView
-        detailsView.clearAfterSlide()
+        if(detailsLoader.item) detailsLoader.item.clear()
+        detailsUnloadTimer.restart()
     }
 
     //Back to the installed list from any view
@@ -100,7 +111,8 @@ Item
         root._skipBrowserSlide = fromBrowser
         root.activeView = root.installedViewIndex
         root.detailsReturnView = root.installedViewIndex
-        detailsView.clearAfterSlide()
+        if(detailsLoader.item) detailsLoader.item.clear()
+        detailsUnloadTimer.restart()
         if(fromBrowser) root._browser.clear()
         Qt.callLater(function() { root._skipBrowserSlide = false })
     }
@@ -139,7 +151,7 @@ Item
 
     onServerChanged:
     {
-        detailsView.clear()
+        root._unloadDetailsNow()
         root.activeView = root.installedViewIndex
         root.detailsReturnView = root.installedViewIndex
         if(root._browser) root._browser.modpacks = false
@@ -217,6 +229,7 @@ Item
             Behavior on x { StyledNumberAnimation {} }
         }
 
+        // Kept mounted on tab visit because ModsTests inspects it before Browse is clicked.
         ModBrowserView
         {
             id: browserView
@@ -244,24 +257,41 @@ Item
             }
         }
 
-        ModDetailsView
+        Timer
         {
-            id: detailsView
-            objectName: "modsDetailsView"
+            id: detailsUnloadTimer
+            interval: ThemeManager.transitionTime + 20
+            onTriggered: if(root.activeView !== root.detailsViewIndex) root._unloadDetailsNow()
+        }
+
+        Loader
+        {
+            id: detailsLoader
             width: viewport.width
             height: viewport.height
             x: (root.activeView === root.detailsViewIndex ? 0 : viewport.width)
-
-            browser: root._browser
-            installer: modInstaller
-            networkOnline: root.networkOnline
-            openedFromBrowser: root.detailsReturnView === root.browserViewIndex
-            contentSingular: root.contentSingular
-            contentPlural: root.contentPlural
-            onBackRequested: root._closeDetails()
-            onHomeRequested: root._goHome()
+            active: false
+            sourceComponent: detailsViewComponent
 
             Behavior on x { StyledNumberAnimation {} }
+        }
+
+        Component
+        {
+            id: detailsViewComponent
+
+            ModDetailsView
+            {
+                objectName: "modsDetailsView"
+                browser: root._browser
+                installer: modInstaller
+                networkOnline: root.networkOnline
+                openedFromBrowser: root.detailsReturnView === root.browserViewIndex
+                contentSingular: root.contentSingular
+                contentPlural: root.contentPlural
+                onBackRequested: root._closeDetails()
+                onHomeRequested: root._goHome()
+            }
         }
     }
 

@@ -16,6 +16,7 @@ QtObject
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
+    readonly property int _maxCommands: 100
     property var _commands: []
     property int _index: -1        //-1 while the user's own draft is shown
     property string _draft: ""
@@ -25,7 +26,12 @@ QtObject
     //-----------------------------------------------------------------------
     function add(command)
     {
-        if(_commands[_commands.length - 1] !== command) _commands.push(command)
+        if(_commands[_commands.length - 1] !== command)
+        {
+            _commands.push(command)
+            if(_commands.length > _maxCommands)
+                _commands.splice(0, _commands.length - _maxCommands)
+        }
         _index = -1
         _draft = ""
     }

@@ -18,8 +18,8 @@ Item
     // Properties
     //-----------------------------------------------------------------------
     required property Server server
-
     readonly property UnsavedEdits edits: unsavedEdits    //Checked before leaving the page
+    readonly property int activeTab: tabStack.currentIndex
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -49,6 +49,12 @@ Item
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
+    function _isTabActive(component)
+    {
+        const current = root._tabs[tabStack.currentIndex]
+        return current ? current.component === component : false
+    }
+
     function _confirmSaved(changes)
     {
         //A name shows up right away; everything else is read when the server starts
@@ -178,9 +184,9 @@ Item
         }
     }
 
-    Component { id: consoleTab; ServerConsoleTab { server: root.server } }
+    Component { id: consoleTab; ServerConsoleTab { server: root.server; active: root.visible && root._isTabActive(consoleTab) } }
     Component { id: propertiesTab; ServerPropertiesTab { propertiesModel: serverProperties } }
     Component { id: playersTab; ServerPlayersTab { server: root.server } }
-    Component { id: filesTab; ServerFilesTab { server: root.server } }
+    Component { id: filesTab; ServerFilesTab { server: root.server; active: root.visible && root._isTabActive(filesTab) } }
     Component { id: modsTab; ServerModsTab { server: root.server } }
 }

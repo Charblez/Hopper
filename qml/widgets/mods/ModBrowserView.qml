@@ -64,12 +64,15 @@ StyledColumnLayout
 
     function _visibleCount()
     {
+        if(!filterBar.hideInstalled) return resultList.count
+
         let count = 0
+        const hasProjectIdAt = typeof root.browser.projectIdAt === "function"
         for(let i = 0; i < resultList.count; ++i)
         {
-            const project = root.browser.projectAt(i)
-            const projectId = project && project.projectId ? project.projectId : ""
-            if(!filterBar.hideInstalled || !root.installer.isInstalled(projectId)) count += 1
+            const projectId = hasProjectIdAt ? root.browser.projectIdAt(i)
+                                             : ((root.browser.projectAt(i) || {}).projectId || "")
+            if(!root.installer.isInstalled(projectId)) count += 1
         }
         return count
     }
