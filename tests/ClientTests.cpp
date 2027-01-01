@@ -7,7 +7,11 @@
 #include <QCoreApplication>
 #include <QStandardPaths>
 
+#include "tests/client/ClientInstallTests.h"
+#include "tests/client/ClientLaunchTests.h"
 #include "tests/client/ClientModelTests.h"
+#include "tests/client/GameFileTests.h"
+#include "tests/client/VersionProfileTests.h"
 #include "tests/support/TestRunner.h"
 
 //---------------------------------------------------------------------------
@@ -19,5 +23,10 @@ int main(int argc, char** argv)
     QStandardPaths::setTestModeEnabled(true);
 
     ClientModelTests clientModelTests;
-    return runTestClasses({&clientModelTests}, argc, argv);
+    VersionProfileTests versionProfileTests;
+    GameFileTests gameFileTests;
+    ClientInstallTests clientInstallTests;
+    ClientLaunchTests clientLaunchTests;
+    return runTestClasses({&clientModelTests, &versionProfileTests, &gameFileTests, &clientInstallTests,
+                           &clientLaunchTests}, argc, argv);
 }

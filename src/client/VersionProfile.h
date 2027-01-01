@@ -70,4 +70,8 @@ struct VersionProfile
     QString loggingArgument;
     QString javaComponent;      //Mojang's runtime, such as "java-runtime-delta"
     int javaMajor = -1;
+
+    //The old single argument string repeats the base version's, so merging
+    //replaces gameArguments instead of adding to them
+    bool completeGameArguments = false;
 };

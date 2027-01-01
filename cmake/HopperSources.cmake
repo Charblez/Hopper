@@ -93,6 +93,13 @@ set(sources
         src/client/ClientManager.h
         src/client/ClientManager.cpp
     #client files
+        src/client/VersionProfile.cpp
+        src/client/GameFileDownloader.h
+        src/client/GameFileDownloader.cpp
+        src/client/AssetIndex.h
+        src/client/AssetIndex.cpp
+        src/client/JavaRuntimeInstaller.h
+        src/client/JavaRuntimeInstaller.cpp
     #client loaders
     #server
         src/server/Server.h
