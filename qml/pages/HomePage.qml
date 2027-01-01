@@ -1,7 +1,8 @@
 //---------------------------------------------------------------------------
 // Filename: HomePage.qml
 // Author: Charles Bassani
-// Description: Home page for hopper dashboard
+// Description: Lists the servers or the clients, as the side bar's switcher
+//              chose
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -19,6 +20,8 @@ Item
     // Internal Properties
     //-----------------------------------------------------------------------
     readonly property HomePageSettings _homePageSettings: SettingsManager.homePageSettings
+    readonly property bool _clients: SettingsManager.appSettings.showClients
+    readonly property int _total: _clients ? ClientManager.totalClients : ServerManager.totalServers
 
     //-----------------------------------------------------------------------
     // Property Setup
@@ -41,9 +44,10 @@ Item
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    NewServerPopup
+    NewInstancePopup
     {
-        id: newServerPopup
+        id: newInstancePopup
+        forClient: root._clients
     }
 
     SignEulaPopup
@@ -69,7 +73,7 @@ Item
         anchors.fill: parent
         anchors.margins: 12
 
-        RowLayout /* Home Text + New Server Button */
+        RowLayout /* Home Text + New Button */
         {
             Layout.fillWidth: true
 
@@ -82,20 +86,22 @@ Item
 
             HorizontalSpacer {}
 
-            StyledButton /* New Server Button */
+            StyledButton /* New Button */
             {
-                text: qsTr("New Server")
+                objectName: "newInstanceButton"
+                text: root._clients ? qsTr("New Client") : qsTr("New Server")
                 enabled: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
                 Layout.alignment: Qt.AlignRight | Qt.AlignTop
                 radius: ThemeManager.outerRadiusPx
 
-                onClicked: newServerPopup.open()
+                onClicked: newInstancePopup.open()
             }
         }
 
         StyledText /* Subtext */
         {
-            text: qsTr("Manage your local Minecraft servers")
+            text: root._clients ? qsTr("Play Minecraft, each client with its own version and mods")
+                                : qsTr("Manage your local Minecraft servers")
             color: ThemeManager.contrastDull
             Layout.alignment: Qt.AlignLeft | Qt.AlignTop
         }
@@ -103,9 +109,9 @@ Item
         PageToolbar
         {
             id: toolbar
-            placeholderText: qsTr("Search servers")
-            resultText: ServerManager.totalServers === 1 ? qsTr("1 server")
-                                                         : qsTr("%1 servers").arg(ServerManager.totalServers)
+            placeholderText: root._clients ? qsTr("Search clients") : qsTr("Search servers")
+            resultText: root._clients ? (root._total === 1 ? qsTr("1 client") : qsTr("%1 clients").arg(root._total))
+                                      : (root._total === 1 ? qsTr("1 server") : qsTr("%1 servers").arg(root._total))
 
             StyledButton /* Sort & Card Size */
             {
@@ -129,23 +135,24 @@ Item
 
         Item
         {
-            id: serverDisplay
+            id: instanceDisplay
             Layout.fillHeight: true
             Layout.fillWidth: true
 
-            StyledText /* No Servers Text */
+            StyledText /* Empty Text */
             {
-                visible: serverGridView.count === 0
+                visible: gridView.count === 0
                 anchors.centerIn: parent
                 color: ThemeManager.contrastDull
                 font: ThemeManager.subheadingFont
-                text: ServerManager.totalServers === 0 ? qsTr("No servers yet")
-                                                       : qsTr("No matching servers")
+                text: root._clients ? (root._total === 0 ? qsTr("No clients yet") : qsTr("No matching clients"))
+                                    : (root._total === 0 ? qsTr("No servers yet") : qsTr("No matching servers"))
             }
 
-            GridView /* Server Card View */
+            GridView /* Card View */
             {
-                id: serverGridView
+                id: gridView
+                objectName: "instanceGrid"
 
                 readonly property int columns: Math.floor((parent.width + ThemeManager.contentSpacingPx) / cellWidth)
                 readonly property int cardWidth: root._homePageSettings.cardSize
@@ -162,19 +169,19 @@ Item
                 /* Sort & Filter Model */
                 GameInstanceListProxyModel
                 {
-                    id: serverFilterModel
-                    sourceModel: ServerManager.serverListModel
+                    id: filterModel
+                    sourceModel: root._clients ? ClientManager.clientListModel : ServerManager.serverListModel
                     filterText: toolbar.text
                     hideUnfavorited: false
                 }
 
-                model: serverFilterModel
+                model: filterModel
 
-                delegate: ServerCard
+                delegate: InstanceCard
                 {
-                    required property Server modelData
+                    required property GameInstance modelData
 
-                    server: modelData
+                    instance: modelData
                     size: root._homePageSettings.cardSize
                     opacity: 0
 
@@ -187,13 +194,13 @@ Item
 
                     onClicked: (id) =>
                     {
-                        if(modelData.status === Server.PENDING_EULA)
+                        if(!modelData.isClient && modelData.status === Server.PENDING_EULA)
                         {
                             signEulaPopup.setId(id)
                             return
                         }
 
-                        ApplicationWindow.window.sideBar.openServerDashboard(modelData)
+                        ApplicationWindow.window.sideBar.openInstance(modelData)
                     }
                 }
 
@@ -207,7 +214,7 @@ Item
                 /* Focus Catcher */
                 TapHandler
                 {
-                    onTapped: serverGridView.forceActiveFocus()
+                    onTapped: gridView.forceActiveFocus()
                 }
             }
         }

@@ -113,13 +113,15 @@ Item
         anchors.fill: parent
         anchors.margins: ThemeManager.contentSpacingPx
 
-        ServerDashboardHeader
+        InstanceHeader
         {
             Layout.fillWidth: true
-            server: root.server
+            instance: root.server
             tabs: root._tabs
             currentIndex: tabStack.currentIndex
             onTabSelected: (index) => tabStack.currentIndex = index
+            details: ServerAddressRow { server: root.server }
+            actions: PlayServerButton { server: root.server }
         }
 
         //Cards sit straight on the page; the tab bar says where you are
@@ -130,35 +132,11 @@ Item
 
             PageColumn
             {
-                //Tabs load on first visit and stay alive, keeping drafts and scroll positions
-                StackLayout
+                PageTabStack
                 {
                     id: tabStack
                     objectName: "dashboardTabStack"
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    Repeater
-                    {
-                        model: root._tabs
-                        Loader
-                        {
-                            id: tabLoader
-                            required property var modelData
-                            required property int index
-                            active: false
-                            sourceComponent: modelData.component
-
-                            //Load on first visit, then stay loaded
-                            function activateIfCurrent() { if(tabStack.currentIndex === index) active = true }
-                            Component.onCompleted: activateIfCurrent()
-                            Connections
-                            {
-                                target: tabStack
-                                function onCurrentIndexChanged() { tabLoader.activateIfCurrent() }
-                            }
-                        }
-                    }
+                    tabs: root._tabs
                 }
 
                 SaveBar { edits: unsavedEdits }

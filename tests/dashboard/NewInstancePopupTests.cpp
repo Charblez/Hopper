@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
-// Filename: NewServerPopupTests.cpp
+// Filename: NewInstancePopupTests.cpp
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
-#include "NewServerPopupTests.h"
+#include "NewInstancePopupTests.h"
 //---------------------------------------------------------------------------
 
 #include <QQmlComponent>
@@ -19,21 +19,21 @@
 //---------------------------------------------------------------------------
 // Constructors/Destructor
 //---------------------------------------------------------------------------
-NewServerPopupTests::NewServerPopupTests(DashboardFixture& fixture)
+NewInstancePopupTests::NewInstancePopupTests(DashboardFixture& fixture)
     : m_fixture(fixture) {}
 
 //---------------------------------------------------------------------------
 // Tests
 //---------------------------------------------------------------------------
-void NewServerPopupTests::initTestCase()
+void NewInstancePopupTests::initTestCase()
 {
     m_fixture.setUp();
 }
 
-void NewServerPopupTests::newServerPopup()
+void NewInstancePopupTests::newServerPopup()
 {
     QSignalSpy warnings(&m_fixture.engine(), &QQmlEngine::warnings);
-    QQmlComponent component(&m_fixture.engine(), QUrl("qrc:/qt/qml/Hopper/qml/popups/NewServerPopup.qml"));
+    QQmlComponent component(&m_fixture.engine(), QUrl("qrc:/qt/qml/Hopper/qml/popups/NewInstancePopup.qml"));
     QQuickWindow window;
     window.resize(960, 720);
     window.show();
@@ -46,7 +46,7 @@ void NewServerPopupTests::newServerPopup()
     defaults->setJavaXmx(3072);
     QMetaObject::invokeMethod(popup.data(), "open");
     QTRY_VERIFY(popup->property("opened").toBool());
-    auto* maxRam = findObject(popup.data(), "newServerMaxRam");
+    auto* maxRam = findObject(popup.data(), "newInstanceMaxRam");
     QVERIFY(maxRam);
     QCOMPARE(maxRam->property("text").toString(), QString("3072"));
     defaults->setJavaXmx(previousXmx);
@@ -59,16 +59,16 @@ void NewServerPopupTests::newServerPopup()
     const auto click = [&](const char* name) { QMetaObject::invokeMethod(findObject(popup.data(), name), "click"); };
 
     //Memory waits under Advanced
-    QVERIFY(!visible("newServerMaxRam"));
-    click("newServerAdvancedButton");
-    QTRY_VERIFY(visible("newServerMaxRam"));
-    click("newServerAdvancedButton");
-    QTRY_VERIFY(!visible("newServerMaxRam"));
+    QVERIFY(!visible("newInstanceMaxRam"));
+    click("newInstanceAdvancedButton");
+    QTRY_VERIFY(visible("newInstanceMaxRam"));
+    click("newInstanceAdvancedButton");
+    QTRY_VERIFY(!visible("newInstanceMaxRam"));
 
     for(const char* flavor : {"Paper", "Purpur", "Spigot", "Fabric", "Forge", "NeoForge"})
         QVERIFY2(findObject(popup.data(), QString("flavorButton") + flavor), flavor);
 
-    auto* versionCombo = findObject(popup.data(), "newServerVersionCombo");
+    auto* versionCombo = findObject(popup.data(), "newInstanceVersionCombo");
     QVERIFY(versionCombo);
     QTRY_COMPARE(versionCombo->property("count").toInt(), 2); //Snapshots hidden
     capture(window, "new-server-vanilla");
@@ -85,26 +85,26 @@ void NewServerPopupTests::newServerPopup()
 
     click("serverTypePlugins");
     QTRY_COMPARE(popup->property("_flavor").toInt(), int(FlavorInfo::PAPER));
-    auto* secondaryCombo = qobject_cast<QQuickItem*>(findObject(popup.data(), "newServerSecondaryCombo"));
+    auto* secondaryCombo = qobject_cast<QQuickItem*>(findObject(popup.data(), "newInstanceSecondaryCombo"));
     QVERIFY(secondaryCombo);
     QTRY_VERIFY(secondaryCombo->isVisible());
     QVERIFY(visible("flavorButtonPurpur") && visible("flavorButtonSpigot"));
     QVERIFY(!visible("flavorButtonNeoForge"));
 
     //The name is only complained about once one was typed
-    auto* name = findObject(popup.data(), "newServerName");
-    auto* create = findObject(popup.data(), "newServerCreateButton");
+    auto* name = findObject(popup.data(), "newInstanceName");
+    auto* create = findObject(popup.data(), "newInstanceCreateButton");
     QVERIFY(name && create);
     QVERIFY(!create->property("enabled").toBool());
-    QVERIFY(!visible("newServerNameProblem"));
+    QVERIFY(!visible("newInstanceNameProblem"));
     name->setProperty("text", "survival world");
-    QVERIFY(visible("newServerNameProblem"));
+    QVERIFY(visible("newInstanceNameProblem"));
     QVERIFY(!create->property("enabled").toBool());
     name->setProperty("text", "Creative");
     QTRY_VERIFY(create->property("enabled").toBool());
 
     //Memory has to make sense, and everything has to fit the smallest window
-    auto* minRam = findObject(popup.data(), "newServerMinRam");
+    auto* minRam = findObject(popup.data(), "newInstanceMinRam");
     const QString validMin = minRam->property("text").toString();
     minRam->setProperty("text", "999999");
     QVERIFY(!create->property("enabled").toBool());

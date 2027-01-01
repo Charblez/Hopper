@@ -39,4 +39,14 @@ void DesktopIntegrationTests::hopperIconsAndTray()
     QVERIFY(actions.size() >= 2);
     QCOMPARE(actions.first()->text(), QStringLiteral("Open Hopper"));
     QCOMPARE(actions.last()->text(), QStringLiteral("Quit Hopper"));
+
+    //Playing only hides the window where the tray can bring it back, and
+    //afterwards it shows again; a window hidden before stays hidden
+    handler.showAfterPlaying();
+    QVERIFY(!window.isVisible());
+    window.show();
+    handler.hideWhilePlaying();
+    QCOMPARE(window.isVisible(), !QSystemTrayIcon::isSystemTrayAvailable());
+    handler.showAfterPlaying();
+    QVERIFY(window.isVisible());
 }

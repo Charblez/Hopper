@@ -6,6 +6,7 @@ set(qml_sources
         qml/pages/HomePage.qml
         qml/pages/SettingsPage.qml
         qml/pages/ServerDashboardPage.qml
+        qml/pages/ClientPage.qml
         qml/pages/LoadingPage.qml
     #core
         qml/core/Main.qml
@@ -19,6 +20,7 @@ set(qml_sources
         qml/primitives/StyledRadioButton.qml
         qml/primitives/SectionHeader.qml
         qml/primitives/StyledPopup.qml
+        qml/primitives/StyledProgressBar.qml
         qml/primitives/StyledTextField.qml
         qml/primitives/VerticalSpacer.qml
         qml/primitives/ActiveFocusCatcher.qml
@@ -35,8 +37,9 @@ set(qml_sources
         qml/primitives/ContainerRect.qml
         qml/primitives/Separator.qml
     #popups
-        qml/popups/NewServerPopup.qml
-        qml/popups/ServerConfirmationPopup.qml
+        qml/popups/NewInstancePopup.qml
+        qml/popups/InstanceConfirmationPopup.qml
+        qml/popups/CreateServerClientPopup.qml
         qml/popups/SignEulaPopup.qml
         qml/popups/HomePageSortPopup.qml
         qml/popups/ModConflictPopup.qml
@@ -50,21 +53,28 @@ set(qml_sources
         qml/widgets/VersionComboItem.qml
         qml/widgets/VersionPicker.qml
         qml/widgets/FlavorBuildSection.qml
-        qml/widgets/NewServerIdentityForm.qml
-        qml/widgets/NewServerJavaSection.qml
-        qml/widgets/ServerCard.qml
+        qml/widgets/NewInstanceIdentityForm.qml
+        qml/widgets/NewInstanceJavaSection.qml
+        qml/widgets/InstanceCard.qml
+        qml/widgets/InstanceControls.qml
+        qml/widgets/ClientActivity.qml
+        qml/widgets/ClientIdentityCard.qml
+        qml/widgets/ModeSwitcher.qml
+        qml/widgets/PlayServerButton.qml
+        qml/widgets/ServerAddressRow.qml
         qml/widgets/ServerIcon.qml
-        qml/widgets/ServerStatusPill.qml
+        qml/widgets/InstanceStatusPill.qml
         qml/widgets/ServerShareAddress.qml
         qml/widgets/ServerIconGradient.qml
-        qml/widgets/ServerDashboardHeader.qml
+        qml/widgets/InstanceHeader.qml
         qml/widgets/ServerIdentityCard.qml
         qml/widgets/ServerOverviewCard.qml
-        qml/widgets/ServerJavaCard.qml
+        qml/widgets/InstanceJavaCard.qml
         qml/widgets/ServerNetworkCard.qml
-        qml/widgets/ServerDangerZone.qml
+        qml/widgets/InstanceDangerZone.qml
         qml/widgets/SortOptionsRadioButton.qml
         qml/widgets/SideBar.qml
+        qml/widgets/SideBarBrand.qml
         qml/widgets/PageSelectorRadioButton.qml
         qml/widgets/SideBarInstanceButton.qml
         qml/widgets/TabSelectorRadioButton.qml
@@ -75,6 +85,7 @@ set(qml_sources
         qml/widgets/MemoryRangeEditor.qml
         qml/widgets/PageColumn.qml
         qml/widgets/PageTabBar.qml
+        qml/widgets/PageTabStack.qml
         qml/widgets/PageToolbar.qml
         qml/widgets/UnsavedEdits.qml
         qml/widgets/FeedbackBanner.qml
@@ -135,6 +146,7 @@ set(qml_sources
         qml/tabs/InstanceFilesTab.qml
         qml/tabs/InstanceModsTab.qml
         qml/tabs/ServerPlayersTab.qml
+        qml/tabs/ClientInfoTab.qml
 )
 
 set(resources
@@ -165,6 +177,7 @@ set(resources
         rsc/icons/shield.svg
         rsc/icons/user.svg
         rsc/icons/users.svg
+        rsc/icons/server.svg
         rsc/icons/userCheck.svg
         rsc/icons/ban.svg
         rsc/icons/logOut.svg

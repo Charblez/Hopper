@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
-// Filename: ServerDashboardHeader.qml
+// Filename: InstanceHeader.qml
 // Author: Charles Bassani
-// Description: Dashboard header with the server's identity, address, controls
-//              and the tab switcher
+// Description: Dashboard header with a server's or client's identity,
+//              controls and the tab switcher
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ ContainerRect
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
     property var tabs: []            //Objects with a name and an icon
     property int currentIndex: 0
 
@@ -29,6 +29,12 @@ ContainerRect
     //Tab bar section sits below it inside the same card, so the gradient runs behind the switcher
     readonly property int _infoHeight: 136
     readonly property int _tabBarHeight: ThemeManager.fieldHeightPx + ThemeManager.contentSpacingPx
+
+    //-----------------------------------------------------------------------
+    // Aliases
+    //-----------------------------------------------------------------------
+    property alias details: detailsSlot.data    //Under the version
+    property alias actions: actionsRow.data     //Beside Start and Stop
 
     //-----------------------------------------------------------------------
     // Signals
@@ -44,16 +50,16 @@ ContainerRect
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    ServerShareAddress
+    InstanceControls
     {
-        id: shareAddress
-        server: root.server
+        id: controls
+        instance: root.instance
     }
 
     ServerIconGradient
     {
         anchors.fill: parent
-        instance: root.server
+        instance: root.instance
         radius: root.radius
     }
 
@@ -81,12 +87,12 @@ ContainerRect
             Layout.preferredHeight: 104
             Layout.alignment: Qt.AlignVCenter
             radius: ThemeManager.outerRadiusPx
-            source: root.server.iconPath
-            serverName: root.server.name
+            source: root.instance.iconPath
+            serverName: root.instance.name
             borderWidth: 2
         }
 
-        StyledColumnLayout /* Equally spaced title, flavor/version, and address */
+        StyledColumnLayout /* Equally spaced title, flavor/version, and details */
         {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -101,8 +107,8 @@ ContainerRect
 
                 StyledText
                 {
-                    Layout.maximumWidth: Math.max(120, root.width - 340)
-                    text: root.server.name
+                    Layout.maximumWidth: Math.max(120, root.width - 270 - actionsRow.implicitWidth)
+                    text: root.instance.name
                     font: ThemeManager.titleFont
                 }
 
@@ -118,17 +124,13 @@ ContainerRect
                     borderWidth: 0
                     iconColor: checked ? ThemeManager.warning : ThemeManager.contrastDull
                     iconColorHovered: checked ? ThemeManager.warning : ThemeManager.contrast
-                    checked: root.server.favorited
-                    onClicked:
-                    {
-                        root.server.favorited = checked
-                        ServerManager.updateServerMetadata(root.server.id)
-                    }
+                    checked: root.instance.favorited
+                    onClicked: controls.setFavorited(checked)
 
                     StyledToolTip
                     {
                         visible: parent.hovered
-                        text: root.server.favorited ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                        text: root.instance.favorited ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     }
                 }
 
@@ -139,86 +141,45 @@ ContainerRect
 
             StyledText /* Flavor & Version */
             {
-                readonly property FlavorInfo flavorInfo: root.server.flavorInfo
+                readonly property FlavorInfo flavorInfo: root.instance.flavorInfo
                 readonly property string detail: flavorInfo.build > 0 ? qsTr("build %1").arg(flavorInfo.build)
                                                  : flavorInfo.loader.length > 0 ? flavorInfo.loader : ""
-                text: [flavorInfo.flavorString, root.server.versionInfo.version, detail]
+                text: [flavorInfo.flavorString, root.instance.versionInfo.version, detail]
                       .filter(part => part.length > 0).join("  •  ")
                 color: ThemeManager.contrastDull
             }
 
             VerticalSpacer {}
 
-            StyledRowLayout /* Address */
-            {
-                spacing: 8
-
-                Rectangle
-                {
-                    implicitWidth: addrBadgeText.implicitWidth + 14
-                    implicitHeight: 22
-                    radius: 7
-                    color: shareAddress.isPublic ? ThemeManager.goodFill : ThemeManager.surface2
-
-                    StyledText
-                    {
-                        id: addrBadgeText
-                        anchors.centerIn: parent
-                        text: shareAddress.isPublic ? qsTr("Public") : qsTr("LAN")
-                        font: ThemeManager.captionFont
-                        color: shareAddress.isPublic ? ThemeManager.good : ThemeManager.contrastDull
-                    }
-                }
-
-                StyledText
-                {
-                    text: shareAddress.address.length ? shareAddress.address : qsTr("Address unavailable")
-                    font: ThemeManager.bodyFont
-                    color: shareAddress.address.length ? ThemeManager.contrast : ThemeManager.contrastDull
-                }
-
-                StyledButton
-                {
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 8
-                    secondary: true
-                    enabled: shareAddress.address.length > 0
-                    iconSize: 14
-                    iconSource: shareAddress.copied ? "../../rsc/icons/check.svg" : "../../rsc/icons/copy.svg"
-                    StyledToolTip
-                    {
-                        visible: parent.hovered
-                        text: shareAddress.copied ? qsTr("Copied") : qsTr("Copy address")
-                    }
-                    onClicked: shareAddress.copy()
-                }
-            }
+            StyledColumnLayout { id: detailsSlot; Layout.fillWidth: true }
         }
 
-        StyledColumnLayout /* Start/Stop & Status */
+        StyledColumnLayout /* Actions & Status */
         {
             Layout.alignment: Qt.AlignVCenter
             spacing: ThemeManager.contentSpacingPx
 
-            StartStopButton
+            StyledRowLayout
             {
+                id: actionsRow
                 Layout.alignment: Qt.AlignHCenter
-                implicitWidth: ThemeManager.fieldHeightPx * 1.75
-                implicitHeight: implicitWidth
-                stoppable: root.server.status === Server.RUNNING
-                           || root.server.status === Server.STARTING
-                           || root.server.status === Server.STOPPING
-                startable: root.server.status === Server.STOPPED
-                           || root.server.status === Server.CRASHED
-                onStart: ServerManager.startServer(root.server.id)
-                onStop: ServerManager.stopServer(root.server.id)
+
+                StartStopButton
+                {
+                    objectName: "startStopButton"
+                    implicitWidth: ThemeManager.fieldHeightPx * 1.75
+                    implicitHeight: implicitWidth
+                    stoppable: controls.stoppable
+                    startable: controls.startable
+                    onStart: controls.start()
+                    onStop: controls.stop()
+                }
             }
 
-            ServerStatusPill
+            InstanceStatusPill
             {
                 Layout.alignment: Qt.AlignHCenter
-                status: root.server.status
+                instance: root.instance
             }
         }
     }

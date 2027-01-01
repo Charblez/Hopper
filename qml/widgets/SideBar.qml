@@ -21,11 +21,13 @@ Rectangle
     Connections
     {
         target: ServerManager.serverListModel
+        function onModelReset() { root._lastServer = null }
+    }
 
-        function onModelReset()
-        {
-            root._lastServer = null
-        }
+    Connections
+    {
+        target: ClientManager.clientListModel
+        function onModelReset() { root._lastClient = null }
     }
 
     //-----------------------------------------------------------------------
@@ -57,47 +59,11 @@ Rectangle
         //-------------------------------------------------------------------
         // App Brand Header
         //-------------------------------------------------------------------
-        Item
+        SideBarBrand
         {
-            id: brandHeader
             Layout.fillWidth: true
             Layout.bottomMargin: ThemeManager.contentSpacingPx
-            implicitHeight: 36
-
-            Image
-            {
-                id: brandLogo
-                width: 30
-                height: 30
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.leftMargin: root.collapsed ? (parent.width - width) / 2
-                                                   : ThemeManager.contentSpacingPx
-                source: "../../rsc/icons/hopper.svg"
-                sourceSize.width: 60
-                sourceSize.height: 60
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                Behavior on anchors.leftMargin { StyledNumberAnimation {} }
-            }
-
-            StyledText
-            {
-                id: brandTitle
-                text: qsTr("Hopper")
-                font: ThemeManager.subheadingFont
-                color: ThemeManager.contrast
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: brandLogo.right
-                anchors.leftMargin: ThemeManager.contentSpacingPx
-                anchors.right: parent.right
-                elide: Text.ElideRight
-                opacity: root.collapsed ? 0.0 : 1.0
-
-                Behavior on opacity { StyledNumberAnimation {} }
-            }
+            collapsed: root.collapsed
         }
 
         Separator
@@ -133,9 +99,19 @@ Rectangle
             onClicked: root.openPage("../pages/SettingsPage.qml")
         }
 
+        ModeSwitcher
+        {
+            id: modeSwitcher
+            objectName: "modeSwitcher"
+            Layout.fillWidth: true
+            Layout.bottomMargin: ThemeManager.contentSpacingPx
+            collapsed: root.collapsed
+            showClients: root._showClients
+            onChosen: (showClients) => root.switchMode(showClients)
+        }
 
         //-------------------------------------------------------------------
-        // Recent Server Section
+        // Recent Section
         //-------------------------------------------------------------------
         Item
         {
@@ -151,10 +127,10 @@ Rectangle
 
             // Keep the button alive while closing and animate the space
             // reserved by the layout so Favorites moves with the section.
-            property real reveal: root._recentServer !== null ? 1 : 0
-            property Server currentServer: root._recentServer
-            property Server displayedServer: null
-            onCurrentServerChanged: if(currentServer) displayedServer = currentServer
+            property real reveal: root._recentInstance !== null ? 1 : 0
+            property GameInstance currentInstance: root._recentInstance
+            property GameInstance displayedInstance: null
+            onCurrentInstanceChanged: if(currentInstance) displayedInstance = currentInstance
             Behavior on reveal { StyledNumberAnimation {} }
 
             StyledColumnLayout
@@ -175,7 +151,7 @@ Rectangle
 
                 Loader
                 {
-                    id: recentServerLoader
+                    id: recentLoader
                     Layout.fillWidth: true
                     Layout.preferredHeight: ThemeManager.fieldHeightPx * 1.5
                     Layout.minimumHeight: Layout.preferredHeight
@@ -186,17 +162,17 @@ Rectangle
                     {
                         ButtonGroup.group: sideBarButtonGroup
                         collapsed: root.collapsed
-                        instance: recentSection.displayedServer
-                        checked: root._refresh >= 0 && root._recentServer !== null && instance === root._activeServer
-                        enabled: root._recentServer !== null
-                        onClicked: root.openServerDashboard(instance)
+                        instance: recentSection.displayedInstance
+                        checked: root._refresh >= 0 && root._recentInstance !== null && instance === root._activeInstance
+                        enabled: root._recentInstance !== null
+                        onClicked: root.openInstance(instance)
                     }
                 }
             }
         }
 
         //-------------------------------------------------------------------
-        // Favorited Servers
+        // Favorites
         //-------------------------------------------------------------------
         SectionHeader
         {
@@ -211,8 +187,8 @@ Rectangle
 
         GameInstanceListProxyModel
         {
-            id: serverFilterModel
-            sourceModel: ServerManager.serverListModel
+            id: favoritesFilterModel
+            sourceModel: root._showClients ? ClientManager.clientListModel : ServerManager.serverListModel
             hideUnfavorited: true
         }
         ScrollView
@@ -231,7 +207,8 @@ Rectangle
             ListView
             {
                 id: favoritedListView
-                model: serverFilterModel
+                objectName: "favoritesList"
+                model: favoritesFilterModel
                 clip: true
                 spacing: ThemeManager.contentSpacingPx
                 boundsBehavior: Flickable.StopAtBounds
@@ -240,13 +217,13 @@ Rectangle
                 {
                     ButtonGroup.group: sideBarButtonGroup
 
-                    required property Server modelData
+                    required property GameInstance modelData
 
                     width: favoritedListView.width
                     collapsed: root.collapsed
                     instance: modelData
-                    checked: root._refresh >= 0 && instance !== null && instance === root._activeServer
-                    onClicked: root.openServerDashboard(instance)
+                    checked: root._refresh >= 0 && instance !== null && instance === root._activeInstance
+                    onClicked: root.openInstance(instance)
                 }
 
                 add: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }
@@ -258,6 +235,8 @@ Rectangle
             }
 
         }
+
+        //LEAD: AccountButton { visible: root._showClients; collapsed: root.collapsed; Layout.fillWidth: true }
 
         StyledButton
         {
@@ -305,15 +284,32 @@ Rectangle
     //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
-    function openServerDashboard(serverData)
+    function openInstance(instance)
     {
-        //Opening the same server again would throw away its page
-        if(!serverData || serverData === _activeServer) return
+        //Opening the same one again would throw away its page
+        if(!instance || instance === _activeInstance) return
 
         _leave(() =>
         {
-            _lastServer = serverData
-            stackView.replace("../pages/ServerDashboardPage.qml", { server: serverData}, StackView.Immediate)
+            if(instance.isClient)
+            {
+                _lastClient = instance
+                stackView.replace("../pages/ClientPage.qml", { client: instance }, StackView.Immediate)
+            }
+            else
+            {
+                _lastServer = instance
+                stackView.replace("../pages/ServerDashboardPage.qml", { server: instance }, StackView.Immediate)
+            }
+        })
+    }
+
+    function switchMode(showClients)
+    {
+        _leave(() =>
+        {
+            SettingsManager.saveShowClients(showClients)
+            stackView.replace("../pages/HomePage.qml", StackView.Immediate)
         })
     }
 
@@ -323,7 +319,8 @@ Rectangle
     }
 
     //For when there is nothing left to save, such as after deleting the server
-    function leaveServer()
+    //or client
+    function leaveInstance()
     {
         stackView.replace("../pages/HomePage.qml", StackView.Immediate)
     }
@@ -347,8 +344,13 @@ Rectangle
     // Internal Properties
     //-----------------------------------------------------------------------
     property Server _lastServer: null
+    property Client _lastClient: null
     property int _refresh: 0    //Re-evaluates which button is checked
-    readonly property Server _recentServer: _lastServer && !_lastServer.favorited ? _lastServer : null
-    readonly property Server _activeServer: stackView.currentItem instanceof ServerDashboardPage
-                                           ? stackView.currentItem.server : null
+    readonly property bool _showClients: SettingsManager.appSettings.showClients
+    readonly property GameInstance _lastInstance: _showClients ? _lastClient : _lastServer
+    readonly property GameInstance _recentInstance: _lastInstance && !_lastInstance.favorited ? _lastInstance : null
+    readonly property GameInstance _activeInstance: stackView.currentItem instanceof ServerDashboardPage
+                                                    ? stackView.currentItem.server
+                                                    : stackView.currentItem instanceof ClientPage
+                                                      ? stackView.currentItem.client : null
 }

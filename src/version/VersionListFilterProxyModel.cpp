@@ -6,6 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include "../version/VersionListModel.h"
+#include "../version/VersionUtils.h"
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -28,6 +29,7 @@ bool VersionListFilterProxyModel::filterAcceptsRow(int arg_sourceRow,
 
     if(info.releaseType == VersionInfo::OLD_BETA || info.releaseType == VersionInfo::OLD_ALPHA) return false;
     if(!m_showSnapshots && info.releaseType == VersionInfo::SNAPSHOT) return false;
+    if(!m_minimumVersion.isEmpty() && !VersionUtils::isAtLeast(info.version, m_minimumVersion)) return false;
     if(!m_filterText.isEmpty() && !info.version.contains(m_filterText, Qt::CaseInsensitive)) return false;
 
     return true;
@@ -38,6 +40,7 @@ bool VersionListFilterProxyModel::filterAcceptsRow(int arg_sourceRow,
 //---------------------------------------------------------------------------
 QString VersionListFilterProxyModel::filterText() const { return m_filterText; }
 bool VersionListFilterProxyModel::showSnapshots() const { return m_showSnapshots; }
+QString VersionListFilterProxyModel::minimumVersion() const { return m_minimumVersion; }
 
 void VersionListFilterProxyModel::setFilterText(const QString &arg_filter)
 {
@@ -56,5 +59,15 @@ void VersionListFilterProxyModel::setShowSnapshots(const bool arg_show)
         m_showSnapshots = arg_show;
         invalidateFilter();
         emit showSnapshotsChanged();
+    }
+}
+
+void VersionListFilterProxyModel::setMinimumVersion(const QString& arg_version)
+{
+    if(arg_version != m_minimumVersion)
+    {
+        m_minimumVersion = arg_version;
+        invalidateFilter();
+        emit minimumVersionChanged();
     }
 }

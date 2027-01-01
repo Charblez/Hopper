@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ServerCard.qml
+// Filename: InstanceCard.qml
 // Author: Charles Bassani
-// Description: Widget for displaying server information on home page
+// Description: Widget for displaying a server or client on the home page
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -27,6 +27,12 @@ Item
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    InstanceControls
+    {
+        id: controls
+        instance: root.instance
+    }
+
     HoverHandler
     {
         id: hoverHandler
@@ -36,7 +42,7 @@ Item
     {
         id: mouseArea
         anchors.fill: parent
-        onClicked: root.clicked(root.server.id)
+        onClicked: root.clicked(root.instance.id)
         cursorShape: Qt.PointingHandCursor
     }
 
@@ -56,30 +62,30 @@ Item
             id: icon
             implicitWidth: root.implicitWidth
             implicitHeight: root.implicitWidth
-            source: root.server.iconPath
+            source: root.instance.iconPath
             topLeftRadius: ThemeManager.innerRadiusPx
             topRightRadius: ThemeManager.innerRadiusPx
             radius: 0
-            serverName: root.server.name
+            serverName: root.instance.name
 
-            blur: (hoverHandler.hovered && root._startable) || root._stoppable
-            zoom: (hoverHandler.hovered && root._startable) || root._stoppable
+            blur: root._showButton
+            zoom: root._showButton
 
             //-------------------------------------------------------------------
             // Start/Stop Button
             //-------------------------------------------------------------------
             StartStopButton
             {
-                startable: root._startable
-                stoppable: root._stoppable
+                startable: controls.startable
+                stoppable: controls.stoppable
 
                 anchors.centerIn: parent
                 implicitWidth: ThemeManager.fieldHeightPx * 1.75
                 implicitHeight: implicitWidth
-                opacity: (hoverHandler.hovered && root._startable) || root._stoppable ? 1.0 : 0.0
+                opacity: root._showButton ? 1.0 : 0.0
 
-                onStart: ServerManager.startServer(root.server.id)
-                onStop: ServerManager.stopServer(root.server.id)
+                onStart: controls.start()
+                onStop: controls.stop()
             }
 
             StyledCheckBox
@@ -100,17 +106,23 @@ Item
                 anchors.right: parent.right
                 anchors.margins: ThemeManager.contentSpacingPx
 
-                checked: root.server.favorited
-                onClicked:
-                {
-                    root.server.favorited = checked
-                    ServerManager.updateServerMetadata(root.server.id)
-                }
+                checked: root.instance.favorited
+                onClicked: controls.setFavorited(checked)
+            }
+
+            StyledProgressBar
+            {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                radius: 0
+                visible: controls.preparing
+                value: controls.client ? controls.client.progress : 0
             }
         }
 
         //-------------------------------------------------------------------
-        // Server Info Content Background
+        // Info Content Background
         //-------------------------------------------------------------------
         Rectangle
         {
@@ -123,7 +135,7 @@ Item
             border.width: ThemeManager.borderWidthPx
 
             //-------------------------------------------------------------------
-            // Server Info Content
+            // Info Content
             //-------------------------------------------------------------------
             StyledColumnLayout
             {
@@ -131,17 +143,17 @@ Item
                 anchors.margins: ThemeManager.contentSpacingPx * 2
 
                 //-------------------------------------------------------------------
-                // Server Name
+                // Name
                 //-------------------------------------------------------------------
                 StyledText
                 {
                     font: ThemeManager.headingFont
-                    text: root.server.name
+                    text: root.instance.name
                     Layout.fillWidth: true
                 }
 
                 //-------------------------------------------------------------------
-                // Server Version/Flavor + Status
+                // Version/Flavor + Status
                 //-------------------------------------------------------------------
                 StyledRowLayout
                 {
@@ -153,10 +165,8 @@ Item
                     StyledText
                     {
                         //Installers can take minutes, so show what they're doing
-                        readonly property bool showProgress: root.server.status === Server.GENERATING
-                                                             && root.server.statusMessage.length > 0
-                        text: showProgress ? root.server.statusMessage
-                                           : root.server.flavorInfo.flavorString + " / " + root.server.versionInfo.version
+                        text: controls.activity.length > 0 ? controls.activity
+                                           : root.instance.flavorInfo.flavorString + " / " + root.instance.versionInfo.version
                         color: ThemeManager.contrastDull
                         Layout.alignment: Qt.AlignBottom
                         Layout.fillWidth: true
@@ -167,10 +177,10 @@ Item
                     //-------------------------------------------------------------------
                     // Status
                     //-------------------------------------------------------------------
-                    ServerStatusPill
+                    InstanceStatusPill
                     {
                         Layout.alignment: Qt.AlignRight
-                        status: root.server.status
+                        instance: root.instance
                     }
                 }
             }
@@ -199,14 +209,11 @@ Item
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
     required property int size
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property bool _stoppable: server.status === Server.RUNNING
-                                       || server.status === Server.STARTING
-                                       || server.status === Server.STOPPING
-    readonly property bool _startable: server.status === Server.STOPPED || server.status === Server.CRASHED
+    readonly property bool _showButton: (hoverHandler.hovered && controls.startable) || controls.stoppable
 }

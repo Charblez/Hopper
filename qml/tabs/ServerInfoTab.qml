@@ -34,18 +34,9 @@ Item
     //-----------------------------------------------------------------------
     property string _saveProblem: ""
     readonly property bool _wide: width >= 740
-    readonly property bool _serverRunning: server.status === Server.RUNNING
-                                           || server.status === Server.STARTING
-                                           || server.status === Server.STOPPING
 
     readonly property bool _nameDirty: identityCard.name.trim() !== root.server.name
-    readonly property bool _nameValid:
-    {
-        const trimmed = identityCard.name.trim()
-        return trimmed.length > 0
-               && (!ServerManager.serverListModel.containsName(trimmed)
-                   || trimmed.toLowerCase() === root.server.name.toLowerCase())
-    }
+    readonly property bool _nameValid: controls.canRename(identityCard.name)
 
     //-----------------------------------------------------------------------
     // Signals
@@ -58,7 +49,7 @@ Item
     function save()
     {
         let failed = []
-        if(_nameDirty && !ServerManager.renameServer(root.server.id, identityCard.name)) failed.push(qsTr("Name"))
+        if(_nameDirty && !controls.rename(identityCard.name)) failed.push(qsTr("Name"))
         if(javaCard.changes.length > 0 && !javaCard.save()) failed.push(qsTr("Java"))
         _saveProblem = failed.length > 0 ? qsTr("Couldn't save: %1").arg(failed.join(", ")) : ""
         return failed.length === 0
@@ -96,6 +87,12 @@ Item
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    InstanceControls
+    {
+        id: controls
+        instance: root.server
+    }
+
     ScrollView
     {
         anchors.fill: parent
@@ -143,13 +140,13 @@ Item
                 columnSpacing: ThemeManager.contentSpacingPx * 1.5
                 rowSpacing: ThemeManager.contentSpacingPx * 1.5
 
-                ServerJavaCard
+                InstanceJavaCard
                 {
                     id: javaCard
                     Layout.fillHeight: root._wide
                     Layout.preferredWidth: 1
                     wide: root._wide
-                    server: root.server
+                    instance: root.server
                 }
 
                 ServerNetworkCard
@@ -162,11 +159,10 @@ Item
                 }
             }
 
-            ServerDangerZone
+            InstanceDangerZone
             {
                 Layout.fillWidth: true
-                server: root.server
-                serverRunning: root._serverRunning
+                instance: root.server
             }
 
             Item { implicitHeight: ThemeManager.contentSpacingPx }

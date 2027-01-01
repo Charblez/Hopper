@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
-// Filename: ServerConfirmationPopup.qml
+// Filename: InstanceConfirmationPopup.qml
 // Author: Charles Bassani
-// Description: Makes the user type the server's name before its
-//              world is reset or the server is deleted
+// Description: Makes the user type the server's or client's name before
+//              it is deleted or its world is reset
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -19,13 +19,13 @@ StyledPopup
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
     property bool _isDelete: false
-    readonly property bool _matches: confirmationField.text === root.server.name
+    readonly property bool _matches: confirmationField.text === root.instance.name
 
     //-----------------------------------------------------------------------
     // Functions
@@ -59,6 +59,12 @@ StyledPopup
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
+    InstanceControls
+    {
+        id: controls
+        instance: root.instance
+    }
+
     contentItem: StyledColumnLayout
     {
         spacing: ThemeManager.contentSpacingPx * 1.5
@@ -77,7 +83,8 @@ StyledPopup
 
             StyledText
             {
-                text: root._isDelete ? qsTr("Delete server?") : qsTr("Reset world?")
+                text: !root._isDelete ? qsTr("Reset world?")
+                      : root.instance.isClient ? qsTr("Delete client?") : qsTr("Delete server?")
                 font: ThemeManager.headingFont
             }
         }
@@ -87,14 +94,14 @@ StyledPopup
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             color: ThemeManager.contrastDull
-            text: qsTr("Type “%1” to confirm.").arg(root.server.name)
+            text: qsTr("Type “%1” to confirm.").arg(root.instance.name)
         }
 
         StyledTextField
         {
             id: confirmationField
             Layout.fillWidth: true
-            placeholderText: root.server.name
+            placeholderText: root.instance.name
             onAccepted: confirmButton.clicked()
         }
 
@@ -128,10 +135,10 @@ StyledPopup
                     if(!root._matches) return
                     if(root._isDelete)
                     {
-                        if(ServerManager.deleteServer(root.server.id, confirmationField.text))
-                            ApplicationWindow.window.sideBar.leaveServer()
+                        if(controls.remove(confirmationField.text))
+                            ApplicationWindow.window.sideBar.leaveInstance()
                     }
-                    else ServerManager.resetWorld(root.server.id, confirmationField.text)
+                    else ServerManager.resetWorld(root.instance.id, confirmationField.text)
                     root.close()
                 }
             }

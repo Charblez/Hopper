@@ -19,6 +19,7 @@ class VersionListFilterProxyModel : public QSortFilterProxyModel
     Q_OBJECT
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(bool showSnapshots READ showSnapshots WRITE setShowSnapshots NOTIFY showSnapshotsChanged)
+    Q_PROPERTY(QString minimumVersion READ minimumVersion WRITE setMinimumVersion NOTIFY minimumVersionChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -36,9 +37,13 @@ public:
     //-----------------------------------------------------------------------
     QString filterText() const;
     bool showSnapshots() const;
+    QString minimumVersion() const;
 
     void setFilterText(const QString& arg_filter);
     void setShowSnapshots(const bool arg_show);
+
+    //Leaves out older versions, empty to list them all
+    void setMinimumVersion(const QString& arg_version);
 
 private:
     //-----------------------------------------------------------------------
@@ -46,6 +51,7 @@ private:
     //-----------------------------------------------------------------------
     QString m_filterText = "";
     bool m_showSnapshots = false;
+    QString m_minimumVersion;
 
 signals:
     //-----------------------------------------------------------------------
@@ -53,4 +59,5 @@ signals:
     //-----------------------------------------------------------------------
     void filterTextChanged();
     void showSnapshotsChanged();
+    void minimumVersionChanged();
 };

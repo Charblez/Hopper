@@ -10,10 +10,11 @@
 #include <QUuid>
 
 #include "src/server/ServerManager.h"
+#include "tests/dashboard/ClientPageTests.h"
 #include "tests/dashboard/ConsoleTabTests.h"
 #include "tests/dashboard/DashboardTabsTests.h"
 #include "tests/dashboard/ModsTests.h"
-#include "tests/dashboard/NewServerPopupTests.h"
+#include "tests/dashboard/NewInstancePopupTests.h"
 #include "tests/dashboard/PlayersTabTests.h"
 #include "tests/dashboard/SignInPopupTests.h"
 #include "tests/dashboard/StyleTests.h"
@@ -33,14 +34,16 @@ int main(int argc, char** argv)
     DashboardFixture fixture;
     DashboardTabsTests dashboardTabsTests(fixture);
     ConsoleTabTests consoleTabTests(fixture);
-    NewServerPopupTests newServerPopupTests(fixture);
+    NewInstancePopupTests newInstancePopupTests(fixture);
+    ClientPageTests clientPageTests(fixture);
     PlayersTabTests playersTabTests(fixture);
     ModsTests modsTests(fixture);
     SignInPopupTests signInPopupTests(fixture);
     StyleTests styleTests;
     const int result = runTestClasses({&dashboardTabsTests,
                                       &consoleTabTests,
-                                      &newServerPopupTests,
+                                      &newInstancePopupTests,
+                                      &clientPageTests,
                                       &playersTabTests,
                                       &modsTests,
                                       &signInPopupTests,

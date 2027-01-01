@@ -49,7 +49,7 @@ StyledColumnLayout
     StyledCombo
     {
         id: secondaryCombo
-        objectName: "newServerSecondaryCombo"
+        objectName: "newInstanceSecondaryCombo"
         Layout.fillWidth: true
         enabled: !VersionManifestManager.secondariesLoading
         model: [qsTr("Latest")].concat(VersionManifestManager.secondaries)

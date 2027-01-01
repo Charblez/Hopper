@@ -1,8 +1,8 @@
 //---------------------------------------------------------------------------
-// Filename: NewServerJavaSection.qml
+// Filename: NewInstanceJavaSection.qml
 // Author: Charles Bassani
-// Description: Advanced memory and Java choices for a new server, opened from
-//              a chevron row
+// Description: Advanced memory and Java choices for a new server or client, opened
+//              from a chevron row
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -21,6 +21,7 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     property bool open: false
     property string minecraftVersion: ""
+    property bool automaticJava: false
     readonly property bool memoryValid: memoryEditor.valid
 
     //-----------------------------------------------------------------------
@@ -51,7 +52,7 @@ StyledColumnLayout
     AbstractButton /* Chevron Row */
     {
         id: header
-        objectName: "newServerAdvancedButton"
+        objectName: "newInstanceAdvancedButton"
         Layout.fillWidth: true
         implicitHeight: 28
         hoverEnabled: true
@@ -103,7 +104,7 @@ StyledColumnLayout
             MemoryRangeEditor
             {
                 id: memoryEditor
-                namePrefix: "newServer"
+                namePrefix: "newInstance"
                 Layout.fillWidth: true
             }
 
@@ -120,6 +121,7 @@ StyledColumnLayout
                 id: javaPicker
                 Layout.fillWidth: true
                 minecraftVersion: root.minecraftVersion
+                automatic: root.automaticJava
             }
 
             StyledText

@@ -49,10 +49,16 @@ public:
     // Invokable Functions
     //-----------------------------------------------------------------------
     Q_INVOKABLE bool saveAppSettings();
+    //Writes the choice without announcing saved settings, which would drop
+    //the edits on the settings page
+    Q_INVOKABLE bool saveShowClients(bool arg_show);
     Q_INVOKABLE bool saveDefaultsSettings();
     Q_INVOKABLE bool saveHomePageSettings();
     Q_INVOKABLE bool saveNetworkSettings();
     Q_INVOKABLE bool hideToTray();
+
+    //Hides the window while a client runs, when the user chose that
+    Q_INVOKABLE void setPlaying(bool arg_playing);
     Q_INVOKABLE QUrl localFileUrl(const QString& arg_path) const;
     Q_INVOKABLE QString localFilePath(const QUrl& arg_url) const;
     bool startupSupported() const;
@@ -87,6 +93,7 @@ private:
     DesktopSettingsHandler* mp_desktopHandler = nullptr;
     bool m_savedLaunchOnBoot = false;
     QString m_savedServersDir;
+    QString m_savedClientsDir;
 
 signals:
     //-----------------------------------------------------------------------

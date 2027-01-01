@@ -20,6 +20,7 @@ StyledRowLayout
     //-----------------------------------------------------------------------
     property alias currentIndex: versionCombo.currentIndex
     property alias currentValue: versionCombo.currentValue
+    property alias minimumVersion: versionListFilterProxyModel.minimumVersion
 
     //-----------------------------------------------------------------------
     // Functions
@@ -48,7 +49,7 @@ StyledRowLayout
     StyledCombo /* Version Combo */
     {
         id: versionCombo
-        objectName: "newServerVersionCombo"
+        objectName: "newInstanceVersionCombo"
         Layout.fillWidth: true
 
         valueRole: "versionInfo"

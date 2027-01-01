@@ -22,6 +22,7 @@ class AppSettings : public QObject
     Q_PROPERTY(QString serversDir READ serversDir WRITE setServersDir NOTIFY serversDirChanged)
     Q_PROPERTY(QString clientsDir READ clientsDir WRITE setClientsDir NOTIFY clientsDirChanged)
     Q_PROPERTY(bool hideWhilePlaying READ hideWhilePlaying WRITE setHideWhilePlaying NOTIFY hideWhilePlayingChanged)
+    Q_PROPERTY(bool showClients READ showClients WRITE setShowClients NOTIFY showClientsChanged)
     Q_PROPERTY(bool minimizeToTray READ minimizeToTray WRITE setMinimizeToTray NOTIFY minimizeToTrayChanged)
     Q_PROPERTY(bool detachServersOnClose READ detachServersOnClose WRITE setDetachServersOnClose NOTIFY detachServersOnCloseChanged)
     Q_PROPERTY(bool launchOnSystemBoot READ launchOnSystemBoot WRITE setLaunchOnSystemBoot NOTIFY launchOnSystemBootChanged)
@@ -39,6 +40,9 @@ public:
 
     //Hides Hopper's window while a client runs
     bool hideWhilePlaying() const;
+
+    //The side bar and home page list clients instead of servers
+    bool showClients() const;
     bool minimizeToTray() const;
     bool detachServersOnClose() const;
     bool launchOnSystemBoot() const;
@@ -49,6 +53,7 @@ public:
     void setServersDir(const QString& arg_dir);
     void setClientsDir(const QString& arg_dir);
     void setHideWhilePlaying(const bool arg_hide);
+    void setShowClients(const bool arg_show);
     void setMinimizeToTray(const bool arg_minimize);
     void setDetachServersOnClose(const bool arg_detach);
     void setLaunchOnSystemBoot(const bool arg_boot);
@@ -65,6 +70,7 @@ private:
     QDir m_serversDir;
     QDir m_clientsDir;
     bool m_hideWhilePlaying = false;
+    bool m_showClients = false;
     bool m_minimizeToTray = false;
     bool m_detachServersOnClose = false;
     bool m_launchOnSystemBoot = false;
@@ -79,6 +85,7 @@ signals:
     void serversDirChanged();
     void clientsDirChanged();
     void hideWhilePlayingChanged();
+    void showClientsChanged();
     void minimizeToTrayChanged();
     void detachServersOnCloseChanged();
     void launchOnSystemBootChanged();

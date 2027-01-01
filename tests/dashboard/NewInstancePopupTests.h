@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: NewServerPopupTests.h
+// Filename: NewInstancePopupTests.h
 // Author: Charles Bassani
 // Description: The New Server popup: defaults, flavors and versions
 //---------------------------------------------------------------------------
@@ -16,7 +16,7 @@ class DashboardFixture;
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class NewServerPopupTests : public QObject
+class NewInstancePopupTests : public QObject
 {
     Q_OBJECT
 
@@ -24,7 +24,7 @@ public:
     //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit NewServerPopupTests(DashboardFixture& fixture);
+    explicit NewInstancePopupTests(DashboardFixture& fixture);
 
 private slots:
     //-----------------------------------------------------------------------
