@@ -6,10 +6,34 @@
 //---------------------------------------------------------------------------
 
 #include <QDir>
+#include <QHash>
 #include <QLocale>
+#include <QSet>
 #include <algorithm>
 
 #include "src/server/Server.h"
+
+//---------------------------------------------------------------------------
+// Internal Helpers
+//---------------------------------------------------------------------------
+namespace
+{
+    bool sf_sameOrder(const QList<QString>& arg_oldPaths, const QList<QString>& arg_newPaths)
+    {
+        QHash<QString, qsizetype> newIndex;
+        for(qsizetype i = 0; i < arg_newPaths.size(); ++i) newIndex.insert(arg_newPaths[i], i);
+
+        qsizetype prev = -1;
+        for(const QString& path : arg_oldPaths)
+        {
+            const auto it = newIndex.constFind(path);
+            if(it == newIndex.constEnd()) continue;
+            if(it.value() < prev) return false;
+            prev = it.value();
+        }
+        return true;
+    }
+}
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
@@ -27,28 +51,108 @@ ServerLogFilesModel::ServerLogFilesModel(QObject* argp_parent)
 //---------------------------------------------------------------------------
 void ServerLogFilesModel::refresh()
 {
-    beginResetModel();
-    m_files.clear();
-
-    const QDir logsDir(mf_logsDir());
-    if(!mf_logsDir().isEmpty() && logsDir.exists())
+    QList<LogFile> updated;
+    const QString logsPath = mf_logsDir();
+    const QDir logsDir(logsPath);
+    const bool dirExists = !logsPath.isEmpty() && logsDir.exists();
+    if(dirExists)
     {
         const QFileInfoList infos = logsDir.entryInfoList({"*.log", "*.log.gz", "*.txt"}, QDir::Files);
+        updated.reserve(infos.size());
         for(const QFileInfo& info : infos)
-            m_files.append({info.fileName(), info.absoluteFilePath(), info.size(), info.lastModified()});
+            updated.append({info.fileName(), info.absoluteFilePath(), info.size(), info.lastModified()});
 
-        std::sort(m_files.begin(), m_files.end(), [](const LogFile& arg_left, const LogFile& arg_right)
+        std::sort(updated.begin(), updated.end(), [](const LogFile& arg_left, const LogFile& arg_right)
         {
             if((arg_left.name == "latest.log") != (arg_right.name == "latest.log"))
                 return arg_left.name == "latest.log";
             return arg_left.modified > arg_right.modified;
         });
     }
-    endResetModel();
-    emit countChanged();
 
-    if(!m_watcher.directories().isEmpty()) m_watcher.removePaths(m_watcher.directories());
-    if(logsDir.exists()) m_watcher.addPath(logsDir.absolutePath());
+    const QStringList watchedDirs = m_watcher.directories();
+    const QString targetDir = dirExists ? logsDir.absolutePath() : QString();
+    if(targetDir.isEmpty())
+    {
+        if(!watchedDirs.isEmpty()) m_watcher.removePaths(watchedDirs);
+    }
+    else if(watchedDirs.size() != 1 || watchedDirs.first() != targetDir)
+    {
+        if(!watchedDirs.isEmpty()) m_watcher.removePaths(watchedDirs);
+        m_watcher.addPath(targetDir);
+    }
+
+    const qsizetype oldCount = m_files.size();
+    QList<QString> oldPaths;
+    oldPaths.reserve(oldCount);
+    for(const LogFile& file : std::as_const(m_files)) oldPaths.append(file.path);
+
+    QList<QString> newPaths;
+    newPaths.reserve(updated.size());
+    for(const LogFile& file : std::as_const(updated)) newPaths.append(file.path);
+
+    if(oldPaths == newPaths)
+    {
+        for(qsizetype row = 0; row < updated.size(); ++row)
+        {
+            QList<int> changedRoles;
+            if(m_files[row].name != updated[row].name) changedRoles << NAME_ROLE << LATEST_ROLE;
+            if(m_files[row].size != updated[row].size) changedRoles << SIZE_ROLE;
+            if(m_files[row].modified != updated[row].modified) changedRoles << MODIFIED_ROLE;
+            if(!changedRoles.isEmpty())
+            {
+                m_files[row] = updated[row];
+                const QModelIndex idx = index(int(row));
+                emit dataChanged(idx, idx, changedRoles);
+            }
+        }
+        return;
+    }
+
+    if(!m_files.isEmpty() && !updated.isEmpty() && sf_sameOrder(oldPaths, newPaths))
+    {
+        const QSet<QString> newSet(newPaths.cbegin(), newPaths.cend());
+        for(qsizetype row = m_files.size() - 1; row >= 0; --row)
+        {
+            if(!newSet.contains(m_files[row].path))
+            {
+                beginRemoveRows(QModelIndex(), int(row), int(row));
+                m_files.removeAt(row);
+                endRemoveRows();
+            }
+        }
+
+        for(qsizetype row = 0; row < updated.size(); ++row)
+        {
+            if(row < m_files.size() && m_files[row].path == updated[row].path)
+            {
+                QList<int> changedRoles;
+                if(m_files[row].name != updated[row].name) changedRoles << NAME_ROLE << LATEST_ROLE;
+                if(m_files[row].size != updated[row].size) changedRoles << SIZE_ROLE;
+                if(m_files[row].modified != updated[row].modified) changedRoles << MODIFIED_ROLE;
+                if(!changedRoles.isEmpty())
+                {
+                    m_files[row] = updated[row];
+                    const QModelIndex idx = index(int(row));
+                    emit dataChanged(idx, idx, changedRoles);
+                }
+            }
+            else
+            {
+                beginInsertRows(QModelIndex(), int(row), int(row));
+                m_files.insert(row, updated[row]);
+                endInsertRows();
+            }
+        }
+    }
+    else
+    {
+        beginResetModel();
+        m_files = std::move(updated);
+        endResetModel();
+    }
+
+    if(m_files.size() != oldCount) emit countChanged();
 }
 
 //---------------------------------------------------------------------------
@@ -56,7 +160,7 @@ void ServerLogFilesModel::refresh()
 //---------------------------------------------------------------------------
 int ServerLogFilesModel::rowCount(const QModelIndex& arg_index) const
 {
-    return arg_index.isValid() ? 0 : m_files.size();
+    return arg_index.isValid() ? 0 : int(m_files.size());
 }
 
 QVariant ServerLogFilesModel::data(const QModelIndex& arg_index, int arg_role) const

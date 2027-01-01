@@ -8,7 +8,6 @@
 //---------------------------------------------------------------------------
 
 #include <QHash>
-#include <QJsonObject>
 #include <QStringList>
 
 #include "../console/CommandTree.h"
@@ -30,11 +29,11 @@ struct CommandArgumentContext
 namespace CommandArguments
 {
     //False only when the token can't be a value of the argument
-    bool accepts(const QJsonObject& arg_node, const QString& arg_token);
+    bool accepts(const CommandTree::ArgSpec& arg_spec, const QString& arg_token);
 
-    QString description(const QJsonObject& arg_node, const QString& arg_name);
+    QString description(const CommandTree::ArgSpec& arg_spec, const QString& arg_name);
 
     QList<CommandTree::Suggestion> candidates(const QString& arg_name,
-                                              const QJsonObject& arg_node,
+                                              const CommandTree::ArgSpec& arg_spec,
                                               const CommandArgumentContext& arg_context);
 }

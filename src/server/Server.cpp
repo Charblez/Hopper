@@ -6,6 +6,7 @@
 //---------------------------------------------------------------------------
 
 #include <QImage>
+#include <QImageReader>
 #include <QUrlQuery>
 #include <algorithm>
 #include <array>
@@ -225,11 +226,13 @@ void Server::mf_extractIconColors() const
 
     if(!m_hasIcon) return;
 
-    QImage image(m_serverDir.filePath("icon.png"));
+    QImageReader reader(m_serverDir.filePath("icon.png"));
+    reader.setScaledSize(QSize(32, 32));
+    QImage image = reader.read();
     if(image.isNull()) return;
 
-    image = image.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::FastTransformation)
-                 .convertToFormat(QImage::Format_ARGB32);
+    if(image.format() != QImage::Format_ARGB32)
+        image = image.convertToFormat(QImage::Format_ARGB32);
 
     struct Bucket
     {

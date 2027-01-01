@@ -296,6 +296,7 @@ void ServerManager::addUpnpRule(const QString& arg_id)
 
 void ServerManager::removeUpnpRule(const QString& arg_id) { m_networkHandler.removeRule(arg_id, m_serverLUT.value(arg_id)); }
 QString ServerManager::consoleText(const QString& arg_id) const { return m_processController.consoleText(arg_id); }
+ConsoleBufferHandler::Delta ServerManager::consoleDelta(const QString& arg_id, quint64 arg_g, quint64 arg_w, quint64 arg_t) const { return m_processController.consoleDelta(arg_id, arg_g, arg_w, arg_t); }
 void ServerManager::clearConsole(const QString& arg_id) { m_processController.clearConsole(arg_id); }
 
 //---------------------------------------------------------------------------

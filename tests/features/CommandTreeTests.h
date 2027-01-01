@@ -29,4 +29,5 @@ private slots:
     void completeAndGhostSuffix_data();
     void completeAndGhostSuffix();
     void parameterHintEdges();
+    void compactionAsyncAndLruEviction();
 };

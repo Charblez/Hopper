@@ -52,15 +52,10 @@ namespace
                || arg_parser == "minecraft:resource_or_tag" || arg_parser == "minecraft:resource_or_tag_key";
     }
 
-    //Namespaced registry the argument's values come from; empty when none
-    QString sf_registryOf(const QJsonObject& arg_node)
+    QString sf_registryOf(const CommandTree::ArgSpec& arg_spec)
     {
-        const QString parser = arg_node.value("parser").toString();
-        if(!sf_isResourceParser(parser)) return CommandMetadata::parserRegistry(parser);
-
-        QString registry = arg_node.value("properties").toObject().value("registry").toString();
-        if(!registry.contains(':') && !registry.isEmpty()) registry.prepend("minecraft:");
-        return registry;
+        if(!sf_isResourceParser(arg_spec.parser)) return CommandMetadata::parserRegistry(arg_spec.parser);
+        return arg_spec.registry;
     }
 
     bool sf_isPlayerParser(const QString& arg_parser)
@@ -69,7 +64,7 @@ namespace
                || arg_parser == "minecraft:score_holder";
     }
 
-    QList<Suggestion> sf_playerCandidates(const QJsonObject& arg_node, const CommandArgumentContext& arg_context)
+    QList<Suggestion> sf_playerCandidates(const CommandTree::ArgSpec& arg_spec, const CommandArgumentContext& arg_context)
     {
         QList<Suggestion> out;
         QSet<QString> onlineLower;
@@ -86,14 +81,9 @@ namespace
             out << sf_suggestion(offline, QStringLiteral("offline"), QStringLiteral("Offline"));
         }
 
-        const QJsonObject props = arg_node.value("properties").toObject();
-        const bool playersOnly = arg_node.value("parser").toString() == "minecraft:game_profile"
-                                 || props.value("type").toString() == "players";
-        const bool singleOnly = props.value("amount").toString() == "single";
-
         QStringList selectors;
-        if(singleOnly) selectors = {"@p", "@r", "@s"};
-        else if(playersOnly) selectors = {"@a", "@p", "@r", "@s"};
+        if(arg_spec.singleOnly) selectors = {"@p", "@r", "@s"};
+        else if(arg_spec.playersOnly) selectors = {"@a", "@p", "@r", "@s"};
         else selectors = {"@a", "@p", "@r", "@s", "@e"};
 
         for(const QString& selector : std::as_const(selectors))
@@ -152,9 +142,9 @@ namespace
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
-bool CommandArguments::accepts(const QJsonObject& arg_node, const QString& arg_token)
+bool CommandArguments::accepts(const CommandTree::ArgSpec& arg_spec, const QString& arg_token)
 {
-    const QString parser = arg_node.value("parser").toString();
+    const QString& parser = arg_spec.parser;
     if(parser == "brigadier:bool")
         return arg_token.compare("true", Qt::CaseInsensitive) == 0
                || arg_token.compare("false", Qt::CaseInsensitive) == 0;
@@ -174,13 +164,11 @@ bool CommandArguments::accepts(const QJsonObject& arg_node, const QString& arg_t
     return true;
 }
 
-QString CommandArguments::description(const QJsonObject& arg_node, const QString& arg_name)
+QString CommandArguments::description(const CommandTree::ArgSpec& arg_spec, const QString& arg_name)
 {
-    const QString parser = arg_node.value("parser").toString();
-    const QJsonObject props = arg_node.value("properties").toObject();
-
+    const QString& parser = arg_spec.parser;
     if(parser == "minecraft:entity")
-        return props.value("type").toString() == "players"
+        return arg_spec.playersOnly
                    ? QStringLiteral("Players & selectors")
                    : QStringLiteral("Players, entities & selectors");
     if(parser == "minecraft:game_profile") return QStringLiteral("Player name");
@@ -196,7 +184,7 @@ QString CommandArguments::description(const QJsonObject& arg_node, const QString
     if(parser == "minecraft:color") return QStringLiteral("Color");
     if(parser == "minecraft:message" || parser == "brigadier:string") return QStringLiteral("Text");
     if(sf_isResourceParser(parser))
-        return CommandMetadata::registryLabel(sf_registryOf(arg_node), QStringLiteral("Resource ID"));
+        return CommandMetadata::registryLabel(sf_registryOf(arg_spec), QStringLiteral("Resource ID"));
 
     const QString registry = CommandMetadata::parserRegistry(parser);
     if(!registry.isEmpty()) return CommandMetadata::registryLabel(registry, QStringLiteral("ID"));
@@ -205,10 +193,10 @@ QString CommandArguments::description(const QJsonObject& arg_node, const QString
 }
 
 QList<CommandTree::Suggestion> CommandArguments::candidates(const QString& arg_name,
-                                                            const QJsonObject& arg_node,
+                                                            const CommandTree::ArgSpec& arg_spec,
                                                             const CommandArgumentContext& arg_context)
 {
-    const QString parser = arg_node.value("parser").toString();
+    const QString& parser = arg_spec.parser;
 
     if(parser == "minecraft:gamemode")
     {
@@ -220,7 +208,7 @@ QList<CommandTree::Suggestion> CommandArguments::candidates(const QString& arg_n
     if(parser == "brigadier:bool")
         return {sf_option("true", QStringLiteral("Enabled")), sf_option("false", QStringLiteral("Disabled"))};
 
-    if(sf_isPlayerParser(parser)) return sf_playerCandidates(arg_node, arg_context);
+    if(sf_isPlayerParser(parser)) return sf_playerCandidates(arg_spec, arg_context);
 
     if(parser == "minecraft:color")
         return sf_options({"white", "gold", "green", "red", "aqua", "yellow", "blue", "gray",
@@ -258,6 +246,6 @@ QList<CommandTree::Suggestion> CommandArguments::candidates(const QString& arg_n
 
     if(parser == "brigadier:integer" && arg_context.prefix.isEmpty()) return sf_integerCandidates(arg_name);
 
-    const QString registry = sf_registryOf(arg_node);
+    const QString registry = sf_registryOf(arg_spec);
     return registry.isEmpty() ? QList<Suggestion>() : sf_registryCandidates(registry, arg_context);
 }

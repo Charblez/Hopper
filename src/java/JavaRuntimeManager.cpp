@@ -29,7 +29,7 @@ JavaRuntimeManager& JavaRuntimeManager::instance()
 //---------------------------------------------------------------------------
 void JavaRuntimeManager::rescan()
 {
-    if(m_scanning) return;
+    if(m_scanning || m_shuttingDown.load(std::memory_order_relaxed)) return;
     m_scanning = true;
     emit scanningChanged();
 
@@ -38,6 +38,8 @@ void JavaRuntimeManager::rescan()
     QThread* p_thread = QThread::create([this]()
     {
         const QList<JavaRuntimeInfo> runtimes = JavaRuntimeDiscovery::installedRuntimes();
+        if(m_shuttingDown.load(std::memory_order_relaxed) || QThread::currentThread()->isInterruptionRequested())
+            return;
         QMetaObject::invokeMethod(this, [this, runtimes]()
         {
             //Keep custom runtimes the user added
@@ -61,6 +63,7 @@ void JavaRuntimeManager::rescan()
 
 void JavaRuntimeManager::addCustomRuntime(const QString& arg_path)
 {
+    if(m_shuttingDown.load(std::memory_order_relaxed)) return;
     //File dialogs hand QML a file URL
     const QUrl url(arg_path);
     const QString localPath = url.isLocalFile() ? url.toLocalFile() : arg_path;
@@ -74,6 +77,8 @@ void JavaRuntimeManager::addCustomRuntime(const QString& arg_path)
     QThread* p_thread = QThread::create([this, path]()
     {
         const QString version = JavaRuntimeDiscovery::versionOf(path);
+        if(m_shuttingDown.load(std::memory_order_relaxed) || QThread::currentThread()->isInterruptionRequested())
+            return;
         QMetaObject::invokeMethod(this, [this, path, version]()
         {
             if(version.isEmpty())
@@ -160,6 +165,7 @@ JavaRuntimeManager::JavaRuntimeManager(QObject* argp_parent)
 
 JavaRuntimeManager::~JavaRuntimeManager()
 {
+    m_shuttingDown.store(true, std::memory_order_relaxed);
     //Workers post their results here, so they can't outlive the manager
     if(mp_scanThread)
     {
@@ -168,7 +174,11 @@ JavaRuntimeManager::~JavaRuntimeManager()
     }
     for(const QPointer<QThread>& p_thread : std::as_const(m_checkThreads))
     {
-        if(p_thread) p_thread->wait();
+        if(p_thread)
+        {
+            p_thread->requestInterruption();
+            p_thread->wait();
+        }
     }
 }
 

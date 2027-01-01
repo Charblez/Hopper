@@ -31,6 +31,11 @@ public:
     explicit ConsoleSyntaxHighlighter(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
+    // Public Functions
+    //-----------------------------------------------------------------------
+    Q_INVOKABLE static QString formatLineHtml(const QString& arg_text, const QString& arg_searchText = {});
+
+    //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
     QQuickTextDocument* textDocument() const;

@@ -20,6 +20,8 @@ private slots:
     // Tests
     //-----------------------------------------------------------------------
     void playerTrackerAndConsoleDocument();
+    void consoleDocumentIncrementalAndActive();
     void logReading();
+    void liveLogIncrementalTailingAndFilesModel();
     void asyncGzipLogLoadingAndCancellation();
 };

@@ -9,7 +9,9 @@
 
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QString>
+#include <QTimer>
 #include <memory>
 
 #include "../server/ConsoleBufferHandler.h"
@@ -36,6 +38,7 @@ public:
     //-----------------------------------------------------------------------
     static constexpr int DEFAULT_SHUTDOWN_GRACE_MS = 5000;
     static constexpr int SHUTDOWN_KILL_WAIT_MS = 1000;
+    static constexpr int CONSOLE_EMIT_INTERVAL_MS = 60;
 
     //-----------------------------------------------------------------------
     // Public Constructors/Destructor
@@ -57,10 +60,15 @@ public:
 
     //Console output, which outlives the process that wrote it
     QString consoleText(const QString& arg_id) const;
+    ConsoleBufferHandler::Delta consoleDelta(const QString& arg_id,
+                                             quint64 arg_generation,
+                                             quint64 arg_sinceWritten,
+                                             quint64 arg_sinceTrimmedLines) const;
     void clearConsole(const QString& arg_id);
     void removeConsole(const QString& arg_id);
     void removeAllConsoles();
     void applyConsoleLimit();
+    void flushConsoleSignals();
 
     //-----------------------------------------------------------------------
     // Getters/Setters
@@ -73,12 +81,16 @@ private:
     //-----------------------------------------------------------------------
     void mf_onProcessEnded(const QString& arg_id);
     void mf_appendConsole(const QString& arg_id, const QByteArray& arg_data, bool arg_stderrStream);
+    void mf_flushConsole(const QString& arg_id);
+    void mf_flushAllConsoles();
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QHash<QString, ServerProcessHandler*> m_processHandlerLUT;
     QHash<QString, std::shared_ptr<ConsoleBufferHandler>> m_consoleBuffers;
+    QSet<QString> m_dirtyConsoles;
+    QTimer m_consoleEmitTimer;
     int m_activeServers = 0;
 
 signals:

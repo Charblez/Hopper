@@ -5,9 +5,14 @@
 #include "CommandTreeTests.h"
 //---------------------------------------------------------------------------
 
+#include <QDir>
+#include <QStandardPaths>
 #include <QtTest>
 
+#include "src/console/CommandDataManager.h"
 #include "src/console/CommandTree.h"
+#include "src/server/Server.h"
+#include "tests/support/TestFiles.h"
 
 //---------------------------------------------------------------------------
 // Tests
@@ -200,4 +205,52 @@ void CommandTreeTests::parameterHintEdges()
     QCOMPARE(stop.command, QString("stop"));
     QVERIFY(stop.executable);
     QCOMPARE(stop.activeIndex, -1);
+}
+
+void CommandTreeTests::compactionAsyncAndLruEviction()
+{
+    QCOMPARE(CommandDataManager::MAX_RESIDENT_VERSIONS, 1);
+
+    //Compact tree preserves behavior after std::move
+    CommandTree src;
+    QVERIFY(src.load(R"({"children":{"alpha":{"type":"literal"},"beta":{"type":"literal"}}})", {}));
+    QVERIFY(src.nodeCount() == 3);
+    CommandTree moved = std::move(src);
+    QCOMPARE(moved.suggest("al"), QStringList({"alpha"}));
+    QCOMPARE(moved.nodeCount(), qsizetype(3));
+
+    QStandardPaths::setTestModeEnabled(true);
+    const QString v1 = QStringLiteral("1.20.99");
+    const QString v2 = QStringLiteral("1.21.99");
+    const QDir dir1(CommandDataManager::cacheDir(v1));
+    const QDir dir2(CommandDataManager::cacheDir(v2));
+    QVERIFY(dir1.mkpath("."));
+    QVERIFY(dir2.mkpath("."));
+    writeFile(dir1.filePath("commands.json"), R"({"children":{"vone":{"type":"literal"}}})");
+    writeFile(dir2.filePath("commands.json"), R"({"children":{"vtwo":{"type":"literal"}}})");
+
+    Server s1;
+    VersionInfo vi1;
+    vi1.version = v1;
+    s1.setVersionInfo(vi1);
+    Server s2;
+    VersionInfo vi2;
+    vi2.version = v2;
+    s2.setVersionInfo(vi2);
+
+    CommandDataManager& mgr = CommandDataManager::instance();
+    mgr.ensure(s1);
+    QTRY_COMPARE_WITH_TIMEOUT(mgr.state(v1), CommandDataManager::eState::READY, 5000);
+    QVERIFY(mgr.tree(v1) != nullptr);
+    QCOMPARE(mgr.tree(v1)->suggest("von"), QStringList({"vone"}));
+
+    //Loading a second version must evict the first (MAX_RESIDENT_VERSIONS == 1)
+    mgr.ensure(s2);
+    QTRY_COMPARE_WITH_TIMEOUT(mgr.state(v2), CommandDataManager::eState::READY, 5000);
+    QVERIFY(mgr.tree(v2) != nullptr);
+    QVERIFY(mgr.tree(v1) == nullptr);
+    QCOMPARE(mgr.tree(v2)->suggest("vtw"), QStringList({"vtwo"}));
+
+    QDir(CommandDataManager::cacheDir(v1)).removeRecursively();
+    QDir(CommandDataManager::cacheDir(v2)).removeRecursively();
 }

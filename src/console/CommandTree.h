@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
 // Filename: CommandTree.h
 // Author: Charles Bassani
-// Description: Command grammar from mc's data generator (with a smart
+// Description: Compact command grammar from mc's data generator (with a
 //              built-in fallback), used to suggest commands, parameters,
 //              connected/offline players, and syntax hints in the console
 //---------------------------------------------------------------------------
@@ -9,7 +9,6 @@
 //---------------------------------------------------------------------------
 
 #include <QHash>
-#include <QJsonObject>
 #include <QList>
 #include <QStringList>
 
@@ -22,6 +21,14 @@ public:
     //-----------------------------------------------------------------------
     // Public Structs
     //-----------------------------------------------------------------------
+    struct ArgSpec
+    {
+        QString parser;
+        QString registry;
+        bool playersOnly = false;
+        bool singleOnly = false;
+    };
+
     struct Suggestion
     {
         QString text;
@@ -47,6 +54,7 @@ public:
     //Reports from "--reports": commands.json is required, registries.json optional
     bool load(const QByteArray& arg_commandsJson, const QByteArray& arg_registriesJson, QString* argp_error = nullptr);
     bool isEmpty() const;
+    qsizetype nodeCount() const;
 
     //Rich suggestions for the word being typed (or general options when the
     //prefix is empty after a trailing space). Online players rank first,
@@ -79,14 +87,34 @@ public:
 
 private:
     //-----------------------------------------------------------------------
+    // Private Structs
+    //-----------------------------------------------------------------------
+    struct Child
+    {
+        QString name;
+        int nodeIndex = -1;
+    };
+
+    struct Node
+    {
+        QList<Child> children;
+        int argIndex = -1;
+        int redirect = -1;
+        bool executable = false;
+    };
+
+    //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    QJsonObject mf_resolveRedirect(const QJsonObject& arg_node) const;
-    QList<QJsonObject> mf_walk(const QStringList& arg_tokens, const QString& arg_command) const;
+    static int mf_findChild(const QList<Child>& arg_children, const QString& arg_name);
+    static int mf_literalChild(const QList<Node>& arg_nodes, const QList<Child>& arg_children, const QString& arg_token);
+    int mf_resolveRedirect(int arg_nodeIndex) const;
+    QList<int> mf_walk(const QStringList& arg_tokens, const QString& arg_command) const;
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QJsonObject m_root;
+    QList<Node> m_nodes;
+    QList<ArgSpec> m_args;
     QHash<QString, QStringList> m_registries;
 };
