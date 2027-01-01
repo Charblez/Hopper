@@ -16,9 +16,9 @@
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-QList<Server*> *ServerFetcher::fetchServers()
+QList<Server*> ServerFetcher::fetchServers()
 {
-    QList<Server*>* p_servers = new QList<Server*>;
+    QList<Server*> servers;
 
     QFileInfoList infoList = QDir(SettingsManager::instance().appSettings()->serversDir()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
     for(const QFileInfo& info : infoList)
@@ -45,7 +45,7 @@ QList<Server*> *ServerFetcher::fetchServers()
         {
             p_server->setHasIcon(report.hasIcon);
             p_server->setStatus(report.valid ? Server::STOPPED : Server::BROKEN);
-            p_servers->append(p_server);
+            servers.append(p_server);
             qCDebug(SERVER) << "Fetched server:" << p_server->name() << '\n'
                             << "Metadata" << report.metadataPresent << '\n'
                             << "Server Jar" << report.serverJarPresent <<'\n'
@@ -57,5 +57,5 @@ QList<Server*> *ServerFetcher::fetchServers()
         }
     }
 
-    return p_servers;
+    return servers;
 }

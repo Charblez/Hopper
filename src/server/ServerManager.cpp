@@ -91,7 +91,7 @@ void ServerManager::createServer(const QString& arg_serverName,
     //Put into LUTs and model
     m_creationHandlerLUT.insert(id, p_sch);
     m_serverLUT.insert(id, p_server);
-    m_serverListModel.addServer(p_server);
+    m_serverListModel.addInstance(p_server);
     mf_updateTotalServers();
 }
 
@@ -312,13 +312,14 @@ void ServerManager::reset()
     m_processController.removeAllConsoles();
     m_serverLUT.clear();
 
-    QList<Server*>* p_servers = ServerFetcher::fetchServers();
-    for(Server* p_server : *p_servers)
+    QList<GameInstance*> instances;
+    for(Server* p_server : ServerFetcher::fetchServers())
     {
         p_server->setParent(this);
         m_serverLUT.insert(p_server->id(), p_server);
+        instances.append(p_server);
     }
-    m_serverListModel.setServers(p_servers);
+    m_serverListModel.setInstances(instances);
 
     mf_updateTotalServers();
 }
@@ -328,7 +329,7 @@ void ServerManager::shutdown() { m_processController.shutdown(); }
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-ServerListModel *ServerManager::serverListModel() { return &m_serverListModel; }
+GameInstanceListModel *ServerManager::serverListModel() { return &m_serverListModel; }
 int ServerManager::totalServers() const { return m_totalServers; }
 int ServerManager::activeServers() const { return m_processController.activeServers(); }
 
@@ -363,7 +364,7 @@ void ServerManager::mf_removeServer(const QString& arg_id)
 {
     Server* p_server = m_serverLUT.take(arg_id);
     m_processController.removeConsole(arg_id);
-    m_serverListModel.removeServer(arg_id);
+    m_serverListModel.removeInstance(arg_id);
     p_server->deleteLater();
     mf_updateTotalServers();
 }

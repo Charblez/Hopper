@@ -18,15 +18,15 @@ Item
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
     property real radius: 0
 
     //-----------------------------------------------------------------------
     // Internal Properties
     //-----------------------------------------------------------------------
-    readonly property color _primary: server.iconPrimaryColor.valid ? server.iconPrimaryColor
+    readonly property color _primary: instance.iconPrimaryColor.valid ? instance.iconPrimaryColor
                                                                     : ThemeManager.primary0
-    readonly property color _secondary: server.iconSecondaryColor.valid ? server.iconSecondaryColor
+    readonly property color _secondary: instance.iconSecondaryColor.valid ? instance.iconSecondaryColor
                                                                         : ThemeManager.primary1
 
     //-----------------------------------------------------------------------

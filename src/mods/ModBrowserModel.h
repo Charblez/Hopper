@@ -16,7 +16,7 @@
 #include <QVariantMap>
 
 #include "ModHit.h"
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -35,7 +35,7 @@ class ModBrowserModel : public QAbstractListModel
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
+    Q_PROPERTY(GameInstance* instance READ instance WRITE setInstance NOTIFY instanceChanged)
     Q_PROPERTY(QString searchText READ searchText WRITE setSearchText NOTIFY searchTextChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool hasMore READ hasMore NOTIFY statsChanged)
@@ -45,7 +45,7 @@ class ModBrowserModel : public QAbstractListModel
     Q_PROPERTY(QStringList selectedCategories READ selectedCategories WRITE setSelectedCategories NOTIFY selectedCategoriesChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool modpacks READ modpacks WRITE setModpacks NOTIFY modpacksChanged)
-    Q_PROPERTY(bool serverSideOnly READ serverSideOnly WRITE setServerSideOnly NOTIFY serverSideOnlyChanged)
+    Q_PROPERTY(bool sideOnly READ sideOnly WRITE setSideOnly NOTIFY sideOnlyChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -101,7 +101,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    Server* server() const;
+    GameInstance* instance() const;
     QString searchText() const;
     bool loading() const;
     bool hasMore() const;
@@ -111,16 +111,16 @@ public:
     QStringList selectedCategories() const;
     QString source() const;
     bool modpacks() const;
-    bool serverSideOnly() const;
+    bool sideOnly() const;
 
-    void setServer(Server* argp_server);
+    void setInstance(GameInstance* argp_instance);
     void setSearchText(const QString& arg_text);
     void setSelectedCategories(const QStringList& arg_names);
 
     //"modrinth" or "curseforge"; switching clears results and filters
     void setSource(const QString& arg_source);
     void setModpacks(bool arg_modpacks);
-    void setServerSideOnly(bool arg_serverSideOnly);
+    void setSideOnly(bool arg_sideOnly);
 
 private:
     //-----------------------------------------------------------------------
@@ -134,7 +134,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
+    QPointer<GameInstance> mp_instance;
     QString m_searchText;
     QList<ModHit> m_hits;
     ModCategoryLoader* mp_categories = nullptr;
@@ -144,13 +144,13 @@ private:
     int m_totalHits = 0;
     QString m_source = QStringLiteral("modrinth");
     bool m_modpacks = false;
-    bool m_serverSideOnly = true;
+    bool m_sideOnly = true;
 
 signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
-    void serverChanged();
+    void instanceChanged();
     void searchTextChanged();
     void loadingChanged();
     void statsChanged();
@@ -158,7 +158,7 @@ signals:
     void selectedCategoriesChanged();
     void sourceChanged();
     void modpacksChanged();
-    void serverSideOnlyChanged();
+    void sideOnlyChanged();
     void projectDetailsReady(const QString& arg_projectIdOrSlug, const QVariantMap& arg_details);
     void errorOccurred(const QString& arg_message);
 };

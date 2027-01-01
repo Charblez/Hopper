@@ -1,47 +1,52 @@
 //---------------------------------------------------------------------------
-// Filename: ServerListModel.h
+// Filename: LogFilesModel.h
 // Author: Charles Bassani
-// Description: List model for servers
+// Description: Log files in a server's logs folder, newest first
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
 #include <QAbstractListModel>
-#include <QHash>
-#include <QList>
-#include <QSet>
+#include <QDateTime>
+#include <QFileSystemWatcher>
+#include <QPointer>
 
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerListModel : public QAbstractListModel
+class LogFilesModel : public QAbstractListModel
 {
     //-----------------------------------------------------------------------
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
+    Q_PROPERTY(GameInstance* instance READ instance WRITE setInstance NOTIFY instanceChanged)
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
 
 public:
     //-----------------------------------------------------------------------
-    // Enumerations
+    // Public Enumerations
     //-----------------------------------------------------------------------
     enum Roles
     {
-        MODEL_DATA_ROLE = Qt::UserRole + 1
+        NAME_ROLE = Qt::UserRole + 1,
+        PATH_ROLE,
+        SIZE_ROLE,
+        MODIFIED_ROLE,
+        LATEST_ROLE
     };
 
     //-----------------------------------------------------------------------
-    // Public Constructors/Destructor
+    // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerListModel(QObject* argp_parent = nullptr);
+    explicit LogFilesModel(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Invokable Functions
     //-----------------------------------------------------------------------
-    Q_INVOKABLE Server* getServer(const QString& arg_id);
-    Q_INVOKABLE bool containsName(const QString& arg_serverName);
+    Q_INVOKABLE void refresh();
 
     //-----------------------------------------------------------------------
     // Public Functions
@@ -50,21 +55,41 @@ public:
     QVariant data(const QModelIndex& arg_index, int arg_role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void setServers(QList<Server*>* argp_servers);
-    void addServer(Server* argp_server);
-    void removeServer(const QString& arg_id);
+    //-----------------------------------------------------------------------
+    // Getters/Setters
+    //-----------------------------------------------------------------------
+    GameInstance* instance() const;
+    void setInstance(GameInstance* argp_instance);
 
 private:
     //-----------------------------------------------------------------------
+    // Private Types
+    //-----------------------------------------------------------------------
+    struct LogFile
+    {
+        QString name;
+        QString path;
+        qint64 size = 0;
+        QDateTime modified;
+    };
+
+    //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    void mf_connectSignals(Server* argp_server);
-    void mf_serverDataChanged(Server* argp_server);
+    QString mf_logsDir() const;
+    static QString mf_sizeText(qint64 arg_bytes);
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QList<Server*>* mp_servers = nullptr;
-    QSet<QString> m_serverNames;
-    QHash<QString, Server*> m_serverLUT;
+    QPointer<GameInstance> mp_instance;
+    QList<LogFile> m_files;
+    QFileSystemWatcher m_watcher;
+
+signals:
+    //-----------------------------------------------------------------------
+    // Signals
+    //-----------------------------------------------------------------------
+    void instanceChanged();
+    void countChanged();
 };

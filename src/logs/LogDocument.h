@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: ServerLogDocument.h
+// Filename: LogDocument.h
 // Author: Charles Bassani
 // Description: One log file, filtered by level and search text, following
 //              new output while it's being written
@@ -15,7 +15,7 @@
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerLogDocument : public QObject
+class LogDocument : public QObject
 {
     //-----------------------------------------------------------------------
     // Qt Macros
@@ -46,7 +46,7 @@ public:
     //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerLogDocument(QObject* argp_parent = nullptr);
+    explicit LogDocument(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Invokable Functions

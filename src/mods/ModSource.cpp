@@ -10,7 +10,7 @@
 #include "CurseForgeApi.h"
 #include "ModrinthApi.h"
 #include "../network/NetworkAccessManager.h"
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Functions
@@ -37,10 +37,10 @@ NetworkTicket* ModSource::fetch(const QString& arg_source, const QString& arg_ur
                                     : NetworkAccessManager::instance().fetchData(arg_url);
 }
 
-NetworkTicket* ModSource::fetchVersions(const QString& arg_source, const QString& arg_projectId, const Server* argp_server)
+NetworkTicket* ModSource::fetchVersions(const QString& arg_source, const QString& arg_projectId, const GameInstance* argp_instance)
 {
-    const FlavorInfo flavorInfo = argp_server ? argp_server->flavorInfo() : FlavorInfo();
-    const QString gameVersion = argp_server ? argp_server->versionInfo().version : QString();
+    const FlavorInfo flavorInfo = argp_instance ? argp_instance->flavorInfo() : FlavorInfo();
+    const QString gameVersion = argp_instance ? argp_instance->versionInfo().version : QString();
     return fetch(arg_source, isCurseForge(arg_source)
                                  ? CurseForgeApi::filesUrl(arg_projectId, flavorInfo, gameVersion)
                                  : ModrinthApi::versionsUrl(arg_projectId, flavorInfo, gameVersion));

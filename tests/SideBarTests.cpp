@@ -55,7 +55,7 @@ private slots:
                 server->setServerDir(QDir(dataPath));
                 server->setHasIcon(i == 0);
                 server->setFavorited(true);
-                model->addServer(server);
+                model->addInstance(server);
             }
         }
         QQmlApplicationEngine engine;
@@ -206,7 +206,7 @@ private slots:
             server->setServerDir(QDir(dataPath));
             server->setHasIcon(i % 2 != 0);
             server->setFavorited(true);
-            model->addServer(server);
+            model->addInstance(server);
             servers.append(server);
         }
         QTRY_COMPARE(evaluate("favoritedListView.count").toInt(), 60);
@@ -225,7 +225,7 @@ private slots:
 
         auto proxy = qobject_cast<QAbstractItemModel*>(evaluate("serverFilterModel").value<QObject*>());
         QVERIFY(proxy);
-        auto last = proxy->data(proxy->index(59, 0), ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+        auto last = proxy->data(proxy->index(59, 0), GameInstanceListModel::MODEL_DATA_ROLE).value<Server*>();
         QVERIFY(last);
         QVERIFY(evaluate("favoritedListView.itemAtIndex(59) === null").toBool());
         QVERIFY(QMetaObject::invokeMethod(sidebar, "openServerDashboard", Q_ARG(QVariant, QVariant::fromValue(last))));

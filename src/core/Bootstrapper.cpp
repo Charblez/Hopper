@@ -23,7 +23,7 @@
 #include "../version/VersionListFilterProxyModel.h"
 
 #include "../server/ServerManager.h"
-#include "../server/ServerListProxyModel.h"
+#include "../instance/GameInstanceListProxyModel.h"
 
 #include "../java/JavaRuntimeManager.h"
 
@@ -31,15 +31,15 @@
 #include "../properties/ServerPropertiesFilterProxyModel.h"
 #include "../properties/MotdFormatter.h"
 
-#include "../files/ServerFileLocationsModel.h"
+#include "../files/FileLocationsModel.h"
 
 #include "../mods/ModManager.h"
 
 #include "../players/PlayerFilterProxyModel.h"
 #include "../players/PlayerManager.h"
 
-#include "../logs/ServerLogFilesModel.h"
-#include "../logs/ServerLogDocument.h"
+#include "../logs/LogFilesModel.h"
+#include "../logs/LogDocument.h"
 
 #include "../console/ConsoleCompleter.h"
 #include "../console/ConsoleDocument.h"
@@ -168,6 +168,7 @@ void Bootstrapper::registerQmlTypes()
     qmlRegisterSingletonInstance("Hopper", 1, 0, "Bootstrapper", this);
 
     //Uncreatable Types
+    qmlRegisterUncreatableType<GameInstance>("Hopper", 1, 0, "GameInstance", "");
     qmlRegisterUncreatableType<Server>("Hopper", 1, 0, "Server", "");
     qmlRegisterUncreatableType<VersionInfo>("Hopper", 1, 0, "VersionInfo", "");
     qmlRegisterUncreatableType<FlavorInfo>("Hopper", 1, 0, "FlavorInfo", "");
@@ -193,17 +194,17 @@ void Bootstrapper::registerQmlTypes()
 
     //Models
     qmlRegisterType<VersionListFilterProxyModel>("Hopper", 1, 0, "VersionListFilterProxyModel");
-    qmlRegisterType<ServerListProxyModel>("Hopper", 1, 0, "ServerListProxyModel");
+    qmlRegisterType<GameInstanceListProxyModel>("Hopper", 1, 0, "GameInstanceListProxyModel");
 
-    //Per-server helpers, each bound to a server from its dashboard tab
+    //Helpers bound to one server or client from its dashboard tab
     qmlRegisterType<ServerPropertiesModel>("Hopper", 1, 0, "ServerPropertiesModel");
     qmlRegisterType<ServerPropertiesFilterProxyModel>("Hopper", 1, 0, "ServerPropertiesFilterProxyModel");
-    qmlRegisterType<ServerFileLocationsModel>("Hopper", 1, 0, "ServerFileLocationsModel");
+    qmlRegisterType<FileLocationsModel>("Hopper", 1, 0, "FileLocationsModel");
     qmlRegisterType<ModManager>("Hopper", 1, 0, "ModManager");
     qmlRegisterType<PlayerManager>("Hopper", 1, 0, "PlayerManager");
     qmlRegisterType<PlayerFilterProxyModel>("Hopper", 1, 0, "PlayerFilterProxyModel");
-    qmlRegisterType<ServerLogFilesModel>("Hopper", 1, 0, "ServerLogFilesModel");
-    qmlRegisterType<ServerLogDocument>("Hopper", 1, 0, "ServerLogDocument");
+    qmlRegisterType<LogFilesModel>("Hopper", 1, 0, "LogFilesModel");
+    qmlRegisterType<LogDocument>("Hopper", 1, 0, "LogDocument");
     qmlRegisterType<ConsoleCompleter>("Hopper", 1, 0, "ConsoleCompleter");
     qmlRegisterType<ConsoleDocument>("Hopper", 1, 0, "ConsoleDocument");
     qmlRegisterType<ConsoleSyntaxHighlighter>("Hopper", 1, 0, "ConsoleSyntaxHighlighter");

@@ -42,7 +42,7 @@ ModMetadataEnricher::~ModMetadataEnricher()
 //---------------------------------------------------------------------------
 void ModMetadataEnricher::schedule()
 {
-    if(m_busy || m_scheduled || !mp_installedModel->server()) return;
+    if(m_busy || m_scheduled || !mp_installedModel->instance()) return;
 
     m_scheduled = true;
     QTimer::singleShot(0, this, [this]()
@@ -65,7 +65,7 @@ void ModMetadataEnricher::reset()
 //---------------------------------------------------------------------------
 void ModMetadataEnricher::mf_start()
 {
-    if(m_busy || !mp_installedModel->server()) return;
+    if(m_busy || !mp_installedModel->instance()) return;
 
     QList<Candidate> candidates;
     const int rows = mp_installedModel->totalCount();

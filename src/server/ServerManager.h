@@ -11,7 +11,7 @@
 #include <QUrl>
 
 #include "../server/Server.h"
-#include "../server/ServerListModel.h"
+#include "../instance/GameInstanceListModel.h"
 #include "../server/ServerNetworkHandler.h"
 #include "../server/ServerProcessController.h"
 #include "../server/ServerProcessHandler.h"
@@ -30,7 +30,7 @@ class ServerManager : public QObject
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(ServerListModel* serverListModel READ serverListModel CONSTANT)
+    Q_PROPERTY(GameInstanceListModel* serverListModel READ serverListModel CONSTANT)
     Q_PROPERTY(int totalServers READ totalServers NOTIFY totalServersChanged)
     Q_PROPERTY(int activeServers READ activeServers NOTIFY activeServersChanged)
 
@@ -99,7 +99,7 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    ServerListModel* serverListModel();
+    GameInstanceListModel* serverListModel();
     int totalServers() const;
     int activeServers() const;
 
@@ -120,7 +120,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    ServerListModel m_serverListModel;
+    GameInstanceListModel m_serverListModel;
     QHash<QString, Server*> m_serverLUT;
     QHash<QString, ServerCreationHandler*> m_creationHandlerLUT;
     ServerProcessController m_processController;

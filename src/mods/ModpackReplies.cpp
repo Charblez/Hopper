@@ -20,6 +20,25 @@
 #include "../core/Logging.h"
 
 //---------------------------------------------------------------------------
+// Helpers
+//---------------------------------------------------------------------------
+namespace
+{
+    //CurseForge lists what is at the top of each zip, which tells resource
+    //packs and shaders apart; empty for anything else
+    QString sf_clientPackFolder(const QJsonObject& arg_file)
+    {
+        if(!arg_file.value("fileName").toString().endsWith(".zip", Qt::CaseInsensitive)) return {};
+        QStringList names;
+        for(const QJsonValue& module : arg_file.value("modules").toArray())
+            names.append(module.toObject().value("name").toString());
+        if(names.contains("shaders")) return QStringLiteral("shaderpacks");
+        if(names.contains("pack.mcmeta") || names.contains("assets")) return QStringLiteral("resourcepacks");
+        return {};
+    }
+}
+
+//---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
 ModDownloadTask ModpackReplies::archive(const QByteArray& arg_data, const QString& arg_source, QString* argp_error)
@@ -28,7 +47,7 @@ ModDownloadTask ModpackReplies::archive(const QByteArray& arg_data, const QStrin
     task.isPackArchive = true;
     task.source = arg_source;
 
-    const QString noVersion = QObject::tr("No version matches this server's Minecraft version and loader");
+    const QString noVersion = QObject::tr("No version matches this Minecraft version and loader");
 
     if(ModSource::isCurseForge(arg_source))
     {
@@ -102,13 +121,13 @@ ModDownloadTask ModpackReplies::archive(const QByteArray& arg_data, const QStrin
     return task;
 }
 
-ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, const QString& arg_serverDir, bool* argp_ok)
+ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, const QString& arg_instanceDir,
+                                               bool arg_client, bool* argp_ok)
 {
     const QJsonArray files = CurseForgeApi::data(arg_data, argp_ok).toArray();
     if(!*argp_ok) return {};
 
-    //Server packs only need mods; resource packs and shaders are skipped
-    const QDir modsDir(QDir(arg_serverDir).absoluteFilePath("mods"));
+    const QDir instanceDir(arg_instanceDir);
     ModpackFileList list;
     QSet<QString> seenFiles;
     for(const QJsonValue& value : files)
@@ -120,9 +139,12 @@ ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, cons
         if(fileName.isEmpty() || seenFiles.contains(fileId)) continue;
         seenFiles.insert(fileId);
 
-        if(!fileName.endsWith(".jar", Qt::CaseInsensitive))
+        //Servers only need mods; resource packs and shaders are skipped
+        const bool isMod = fileName.endsWith(".jar", Qt::CaseInsensitive);
+        const QString folder = isMod ? QStringLiteral("mods") : arg_client ? sf_clientPackFolder(file) : QString();
+        if(folder.isEmpty())
         {
-            qCInfo(NETWORK) << "Skipping non-mod modpack file" << fileName;
+            qCInfo(NETWORK) << "Skipping modpack file" << fileName;
             continue;
         }
 
@@ -147,7 +169,7 @@ ModpackFileList ModpackReplies::curseForgeFiles(const QByteArray& arg_data, cons
         task.version = file.value("displayName").toString();
         task.url = url;
         task.sha1 = CurseForgeApi::sha1(file);
-        task.destPath = modsDir.absoluteFilePath(fileName);
+        task.destPath = instanceDir.absoluteFilePath(folder + '/' + fileName);
         list.downloads.append(task);
     }
 

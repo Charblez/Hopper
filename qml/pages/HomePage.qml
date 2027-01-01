@@ -160,7 +160,7 @@ Item
                 cellHeight: cardWidth + ThemeManager.contentSpacingPx + 100
 
                 /* Sort & Filter Model */
-                ServerListProxyModel
+                GameInstanceListProxyModel
                 {
                     id: serverFilterModel
                     sourceModel: ServerManager.serverListModel

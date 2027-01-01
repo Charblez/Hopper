@@ -13,7 +13,7 @@
 // Forward Declarations
 //---------------------------------------------------------------------------
 class NetworkTicket;
-class Server;
+class GameInstance;
 
 //---------------------------------------------------------------------------
 // Namespace Definition
@@ -34,7 +34,7 @@ namespace ModSource
     //Requests with whatever credentials the source needs
     NetworkTicket* fetch(const QString& arg_source, const QString& arg_url);
 
-    //Versions of a project compatible with the server, and one exact version
-    NetworkTicket* fetchVersions(const QString& arg_source, const QString& arg_projectId, const Server* argp_server);
+    //Versions of a project compatible with the instance, and one exact version
+    NetworkTicket* fetchVersions(const QString& arg_source, const QString& arg_projectId, const GameInstance* argp_instance);
     NetworkTicket* fetchVersion(const QString& arg_source, const QString& arg_projectId, const QString& arg_versionId);
 }

@@ -1,31 +1,31 @@
 //---------------------------------------------------------------------------
-// Filename: ServerLogFilesModel.cpp
+// Filename: LogFilesModel.cpp
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
-#include "ServerLogFilesModel.h"
+#include "LogFilesModel.h"
 //---------------------------------------------------------------------------
 
 #include <QDir>
 #include <QLocale>
 #include <algorithm>
 
-#include "src/server/Server.h"
+#include "src/instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Constructors/Destructor
 //---------------------------------------------------------------------------
-ServerLogFilesModel::ServerLogFilesModel(QObject* argp_parent)
+LogFilesModel::LogFilesModel(QObject* argp_parent)
     : QAbstractListModel(argp_parent)
 {
     //New runs rotate latest.log into an archive
     QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged,
-                     this, &ServerLogFilesModel::refresh);
+                     this, &LogFilesModel::refresh);
 }
 
 //---------------------------------------------------------------------------
 // Invokable Functions
 //---------------------------------------------------------------------------
-void ServerLogFilesModel::refresh()
+void LogFilesModel::refresh()
 {
     beginResetModel();
     m_files.clear();
@@ -54,12 +54,12 @@ void ServerLogFilesModel::refresh()
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-int ServerLogFilesModel::rowCount(const QModelIndex& arg_index) const
+int LogFilesModel::rowCount(const QModelIndex& arg_index) const
 {
     return arg_index.isValid() ? 0 : m_files.size();
 }
 
-QVariant ServerLogFilesModel::data(const QModelIndex& arg_index, int arg_role) const
+QVariant LogFilesModel::data(const QModelIndex& arg_index, int arg_role) const
 {
     if(!arg_index.isValid() || arg_index.row() >= m_files.size()) return {};
 
@@ -75,7 +75,7 @@ QVariant ServerLogFilesModel::data(const QModelIndex& arg_index, int arg_role) c
     }
 }
 
-QHash<int, QByteArray> ServerLogFilesModel::roleNames() const
+QHash<int, QByteArray> LogFilesModel::roleNames() const
 {
     return {{NAME_ROLE, "name"},
             {PATH_ROLE, "path"},
@@ -87,32 +87,32 @@ QHash<int, QByteArray> ServerLogFilesModel::roleNames() const
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-Server* ServerLogFilesModel::server() const { return mp_server; }
+GameInstance* LogFilesModel::instance() const { return mp_instance; }
 
-void ServerLogFilesModel::setServer(Server* argp_server)
+void LogFilesModel::setInstance(GameInstance* argp_instance)
 {
-    if(argp_server == mp_server) return;
+    if(argp_instance == mp_instance) return;
 
-    if(mp_server) mp_server->disconnect(this);
-    mp_server = argp_server;
+    if(mp_instance) mp_instance->disconnect(this);
+    mp_instance = argp_instance;
 
     //The logs folder appears when the server first starts
-    if(mp_server)
-        QObject::connect(mp_server, &Server::statusChanged, this, &ServerLogFilesModel::refresh);
+    if(mp_instance)
+        QObject::connect(mp_instance, &GameInstance::statusChanged, this, &LogFilesModel::refresh);
 
-    emit serverChanged();
+    emit instanceChanged();
     refresh();
 }
 
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-QString ServerLogFilesModel::mf_logsDir() const
+QString LogFilesModel::mf_logsDir() const
 {
-    return mp_server ? mp_server->serverDir().absoluteFilePath("logs") : QString();
+    return mp_instance ? mp_instance->dir().absoluteFilePath("logs") : QString();
 }
 
-QString ServerLogFilesModel::mf_sizeText(qint64 arg_bytes)
+QString LogFilesModel::mf_sizeText(qint64 arg_bytes)
 {
     return QLocale().formattedDataSize(arg_bytes, 1, QLocale::DataSizeTraditionalFormat);
 }

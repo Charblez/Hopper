@@ -1,35 +1,35 @@
 //---------------------------------------------------------------------------
-// Filename: ServerListProxyModel.cpp
+// Filename: GameInstanceListProxyModel.cpp
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
-#include "ServerListProxyModel.h"
+#include "GameInstanceListProxyModel.h"
 //---------------------------------------------------------------------------
 
 #include <algorithm>
 
 #include "../core/SettingsManager.h"
-#include "../server/ServerListCriteria.h"
-#include "../server/ServerListModel.h"
+#include "../instance/GameInstanceListCriteria.h"
+#include "../instance/GameInstanceListModel.h"
 
 //---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
-ServerListProxyModel::ServerListProxyModel(QObject *argp_parent)
+GameInstanceListProxyModel::GameInstanceListProxyModel(QObject *argp_parent)
     : QAbstractProxyModel(argp_parent)
 {
     mp_homePageSettings = SettingsManager::instance().homePageSettings();
 
     QObject::connect(mp_homePageSettings, &HomePageSettings::sortDirectionChanged,
-                     this, &ServerListProxyModel::mf_rebuildSort);
+                     this, &GameInstanceListProxyModel::mf_rebuildSort);
 
     QObject::connect(mp_homePageSettings, &HomePageSettings::sortModeChanged,
-                     this, &ServerListProxyModel::mf_rebuildSort);
+                     this, &GameInstanceListProxyModel::mf_rebuildSort);
 }
 
 //---------------------------------------------------------------------------
 // Public Functions
 //---------------------------------------------------------------------------
-QModelIndex ServerListProxyModel::mapToSource(const QModelIndex &arg_proxyIndex) const
+QModelIndex GameInstanceListProxyModel::mapToSource(const QModelIndex &arg_proxyIndex) const
 {
     if(!arg_proxyIndex.isValid()) return {};
     if(arg_proxyIndex.row() < 0 || arg_proxyIndex.row() >= m_rows.size()) return {};
@@ -39,14 +39,14 @@ QModelIndex ServerListProxyModel::mapToSource(const QModelIndex &arg_proxyIndex)
     return sourceModel()->index(sourceBase.row(), arg_proxyIndex.column(), sourceBase.parent());
 }
 
-QModelIndex ServerListProxyModel::mapFromSource(const QModelIndex &arg_sourceIndex) const
+QModelIndex GameInstanceListProxyModel::mapFromSource(const QModelIndex &arg_sourceIndex) const
 {
     if(!arg_sourceIndex.isValid()) return {};
     const int proxyRow = mf_findProxyRow(arg_sourceIndex);
     return proxyRow >= 0 ? index(proxyRow, arg_sourceIndex.column()) : QModelIndex();
 }
 
-QModelIndex ServerListProxyModel::index(int arg_row, int arg_column, const QModelIndex &arg_parent) const
+QModelIndex GameInstanceListProxyModel::index(int arg_row, int arg_column, const QModelIndex &arg_parent) const
 {
     if(arg_parent.isValid()) return {};
     if(arg_row < 0 || arg_row >= m_rows.size()) return {};
@@ -54,28 +54,28 @@ QModelIndex ServerListProxyModel::index(int arg_row, int arg_column, const QMode
     return createIndex(arg_row, arg_column);
 }
 
-QModelIndex ServerListProxyModel::parent(const QModelIndex&) const
+QModelIndex GameInstanceListProxyModel::parent(const QModelIndex&) const
 {
     return {};
 }
 
-int ServerListProxyModel::rowCount(const QModelIndex &arg_parent) const
+int GameInstanceListProxyModel::rowCount(const QModelIndex &arg_parent) const
 {
     return arg_parent.isValid() ? 0 : m_rows.size();
 }
 
-int ServerListProxyModel::columnCount(const QModelIndex &arg_parent) const
+int GameInstanceListProxyModel::columnCount(const QModelIndex &arg_parent) const
 {
     if(arg_parent.isValid() || !sourceModel()) return 0;
     return sourceModel()->columnCount();
 }
 
-QVariant ServerListProxyModel::data(const QModelIndex &arg_index, int arg_role) const
+QVariant GameInstanceListProxyModel::data(const QModelIndex &arg_index, int arg_role) const
 {
     return sourceModel() ? sourceModel()->data(mapToSource(arg_index), arg_role) : QVariant {};
 }
 
-void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
+void GameInstanceListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
 {
     if(sourceModel() == argp_sourceModel) return;
 
@@ -94,7 +94,7 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
 
         m_sourceConnections = {
             QObject::connect(p_source, &QAbstractItemModel::dataChanged,
-                             this, &ServerListProxyModel::mf_sourceDataChanged),
+                             this, &GameInstanceListProxyModel::mf_sourceDataChanged),
 
             QObject::connect(p_source, &QAbstractItemModel::rowsInserted,
                              this, [this](const QModelIndex& arg_parent, int arg_first, int arg_last)
@@ -153,27 +153,27 @@ void ServerListProxyModel::setSourceModel(QAbstractItemModel *argp_sourceModel)
 //---------------------------------------------------------------------------
 // Private Functions
 //---------------------------------------------------------------------------
-Server* ServerListProxyModel::mf_server(const QModelIndex& arg_sourceIndex) const
+GameInstance* GameInstanceListProxyModel::mf_instance(const QModelIndex& arg_sourceIndex) const
 {
-    return sourceModel()->data(arg_sourceIndex, ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+    return sourceModel()->data(arg_sourceIndex, GameInstanceListModel::MODEL_DATA_ROLE).value<GameInstance*>();
 }
 
-bool ServerListProxyModel::mf_filterAccepts(const QModelIndex &arg_sourceIndex) const
+bool GameInstanceListProxyModel::mf_filterAccepts(const QModelIndex &arg_sourceIndex) const
 {
-    const Server* p_server = mf_server(arg_sourceIndex);
-    return p_server && ServerListCriteria::accepts(*p_server, m_filterText, m_hideUnfavorited);
+    const GameInstance* p_instance = mf_instance(arg_sourceIndex);
+    return p_instance && GameInstanceListCriteria::accepts(*p_instance, m_filterText, m_hideUnfavorited);
 }
 
-bool ServerListProxyModel::mf_lessThan(const QModelIndex &arg_left, const QModelIndex &arg_right) const
+bool GameInstanceListProxyModel::mf_lessThan(const QModelIndex &arg_left, const QModelIndex &arg_right) const
 {
-    const Server* p_left = mf_server(arg_left);
-    const Server* p_right = mf_server(arg_right);
+    const GameInstance* p_left = mf_instance(arg_left);
+    const GameInstance* p_right = mf_instance(arg_right);
     return p_left && p_right
-           && ServerListCriteria::lessThan(*p_left, *p_right, mp_homePageSettings->sortMode(),
+           && GameInstanceListCriteria::lessThan(*p_left, *p_right, mp_homePageSettings->sortMode(),
                                            mp_homePageSettings->sortDirection());
 }
 
-void ServerListProxyModel::mf_sortRows()
+void GameInstanceListProxyModel::mf_sortRows()
 {
     std::stable_sort(m_rows.begin(), m_rows.end(),
                      [this](const QPersistentModelIndex& arg_left, const QPersistentModelIndex& arg_right)
@@ -182,7 +182,7 @@ void ServerListProxyModel::mf_sortRows()
     });
 }
 
-void ServerListProxyModel::mf_insertRow(const QModelIndex& arg_sourceIndex)
+void GameInstanceListProxyModel::mf_insertRow(const QModelIndex& arg_sourceIndex)
 {
     const int proxyRow = mf_findInsertionRow(arg_sourceIndex);
 
@@ -191,14 +191,14 @@ void ServerListProxyModel::mf_insertRow(const QModelIndex& arg_sourceIndex)
     endInsertRows();
 }
 
-void ServerListProxyModel::mf_removeRow(int arg_proxyRow)
+void GameInstanceListProxyModel::mf_removeRow(int arg_proxyRow)
 {
     beginRemoveRows(QModelIndex(), arg_proxyRow, arg_proxyRow);
     m_rows.removeAt(arg_proxyRow);
     endRemoveRows();
 }
 
-void ServerListProxyModel::mf_populateRows()
+void GameInstanceListProxyModel::mf_populateRows()
 {
     m_rows.clear();
 
@@ -213,14 +213,14 @@ void ServerListProxyModel::mf_populateRows()
     mf_sortRows();
 }
 
-void ServerListProxyModel::mf_rebuild()
+void GameInstanceListProxyModel::mf_rebuild()
 {
     beginResetModel();
     mf_populateRows();
     endResetModel();
 }
 
-void ServerListProxyModel::mf_rebuildSort()
+void GameInstanceListProxyModel::mf_rebuildSort()
 {
     if(!sourceModel() || m_rows.size() < 2) return;
 
@@ -251,7 +251,7 @@ void ServerListProxyModel::mf_rebuildSort()
     emit layoutChanged({}, QAbstractItemModel::VerticalSortHint);
 }
 
-void ServerListProxyModel::mf_refilter()
+void GameInstanceListProxyModel::mf_refilter()
 {
     if(!sourceModel()) return;
 
@@ -274,7 +274,7 @@ void ServerListProxyModel::mf_refilter()
     }
 }
 
-void ServerListProxyModel::mf_sourceDataChanged(const QModelIndex &arg_topLeft, const QModelIndex &arg_bottomRight, const QList<int> &arg_roles)
+void GameInstanceListProxyModel::mf_sourceDataChanged(const QModelIndex &arg_topLeft, const QModelIndex &arg_bottomRight, const QList<int> &arg_roles)
 {
     if(!sourceModel()) return;
 
@@ -328,7 +328,7 @@ void ServerListProxyModel::mf_sourceDataChanged(const QModelIndex &arg_topLeft, 
                      arg_roles);
 }
 
-int ServerListProxyModel::mf_findProxyRow(const QModelIndex &arg_sourceIndex) const
+int GameInstanceListProxyModel::mf_findProxyRow(const QModelIndex &arg_sourceIndex) const
 {
     const QModelIndex base = sourceModel()->index(arg_sourceIndex.row(), 0, arg_sourceIndex.parent());
 
@@ -340,7 +340,7 @@ int ServerListProxyModel::mf_findProxyRow(const QModelIndex &arg_sourceIndex) co
     return -1;
 }
 
-int ServerListProxyModel::mf_findInsertionRow(const QModelIndex &arg_sourceIndex, int arg_ignoreProxyRow) const
+int GameInstanceListProxyModel::mf_findInsertionRow(const QModelIndex &arg_sourceIndex, int arg_ignoreProxyRow) const
 {
     int insertionRow = 0;
 
@@ -365,10 +365,10 @@ int ServerListProxyModel::mf_findInsertionRow(const QModelIndex &arg_sourceIndex
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------
-QString ServerListProxyModel::filterText() const { return m_filterText; }
-bool ServerListProxyModel::hideUnfavorited() const { return m_hideUnfavorited; }
+QString GameInstanceListProxyModel::filterText() const { return m_filterText; }
+bool GameInstanceListProxyModel::hideUnfavorited() const { return m_hideUnfavorited; }
 
-void ServerListProxyModel::setFilterText(const QString &arg_filter)
+void GameInstanceListProxyModel::setFilterText(const QString &arg_filter)
 {
     if(m_filterText != arg_filter)
     {
@@ -378,7 +378,7 @@ void ServerListProxyModel::setFilterText(const QString &arg_filter)
     }
 }
 
-void ServerListProxyModel::setHideUnfavorited(const bool arg_hide)
+void GameInstanceListProxyModel::setHideUnfavorited(const bool arg_hide)
 {
     if(arg_hide != m_hideUnfavorited)
     {

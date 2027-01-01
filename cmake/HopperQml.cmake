@@ -64,7 +64,7 @@ set(qml_sources
         qml/widgets/SortOptionsRadioButton.qml
         qml/widgets/SideBar.qml
         qml/widgets/PageSelectorRadioButton.qml
-        qml/widgets/SideBarServerButton.qml
+        qml/widgets/SideBarInstanceButton.qml
         qml/widgets/TabSelectorRadioButton.qml
         qml/widgets/SettingsTabFrame.qml
         qml/widgets/SettingsField.qml
@@ -113,7 +113,7 @@ set(qml_sources
         qml/widgets/RowListView.qml
         qml/widgets/mods/ModProject.js
         qml/widgets/mods/ModSegmentButton.qml
-        qml/widgets/mods/ModServerSideChip.qml
+        qml/widgets/mods/ModSideChip.qml
     #players
         qml/widgets/players/PlayerActions.qml
         qml/widgets/players/PlayerChat.qml
@@ -130,8 +130,8 @@ set(qml_sources
         qml/tabs/ServerConsoleTab.qml
         qml/tabs/ServerInfoTab.qml
         qml/tabs/ServerPropertiesTab.qml
-        qml/tabs/ServerFilesTab.qml
-        qml/tabs/ServerModsTab.qml
+        qml/tabs/InstanceFilesTab.qml
+        qml/tabs/InstanceModsTab.qml
         qml/tabs/ServerPlayersTab.qml
 )
 

@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: ServerListProxyModel.h
+// Filename: GameInstanceListProxyModel.h
 // Author: Charles Bassani
 // Description: Proxy model to sort and filter server list
 //---------------------------------------------------------------------------
@@ -14,12 +14,12 @@
 // Forward Declarations
 //---------------------------------------------------------------------------
 class HomePageSettings;
-class Server;
+class GameInstance;
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerListProxyModel : public QAbstractProxyModel
+class GameInstanceListProxyModel : public QAbstractProxyModel
 {
     //-----------------------------------------------------------------------
     // Qt Macros
@@ -32,7 +32,7 @@ public:
     //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerListProxyModel(QObject* argp_parent = nullptr);
+    explicit GameInstanceListProxyModel(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Public Functions
@@ -59,7 +59,7 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    Server* mf_server(const QModelIndex& arg_sourceIndex) const;
+    GameInstance* mf_instance(const QModelIndex& arg_sourceIndex) const;
     bool mf_filterAccepts(const QModelIndex& arg_sourceIndex) const;
     bool mf_lessThan(const QModelIndex& arg_left, const QModelIndex& arg_right) const;
     void mf_sortRows();

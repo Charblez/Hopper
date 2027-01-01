@@ -39,6 +39,7 @@ struct ModSearchQuery
     QString gameVersion;
     QStringList categories;
     bool modpacks = false;
-    bool serverSideOnly = true;
+    bool client = false;        //Which side sideOnly means
+    bool sideOnly = true;
     int offset = 0;
 };

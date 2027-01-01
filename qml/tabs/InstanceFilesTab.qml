@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ServerFilesTab.qml
+// Filename: InstanceFilesTab.qml
 // Author: Charles Bassani
-// Description: Quick access to a server's folders plus a log file viewer
+// Description: Quick access to a server or client's folders plus a log file viewer
 //              with search and level filtering
 //---------------------------------------------------------------------------
 import Hopper 1.0
@@ -18,7 +18,7 @@ StyledColumnLayout
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
 
     //-----------------------------------------------------------------------
     // Functions
@@ -36,34 +36,34 @@ StyledColumnLayout
 
     function updateLevels()
     {
-        logDocument.levels = (levelFilter.showInfo ? ServerLogDocument.LEVEL_INFO : 0)
-                             | (levelFilter.showWarn ? ServerLogDocument.LEVEL_WARN : 0)
-                             | (levelFilter.showError ? ServerLogDocument.LEVEL_ERROR : 0)
+        logDocument.levels = (levelFilter.showInfo ? LogDocument.LEVEL_INFO : 0)
+                             | (levelFilter.showWarn ? LogDocument.LEVEL_WARN : 0)
+                             | (levelFilter.showError ? LogDocument.LEVEL_ERROR : 0)
     }
 
     //-----------------------------------------------------------------------
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    objectName: "serverFilesTab"
+    objectName: "instanceFilesTab"
 
     //-----------------------------------------------------------------------
     // Models
     //-----------------------------------------------------------------------
-    ServerFileLocationsModel
+    FileLocationsModel
     {
         id: locationsModel
-        server: root.server
+        instance: root.instance
         onOpenFailed: (reason) => root.showFeedback(reason, false)
     }
 
-    ServerLogFilesModel
+    LogFilesModel
     {
         id: filesModel
-        server: root.server
+        instance: root.instance
     }
 
-    ServerLogDocument
+    LogDocument
     {
         id: logDocument
         filePath: fileCombo.currentValue ?? ""
@@ -121,7 +121,7 @@ StyledColumnLayout
     StyledColumnLayout
     {
         id: logsSection
-        objectName: "serverLogsTab"
+        objectName: "instanceLogsTab"
         Layout.fillWidth: true
         Layout.fillHeight: true
 

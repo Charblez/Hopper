@@ -139,7 +139,7 @@ StyledRowLayout
             onClicked: root.browser.modpacks = true
         }
 
-        ModServerSideChip
+        ModSideChip
         {
             visible: !root._browsingModpacks
             browser: root.browser
@@ -149,7 +149,7 @@ StyledRowLayout
             {
                 searchDebounce.stop()
                 root.applySearchText()
-                root.browser.serverSideOnly = !root.browser.serverSideOnly
+                root.browser.sideOnly = !root.browser.sideOnly
             }
         }
 

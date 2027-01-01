@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-// Filename: ServerModsTab.qml
+// Filename: InstanceModsTab.qml
 // Author: Charles Bassani
 // Description: Installed mods or plugins plus a browser with category
 //              filters and project details, for flavors that load add-ons
@@ -17,7 +17,7 @@ Item
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
 
     //-----------------------------------------------------------------------
     // Internal Properties
@@ -32,7 +32,7 @@ Item
     //from details back to the installed list
     property bool _skipBrowserSlide: false
 
-    readonly property string _contentDir: root.server.flavorInfo.contentDirName
+    readonly property string _contentDir: root.instance.flavorInfo.contentDirName
     readonly property bool pluginFlavor: _contentDir === "plugins"
     readonly property bool modsSupported: _contentDir.length > 0
     readonly property bool networkOnline: NetworkConnectionManager.connectionState === NetworkConnectionManager.ONLINE
@@ -42,10 +42,7 @@ Item
     readonly property string contentPluralLower: pluginFlavor ? qsTr("plugins") : qsTr("mods")
     readonly property ModBrowserModel _browser: modManager.browserModel
     readonly property bool modpacksSupported: modsSupported && !pluginFlavor
-    readonly property bool serverBusy: root.server.status === Server.STARTING
-                                       || root.server.status === Server.RUNNING
-                                       || root.server.status === Server.STOPPING
-                                       || root.server.status === Server.GENERATING
+    
 
     //-----------------------------------------------------------------------
     // Functions
@@ -134,10 +131,10 @@ Item
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    objectName: "serverModsTab"
+    objectName: "instanceModsTab"
     clip: true
 
-    onServerChanged:
+    onInstanceChanged:
     {
         detailsView.clear()
         root.activeView = root.installedViewIndex
@@ -152,7 +149,7 @@ Item
     {
         id: modManager
         objectName: "modManager"
-        server: root.server
+        instance: root.instance
     }
 
     ModInstaller
@@ -176,7 +173,7 @@ Item
     {
         id: modpackPopup
         manager: modManager
-        serverBusy: root.serverBusy
+        instance: root.instance
     }
 
     //-----------------------------------------------------------------------
@@ -187,7 +184,7 @@ Item
         anchors.centerIn: parent
         visible: !root.modsSupported
         iconSource: "../../rsc/icons/puzzle.svg"
-        message: qsTr("Not available for this server")
+        message: qsTr("This one doesn't load mods")
     }
 
     //-----------------------------------------------------------------------

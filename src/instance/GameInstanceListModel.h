@@ -1,54 +1,47 @@
 //---------------------------------------------------------------------------
-// Filename: ServerFileLocationsModel.h
+// Filename: GameInstanceListModel.h
 // Author: Charles Bassani
-// Description: The folders of a server worth opening, such as its world,
-//              logs and mods
+// Description: List model for instances
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
 #include <QAbstractListModel>
-#include <QPointer>
+#include <QHash>
+#include <QList>
+#include <QSet>
 
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerFileLocationsModel : public QAbstractListModel
+class GameInstanceListModel : public QAbstractListModel
 {
     //-----------------------------------------------------------------------
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
 
 public:
     //-----------------------------------------------------------------------
-    // Public Enumerations
+    // Enumerations
     //-----------------------------------------------------------------------
     enum Roles
     {
-        KEY_ROLE = Qt::UserRole + 1,
-        LABEL_ROLE,
-        DESCRIPTION_ROLE,
-        PATH_ROLE,
-        EXISTS_ROLE,
-        CREATABLE_ROLE
+        MODEL_DATA_ROLE = Qt::UserRole + 1
     };
 
     //-----------------------------------------------------------------------
-    // Constructors/Destructor
+    // Public Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerFileLocationsModel(QObject* argp_parent = nullptr);
+    explicit GameInstanceListModel(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Invokable Functions
     //-----------------------------------------------------------------------
-    //Opens the folder in the system file manager, creating it if allowed
-    Q_INVOKABLE bool open(const QString& arg_key);
-    Q_INVOKABLE bool copyPath(const QString& arg_key) const;
-    Q_INVOKABLE void refresh();
+    Q_INVOKABLE GameInstance* getInstance(const QString& arg_id);
+    Q_INVOKABLE bool containsName(const QString& arg_name);
 
     //-----------------------------------------------------------------------
     // Public Functions
@@ -57,40 +50,22 @@ public:
     QVariant data(const QModelIndex& arg_index, int arg_role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    //-----------------------------------------------------------------------
-    // Getters/Setters
-    //-----------------------------------------------------------------------
-    Server* server() const;
-    void setServer(Server* argp_server);
+    //Takes ownership, deleting the instances it held before
+    void setInstances(const QList<GameInstance*>& arg_instances);
+    void addInstance(GameInstance* argp_instance);
+    void removeInstance(const QString& arg_id);
 
 private:
     //-----------------------------------------------------------------------
-    // Private Types
-    //-----------------------------------------------------------------------
-    struct Location
-    {
-        QString key;
-        QString label;
-        QString description;
-        QString path;
-        bool creatable = false;
-    };
-
-    //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    const Location* mf_find(const QString& arg_key) const;
+    void mf_connectSignals(GameInstance* argp_instance);
+    void mf_dataChanged(GameInstance* argp_instance);
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
-    QList<Location> m_locations;
-
-signals:
-    //-----------------------------------------------------------------------
-    // Signals
-    //-----------------------------------------------------------------------
-    void serverChanged();
-    void openFailed(const QString& arg_reason);
+    QList<GameInstance*> m_instances;
+    QSet<QString> m_names;
+    QHash<QString, GameInstance*> m_instanceLUT;
 };

@@ -9,7 +9,7 @@
 #include <QGuiApplication>
 
 #include "src/logs/LogLines.h"
-#include "src/logs/ServerLogDocument.h"
+#include "src/logs/LogDocument.h"
 #include "src/server/ServerManager.h"
 #include "src/players/PlayerLogLine.h"
 
@@ -71,7 +71,7 @@ void ConsoleDocument::setSourceText(const QString& arg_rawText)
                 continue;
             }
 
-            const int own = ServerLogDocument::levelOf(line);
+            const int own = LogDocument::levelOf(line);
             if(own != 0)
             {
                 activeLevel = own;

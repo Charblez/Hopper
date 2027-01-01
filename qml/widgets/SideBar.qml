@@ -182,14 +182,14 @@ Rectangle
                     Layout.maximumHeight: Layout.preferredHeight
                     active: recentSection.visible
 
-                    sourceComponent: SideBarServerButton
+                    sourceComponent: SideBarInstanceButton
                     {
                         ButtonGroup.group: sideBarButtonGroup
                         collapsed: root.collapsed
-                        server: recentSection.displayedServer
-                        checked: root._refresh >= 0 && root._recentServer !== null && server === root._activeServer
+                        instance: recentSection.displayedServer
+                        checked: root._refresh >= 0 && root._recentServer !== null && instance === root._activeServer
                         enabled: root._recentServer !== null
-                        onClicked: root.openServerDashboard(server)
+                        onClicked: root.openServerDashboard(instance)
                     }
                 }
             }
@@ -209,7 +209,7 @@ Rectangle
             font: ThemeManager.captionFont
         }
 
-        ServerListProxyModel
+        GameInstanceListProxyModel
         {
             id: serverFilterModel
             sourceModel: ServerManager.serverListModel
@@ -236,7 +236,7 @@ Rectangle
                 spacing: ThemeManager.contentSpacingPx
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: SideBarServerButton
+                delegate: SideBarInstanceButton
                 {
                     ButtonGroup.group: sideBarButtonGroup
 
@@ -244,9 +244,9 @@ Rectangle
 
                     width: favoritedListView.width
                     collapsed: root.collapsed
-                    server: modelData
-                    checked: root._refresh >= 0 && server !== null && server === root._activeServer
-                    onClicked: root.openServerDashboard(server)
+                    instance: modelData
+                    checked: root._refresh >= 0 && instance !== null && instance === root._activeServer
+                    onClicked: root.openServerDashboard(instance)
                 }
 
                 add: Transition { StyledNumberAnimation { property: "opacity"; from: 0.0; to: 1.0 } }

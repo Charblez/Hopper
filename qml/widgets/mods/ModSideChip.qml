@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: ModServerSideChip.qml
+// Filename: ModSideChip.qml
 // Author: Charles Bassani
-// Description: Toggle for server-compatible results only; Modrinth alone
+// Description: Toggle for results made for this side only; Modrinth alone
 //              supports the filter
 //---------------------------------------------------------------------------
 import Hopper 1.0
@@ -27,7 +27,9 @@ Item
     // Internal Properties
     //-----------------------------------------------------------------------
     readonly property bool _modrinthSource: root.browser.source !== "curseforge"
-    readonly property bool _filterActive: _modrinthSource && root.browser.serverSideOnly
+    readonly property bool _client: root.browser !== null && root.browser.instance !== null
+                                   && root.browser.instance.isClient
+    readonly property bool _filterActive: _modrinthSource && root.browser.sideOnly
 
     //-----------------------------------------------------------------------
     // Signals
@@ -38,24 +40,24 @@ Item
     // Property Setup
     //-----------------------------------------------------------------------
     id: root
-    implicitWidth: serverSideChip.implicitWidth
+    implicitWidth: sideChip.implicitWidth
     implicitHeight: ThemeManager.fieldHeightPx
 
     //-----------------------------------------------------------------------
     // Component Setup
     //-----------------------------------------------------------------------
-    HoverHandler { id: serverSideHover }
+    HoverHandler { id: sideHover }
 
     Button
     {
-        id: serverSideChip
-        objectName: "modsServerSideChip"
+        id: sideChip
+        objectName: "modsSideChip"
         anchors.fill: parent
         visible: root.visible
         enabled: root.networkOnline && root._modrinthSource
         property bool active: root._filterActive
         opacity: enabled ? 1.0 : 0.4
-        implicitWidth: serverSideContent.implicitWidth + 18
+        implicitWidth: sideContent.implicitWidth + 18
         implicitHeight: ThemeManager.fieldHeightPx
         padding: 0
         hoverEnabled: true
@@ -67,11 +69,11 @@ Item
         background: Rectangle
         {
             radius: ThemeManager.innerRadiusPx
-            color: serverSideChip.active ? ThemeManager.primaryFill
-                 : serverSideChip.enabled && (serverSideChip.hovered || serverSideChip.down) ? ThemeManager.surface2
+            color: sideChip.active ? ThemeManager.primaryFill
+                 : sideChip.enabled && (sideChip.hovered || sideChip.down) ? ThemeManager.surface2
                  : "transparent"
             border.width: ThemeManager.borderWidthPx
-            border.color: serverSideChip.active ? ThemeManager.primary0 : ThemeManager.surface3
+            border.color: sideChip.active ? ThemeManager.primary0 : ThemeManager.surface3
 
             Behavior on color { StyledColorAnimation {} }
             Behavior on border.color { StyledColorAnimation {} }
@@ -79,12 +81,12 @@ Item
 
         contentItem: Item
         {
-            implicitWidth: serverSideContent.implicitWidth
-            implicitHeight: serverSideContent.implicitHeight
+            implicitWidth: sideContent.implicitWidth
+            implicitHeight: sideContent.implicitHeight
 
             StyledRowLayout
             {
-                id: serverSideContent
+                id: sideContent
                 anchors.centerIn: parent
                 spacing: 6
 
@@ -93,18 +95,18 @@ Item
                     Layout.alignment: Qt.AlignVCenter
                     size: 14
                     source: "../../rsc/icons/globe.svg"
-                    color: serverSideChip.active ? ThemeManager.primary1
-                         : serverSideChip.enabled && serverSideChip.hovered ? ThemeManager.contrast
+                    color: sideChip.active ? ThemeManager.primary1
+                         : sideChip.enabled && sideChip.hovered ? ThemeManager.contrast
                          : ThemeManager.contrastDull
                 }
 
                 StyledText
                 {
                     Layout.alignment: Qt.AlignVCenter
-                    text: qsTr("Server-side")
+                    text: root._client ? qsTr("Client-side") : qsTr("Server-side")
                     font: ThemeManager.captionFont
-                    color: serverSideChip.active ? ThemeManager.primary1
-                         : serverSideChip.enabled && serverSideChip.hovered ? ThemeManager.contrast
+                    color: sideChip.active ? ThemeManager.primary1
+                         : sideChip.enabled && sideChip.hovered ? ThemeManager.contrast
                          : ThemeManager.contrastDull
                 }
             }
@@ -113,10 +115,11 @@ Item
 
     StyledToolTip
     {
-        objectName: "modsServerSideToolTip"
-        visible: serverSideHover.hovered
-        text: !root._modrinthSource ? qsTr("Server-side filtering is only available on Modrinth")
-            : root.browser.serverSideOnly ? qsTr("Showing server-compatible %1 only").arg(root.contentPluralLower)
+        objectName: "modsSideToolTip"
+        visible: sideHover.hovered
+        text: !root._modrinthSource ? (root._client ? qsTr("Client-side filtering is only available on Modrinth")
+                                                    : qsTr("Server-side filtering is only available on Modrinth"))
+            : root.browser.sideOnly ? qsTr("Showing server-compatible %1 only").arg(root.contentPluralLower)
             : qsTr("Showing all %1 (including client-only)").arg(root.contentPluralLower)
     }
 }

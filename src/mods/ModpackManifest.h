@@ -2,7 +2,7 @@
 // Filename: ModpackManifest.h
 // Author: Charles Bassani
 // Description: Files and override folders a modpack's manifest asks for, checked
-//              against the server it goes into
+//              against the instance it goes into
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
@@ -25,9 +25,10 @@ class QJsonObject;
 //---------------------------------------------------------------------------
 struct ModpackTarget
 {
-    QString serverDir;
+    QString instanceDir;
     QString gameVersion;
     FlavorInfo flavorInfo;
+    bool client = false;
 };
 
 struct ModpackManifest

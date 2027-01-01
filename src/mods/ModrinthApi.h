@@ -41,7 +41,7 @@ namespace ModrinthApi
     //Modrinth project type searched for a flavor
     QString projectType(const FlavorInfo& arg_info);
 
-    //Versions of a project compatible with the server
+    //Versions of a project compatible with the instance
     QString versionsUrl(const QString& arg_projectId, const FlavorInfo& arg_info, const QString& arg_gameVersion);
 
     //Newest version that has files, empty when there is none

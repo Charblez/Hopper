@@ -1,29 +1,29 @@
 //---------------------------------------------------------------------------
-// Filename: ServerListCriteria.cpp
+// Filename: GameInstanceListCriteria.cpp
 // Author: Charles Bassani
 //---------------------------------------------------------------------------
-#include "ServerListCriteria.h"
+#include "GameInstanceListCriteria.h"
 //---------------------------------------------------------------------------
 
 #include <QVersionNumber>
 
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
-bool ServerListCriteria::accepts(const Server& arg_server, const QString& arg_filterText, bool arg_hideUnfavorited)
+bool GameInstanceListCriteria::accepts(const GameInstance& arg_instance, const QString& arg_filterText, bool arg_hideUnfavorited)
 {
-    if(arg_hideUnfavorited && !arg_server.favorited()) return false;
+    if(arg_hideUnfavorited && !arg_instance.favorited()) return false;
     if(arg_filterText.isEmpty()) return true;
 
-    return arg_server.name().contains(arg_filterText, Qt::CaseInsensitive)
-           || arg_server.versionInfo().version.contains(arg_filterText, Qt::CaseInsensitive)
-           || arg_server.flavorInfo().flavorString().contains(arg_filterText, Qt::CaseInsensitive);
+    return arg_instance.name().contains(arg_filterText, Qt::CaseInsensitive)
+           || arg_instance.versionInfo().version.contains(arg_filterText, Qt::CaseInsensitive)
+           || arg_instance.flavorInfo().flavorString().contains(arg_filterText, Qt::CaseInsensitive);
 }
 
-bool ServerListCriteria::lessThan(const Server& arg_left,
-                                  const Server& arg_right,
+bool GameInstanceListCriteria::lessThan(const GameInstance& arg_left,
+                                  const GameInstance& arg_right,
                                   HomePageSettings::eSortMode arg_mode,
                                   HomePageSettings::eSortDirection arg_direction)
 {

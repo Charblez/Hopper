@@ -65,6 +65,15 @@ set(sources
         src/players/PlayerRecord.cpp
         src/players/PlayerSkins.h
         src/players/PlayerSkins.cpp
+    #instance
+        src/instance/GameInstance.h
+        src/instance/GameInstance.cpp
+        src/instance/GameInstanceListCriteria.h
+        src/instance/GameInstanceListCriteria.cpp
+        src/instance/GameInstanceListModel.h
+        src/instance/GameInstanceListModel.cpp
+        src/instance/GameInstanceListProxyModel.h
+        src/instance/GameInstanceListProxyModel.cpp
     #server
         src/server/Server.h
         src/server/ServerCreationHandler.h
@@ -91,12 +100,6 @@ set(sources
         src/server/ServerManager.cpp
         src/server/ServerNetworkHandler.h
         src/server/ServerNetworkHandler.cpp
-        src/server/ServerListModel.h
-        src/server/ServerListModel.cpp
-        src/server/ServerListProxyModel.h
-        src/server/ServerListProxyModel.cpp
-        src/server/ServerListCriteria.h
-        src/server/ServerListCriteria.cpp
         src/server/ServerLaunchResolver.h
         src/server/ServerLaunchResolver.cpp
     #version
@@ -201,8 +204,8 @@ set(sources
         src/properties/MotdFormatter.h
         src/properties/MotdFormatter.cpp
     #files
-        src/files/ServerFileLocationsModel.h
-        src/files/ServerFileLocationsModel.cpp
+        src/files/FileLocationsModel.h
+        src/files/FileLocationsModel.cpp
     #mods
         src/mods/ModSource.h
         src/mods/ModSource.cpp
@@ -256,10 +259,10 @@ set(sources
         src/logs/LogFileReader.cpp
         src/logs/LogLines.h
         src/logs/LogLines.cpp
-        src/logs/ServerLogFilesModel.h
-        src/logs/ServerLogFilesModel.cpp
-        src/logs/ServerLogDocument.h
-        src/logs/ServerLogDocument.cpp
+        src/logs/LogFilesModel.h
+        src/logs/LogFilesModel.cpp
+        src/logs/LogDocument.h
+        src/logs/LogDocument.cpp
     #console
         src/console/CommandTree.h
         src/console/CommandTree.cpp

@@ -181,6 +181,6 @@ Item
     Component { id: consoleTab; ServerConsoleTab { server: root.server } }
     Component { id: propertiesTab; ServerPropertiesTab { propertiesModel: serverProperties } }
     Component { id: playersTab; ServerPlayersTab { server: root.server } }
-    Component { id: filesTab; ServerFilesTab { server: root.server } }
-    Component { id: modsTab; ServerModsTab { server: root.server } }
+    Component { id: filesTab; InstanceFilesTab { instance: root.server } }
+    Component { id: modsTab; InstanceModsTab { instance: root.server } }
 }

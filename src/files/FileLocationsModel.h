@@ -1,29 +1,27 @@
 //---------------------------------------------------------------------------
-// Filename: ServerLogFilesModel.h
+// Filename: FileLocationsModel.h
 // Author: Charles Bassani
-// Description: Log files in a server's logs folder, newest first
+// Description: The folders of a server or client worth opening, such as its world,
+//              logs and mods
 //---------------------------------------------------------------------------
 #pragma once
 //---------------------------------------------------------------------------
 
 #include <QAbstractListModel>
-#include <QDateTime>
-#include <QFileSystemWatcher>
 #include <QPointer>
 
-#include "../server/Server.h"
+#include "../instance/GameInstance.h"
 
 //---------------------------------------------------------------------------
 // Class Definition
 //---------------------------------------------------------------------------
-class ServerLogFilesModel : public QAbstractListModel
+class FileLocationsModel : public QAbstractListModel
 {
     //-----------------------------------------------------------------------
     // Qt Macros
     //-----------------------------------------------------------------------
     Q_OBJECT
-    Q_PROPERTY(Server* server READ server WRITE setServer NOTIFY serverChanged)
-    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(GameInstance* instance READ instance WRITE setInstance NOTIFY instanceChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -31,21 +29,25 @@ public:
     //-----------------------------------------------------------------------
     enum Roles
     {
-        NAME_ROLE = Qt::UserRole + 1,
+        KEY_ROLE = Qt::UserRole + 1,
+        LABEL_ROLE,
+        DESCRIPTION_ROLE,
         PATH_ROLE,
-        SIZE_ROLE,
-        MODIFIED_ROLE,
-        LATEST_ROLE
+        EXISTS_ROLE,
+        CREATABLE_ROLE
     };
 
     //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
-    explicit ServerLogFilesModel(QObject* argp_parent = nullptr);
+    explicit FileLocationsModel(QObject* argp_parent = nullptr);
 
     //-----------------------------------------------------------------------
     // Invokable Functions
     //-----------------------------------------------------------------------
+    //Opens the folder in the system file manager, creating it if allowed
+    Q_INVOKABLE bool open(const QString& arg_key);
+    Q_INVOKABLE bool copyPath(const QString& arg_key) const;
     Q_INVOKABLE void refresh();
 
     //-----------------------------------------------------------------------
@@ -58,38 +60,39 @@ public:
     //-----------------------------------------------------------------------
     // Getters/Setters
     //-----------------------------------------------------------------------
-    Server* server() const;
-    void setServer(Server* argp_server);
+    GameInstance* instance() const;
+    void setInstance(GameInstance* argp_instance);
 
 private:
     //-----------------------------------------------------------------------
     // Private Types
     //-----------------------------------------------------------------------
-    struct LogFile
+    struct Location
     {
-        QString name;
+        QString key;
+        QString label;
+        QString description;
         QString path;
-        qint64 size = 0;
-        QDateTime modified;
+        bool creatable = false;
     };
 
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
-    QString mf_logsDir() const;
-    static QString mf_sizeText(qint64 arg_bytes);
+    void mf_addServerLocations();
+    void mf_addClientLocations();
+    const Location* mf_find(const QString& arg_key) const;
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
-    QPointer<Server> mp_server;
-    QList<LogFile> m_files;
-    QFileSystemWatcher m_watcher;
+    QPointer<GameInstance> mp_instance;
+    QList<Location> m_locations;
 
 signals:
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------
-    void serverChanged();
-    void countChanged();
+    void instanceChanged();
+    void openFailed(const QString& arg_reason);
 };

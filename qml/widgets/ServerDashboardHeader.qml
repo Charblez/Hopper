@@ -53,7 +53,7 @@ ContainerRect
     ServerIconGradient
     {
         anchors.fill: parent
-        server: root.server
+        instance: root.server
         radius: root.radius
     }
 

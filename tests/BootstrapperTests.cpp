@@ -158,7 +158,7 @@ private slots:
                 if(scenario == "populated")
                 {
                     auto model = ServerManager::instance().serverListModel();
-                    auto server = model->data(model->index(0), ServerListModel::MODEL_DATA_ROLE).value<Server*>();
+                    auto server = model->data(model->index(0), GameInstanceListModel::MODEL_DATA_ROLE).value<Server*>();
                     QVERIFY(server);
                     QCOMPARE(server->thread(), QThread::currentThread());
                     QCOMPARE(server->status(), Server::BROKEN);

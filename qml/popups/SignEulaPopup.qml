@@ -24,7 +24,7 @@ StyledPopup
     //-----------------------------------------------------------------------
     function setId(id)
     {
-        _server = ServerManager.serverListModel.getServer(id)
+        _server = ServerManager.serverListModel.getInstance(id)
         if(_server) root.open()
         else root.close()
     }

@@ -1,7 +1,7 @@
 //---------------------------------------------------------------------------
-// Filename: SideBarServerButton.qml
+// Filename: SideBarInstanceButton.qml
 // Author: Charles Bassani
-// Description: Radio button for favorited serveers
+// Description: Radio button for one recent or favorited server or client
 //---------------------------------------------------------------------------
 import Hopper 1.0
 //---------------------------------------------------------------------------
@@ -17,7 +17,7 @@ StyledRadioButton
     //-----------------------------------------------------------------------
     // Properties
     //-----------------------------------------------------------------------
-    required property Server server
+    required property GameInstance instance
     property bool collapsed: false
 
     //-----------------------------------------------------------------------
@@ -53,8 +53,8 @@ StyledRadioButton
                             : root.checked ? ThemeManager.contentSpacingPx + indicatorBar.x
                             : ThemeManager.contentSpacingPx
 
-        serverName: server?.name ?? ""
-        source: server?.iconPath ?? ""
+        serverName: instance?.name ?? ""
+        source: instance?.iconPath ?? ""
         radius: ThemeManager.innerRadiusPx / 2
         implicitWidth: parent.height - ThemeManager.contentSpacingPx * 2
         implicitHeight: implicitWidth
@@ -64,7 +64,7 @@ StyledRadioButton
 
     StyledText
     {
-        text: server?.name ?? ""
+        text: instance?.name ?? ""
         opacity : root.collapsed ? 0.0 : 1.0
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: icon.right
