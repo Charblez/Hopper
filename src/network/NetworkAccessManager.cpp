@@ -83,6 +83,18 @@ NetworkTicket* NetworkAccessManager::sendJson(const QString& arg_url,
     return mf_makeTicket(request, /*isPost*/true, arg_json, nullptr, arg_priority);
 }
 
+NetworkTicket* NetworkAccessManager::sendForm(const QString& arg_url, const FormFields& arg_fields, int arg_priority)
+{
+    //QUrlQuery leaves "+" alone, which a form reads as a space
+    QByteArrayList fields;
+    for(const auto& field : arg_fields)
+        fields.append(QUrl::toPercentEncoding(field.first) + '=' + QUrl::toPercentEncoding(field.second));
+
+    QNetworkRequest request = sf_request(arg_url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QByteArrayLiteral("application/x-www-form-urlencoded"));
+    return mf_makeTicket(request, /*isPost*/true, fields.join('&'), nullptr, arg_priority);
+}
+
 //---------------------------------------------------------------------------
 // Getters/Setters
 //---------------------------------------------------------------------------

@@ -78,6 +78,12 @@ set(sources
         src/account/PlayerSession.h
         src/account/AccountManager.h
         src/account/AccountManager.cpp
+        src/account/KeychainTokenStore.h
+        src/account/KeychainTokenStore.cpp
+        src/account/MinecraftAuthenticator.h
+        src/account/MinecraftAuthenticator.cpp
+        src/account/TokenStore_Base.h
+        src/account/TokenStore_Base.cpp
     #client
         src/client/GamePaths.h
         src/client/GamePaths.cpp

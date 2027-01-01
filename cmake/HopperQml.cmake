@@ -43,7 +43,9 @@ set(qml_sources
         qml/popups/ModpackPopup.qml
         qml/popups/UnsavedChangesPopup.qml
         qml/popups/PlayerActionPopup.qml
+        qml/popups/SignInPopup.qml
     #widgets
+        qml/widgets/AccountButton.qml
         qml/widgets/FlavorPicker.qml
         qml/widgets/VersionComboItem.qml
         qml/widgets/VersionPicker.qml
@@ -161,6 +163,7 @@ set(resources
         rsc/icons/image.svg
         rsc/icons/gamepad.svg
         rsc/icons/shield.svg
+        rsc/icons/user.svg
         rsc/icons/users.svg
         rsc/icons/userCheck.svg
         rsc/icons/ban.svg

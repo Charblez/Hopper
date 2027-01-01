@@ -48,6 +48,9 @@ qt_add_executable(clientTests ${test_sources}
     tests/client/FabricLoaderTests.cpp
     tests/client/ForgeFixture.cpp
     tests/client/ForgeLoaderTests.cpp
+    tests/client/AccountSessionTests.cpp
+    tests/client/AccountSignInTests.cpp
+    tests/support/FakeAccount.cpp
     tests/support/FakeHttpServer.cpp
     tests/support/FakeProcessor.cpp
     tests/support/TestFiles.cpp
@@ -61,8 +64,11 @@ qt_add_executable(dashboardTests ${test_sources}
     tests/dashboard/ModsTests.cpp
     tests/dashboard/NewServerPopupTests.cpp
     tests/dashboard/PlayersTabTests.cpp
+    tests/dashboard/SignInPopupTests.cpp
     tests/dashboard/StyleTests.cpp
     tests/support/DashboardFixture.cpp
+    tests/support/FakeAccount.cpp
+    tests/support/FakeHttpServer.cpp
     tests/support/QmlTestUtils.cpp
     tests/support/TestFiles.cpp
     tests/support/TestRunner.cpp
@@ -78,7 +84,7 @@ foreach(test_target bootstrapTests sideBarTests settingsTests featureTests clien
         PREFIX /qt/qml/Hopper
         FILES ${qml_sources} ${resources} ${app_qml_dir}/qmldir
     )
-    target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} Qt6::Test)
+    target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} qt6keychain Qt6::Test)
     hopper_enable_warnings(${test_target})
 endforeach()
 # The test executables bundle the QML themselves, so only the app can show that

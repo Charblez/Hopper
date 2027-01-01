@@ -9,6 +9,8 @@
 
 #include "tests/client/ClientInstallTests.h"
 #include "tests/client/ClientLaunchTests.h"
+#include "tests/client/AccountSessionTests.h"
+#include "tests/client/AccountSignInTests.h"
 #include "tests/client/ClientModelTests.h"
 #include "tests/client/GameFileTests.h"
 #include "tests/client/VersionProfileTests.h"
@@ -27,6 +29,8 @@ int main(int argc, char** argv)
     QCoreApplication app(argc, argv);
     QStandardPaths::setTestModeEnabled(true);
 
+    AccountSignInTests accountSignInTests;
+    AccountSessionTests accountSessionTests;
     ClientModelTests clientModelTests;
     VersionProfileTests versionProfileTests;
     GameFileTests gameFileTests;
@@ -40,5 +44,7 @@ int main(int argc, char** argv)
                            &clientInstallTests,
                            &clientLaunchTests,
                            &fabricLoaderTests,
-                           &forgeLoaderTests}, argc, argv);
+                           &forgeLoaderTests,
+                           &accountSignInTests,
+                           &accountSessionTests}, argc, argv);
 }

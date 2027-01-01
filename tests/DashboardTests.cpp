@@ -15,6 +15,7 @@
 #include "tests/dashboard/ModsTests.h"
 #include "tests/dashboard/NewServerPopupTests.h"
 #include "tests/dashboard/PlayersTabTests.h"
+#include "tests/dashboard/SignInPopupTests.h"
 #include "tests/dashboard/StyleTests.h"
 #include "tests/support/DashboardFixture.h"
 #include "tests/support/TestRunner.h"
@@ -35,12 +36,14 @@ int main(int argc, char** argv)
     NewServerPopupTests newServerPopupTests(fixture);
     PlayersTabTests playersTabTests(fixture);
     ModsTests modsTests(fixture);
+    SignInPopupTests signInPopupTests(fixture);
     StyleTests styleTests;
     const int result = runTestClasses({&dashboardTabsTests,
                                       &consoleTabTests,
                                       &newServerPopupTests,
                                       &playersTabTests,
                                       &modsTests,
+                                      &signInPopupTests,
                                       &styleTests}, argc, argv);
     ServerManager::instance().shutdown();
     QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).removeRecursively();
