@@ -162,6 +162,8 @@ bool ServerManager::resetWorld(const QString& arg_id, const QString& arg_confirm
         return mf_actionFailed(arg_id, "resetWorld", tr("The confirmation name does not match."));
     if(m_processController.isRunning(arg_id) || m_creationHandlerLUT.contains(arg_id))
         return mf_actionFailed(arg_id, "resetWorld", tr("Stop the server before resetting its world."));
+    if(server->modpackInstalling())
+        return mf_actionFailed(arg_id, "resetWorld", tr("Wait for the modpack install to finish."));
 
     QString error;
     if(!ServerFileActions::resetWorld(server->serverDir(), error))
@@ -178,6 +180,9 @@ bool ServerManager::deleteServer(const QString &arg_id, const QString& arg_confi
     if(!p_server) return mf_actionFailed(arg_id, "delete", tr("Server not found."));
     if(arg_confirmation != p_server->name())
         return mf_actionFailed(arg_id, "delete", tr("The confirmation name does not match."));
+
+    if(p_server->modpackInstalling())
+        return mf_actionFailed(arg_id, "delete", tr("Wait for the modpack install to finish."));
 
     //The creation handler still writes to the server and its folder
     if(m_creationHandlerLUT.contains(arg_id))
@@ -241,7 +246,14 @@ bool ServerManager::updateJavaSettings(const QString& arg_id,
 
 void ServerManager::startServer(const QString &arg_id)
 {
-    if(Server* p_server = m_serverLUT.value(arg_id)) m_processController.start(*p_server);
+    Server* p_server = m_serverLUT.value(arg_id);
+    if(!p_server) return;
+    if(p_server->modpackInstalling())
+    {
+        mf_actionFailed(arg_id, "start", tr("Wait for the modpack install to finish."));
+        return;
+    }
+    m_processController.start(*p_server);
 }
 
 void ServerManager::stopServer(const QString &arg_id) { m_processController.stop(arg_id); }
@@ -253,7 +265,10 @@ void ServerManager::writeToProcess(const QString &arg_id, const QString &arg_lin
 
 bool ServerManager::canChangeServersDirectory() const
 {
-    return !m_processController.anyRunning() && m_creationHandlerLUT.isEmpty();
+    if(m_processController.anyRunning() || !m_creationHandlerLUT.isEmpty()) return false;
+    for(const Server* p_server : m_serverLUT)
+        if(p_server && p_server->modpackInstalling()) return false;
+    return true;
 }
 
 int ServerManager::serverPort(const QString& arg_id) const

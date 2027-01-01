@@ -65,6 +65,7 @@ bool Server::favorited() const { return m_favorited; }
 QString Server::statusMessage() const { return m_statusMessage; }
 QStringList Server::onlinePlayers() const { return m_onlinePlayers; }
 int Server::onlinePlayerCount() const { return m_onlinePlayers.size(); }
+bool Server::modpackInstalling() const { return m_modpackInstalling; }
 PlayerActivity* Server::playerActivity() const { return mp_playerActivity; }
 
 void Server::setName(const QString &arg_name)
@@ -201,6 +202,15 @@ void Server::setOnlinePlayers(const QStringList& arg_players)
     {
         m_onlinePlayers = arg_players;
         emit onlinePlayersChanged();
+    }
+}
+
+void Server::setModpackInstalling(const bool arg_installing)
+{
+    if(arg_installing != m_modpackInstalling)
+    {
+        m_modpackInstalling = arg_installing;
+        emit modpackInstallingChanged();
     }
 }
 

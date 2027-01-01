@@ -24,7 +24,8 @@ void ServerProcessController::start(Server& arg_server)
     if(m_processHandlerLUT.contains(id)) return;
 
     //The handler ignores other states, so it would never finish or leave the LUT
-    if(arg_server.status() != Server::STOPPED && arg_server.status() != Server::CRASHED) return;
+    if(arg_server.modpackInstalling()
+       || (arg_server.status() != Server::STOPPED && arg_server.status() != Server::CRASHED)) return;
 
     //Create handler and put into LUT
     ServerProcessHandler* p_sph = new ServerProcessHandler(arg_server);

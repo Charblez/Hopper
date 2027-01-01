@@ -51,6 +51,7 @@ class Server : public QObject
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(QStringList onlinePlayers READ onlinePlayers NOTIFY onlinePlayersChanged)
     Q_PROPERTY(int onlinePlayerCount READ onlinePlayerCount NOTIFY onlinePlayersChanged)
+    Q_PROPERTY(bool modpackInstalling READ modpackInstalling NOTIFY modpackInstallingChanged)
 
 public:
     //-----------------------------------------------------------------------
@@ -97,6 +98,7 @@ public:
     QString statusMessage() const;
     QStringList onlinePlayers() const;
     int onlinePlayerCount() const;
+    bool modpackInstalling() const;
     PlayerActivity* playerActivity() const;
 
     void setName(const QString& arg_name);
@@ -116,6 +118,7 @@ public:
     //Detail for the current status, such as installer progress
     void setStatusMessage(const QString& arg_message);
     void setOnlinePlayers(const QStringList& arg_players);
+    void setModpackInstalling(const bool arg_installing);
 
 private:
     //-----------------------------------------------------------------------
@@ -145,6 +148,7 @@ private:
     bool m_favorited = false;
     QString m_statusMessage;
     QStringList m_onlinePlayers;
+    bool m_modpackInstalling = false;
     PlayerActivity* mp_playerActivity = nullptr;
 
 signals:
@@ -166,4 +170,5 @@ signals:
     void favoritedChanged();
     void statusMessageChanged();
     void onlinePlayersChanged();
+    void modpackInstallingChanged();
 };
