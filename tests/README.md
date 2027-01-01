@@ -118,6 +118,12 @@ and the test executable itself for the game and for Forge's installer steps. It 
 signs in, downloads the game or opens the keychain. One Forge test also runs a real Java
 step and is skipped without `java` and `javac`.
 
+With `HOPPER_TEST_LIVE=1`, `liveClients` downloads real games and loaders (about 500 MB
+each run) and starts them with the test player, such as `clientTests "liveClients:Fabric 1.21.4"`.
+It needs a display; on Linux, xvfb with `LIBGL_ALWAYS_SOFTWARE=1` works, and 1.12.2 needs
+`xrandr`. `HOPPER_TEST_JOIN=host:port` also joins a server in offline mode, and
+`HOPPER_TEST_LIVE_WAIT_MS` keeps each game open longer.
+
 The `dashboard` test loads every server dashboard tab and the New Server popup
 against a fixture Paper server, failing on any QML warning. It checks that
 properties decode, save, and keep drafts across tab switches; that logs load;

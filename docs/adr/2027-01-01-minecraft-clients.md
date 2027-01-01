@@ -24,8 +24,10 @@ Hopper should also launch the game, in the same light C++ and QML app. Servers a
 - A stalled transfer used to be reported as cancelled, which most callers ignored. It is now a failure that is retried. This also affects server downloads and the mod browser.
 - Mods added to a server later aren't copied to its client.
 - Minecraft 1.5 and older may have no sound, since those versions read sounds from the game folder.
+- On Linux, Minecraft 1.12.2 and older crash at startup when `xrandr` isn't installed, in any launcher.
+- Minecraft asks a new client about the narrator before it joins a server for the first time.
 - Linux on ARM probably can't run the game: Mojang has no native libraries for it.
 
 ## Verification
 
-`clientTests` covers profiles, downloads, Java, loaders, launch commands and the manager against a local web server and a stand-in for the game. `sidebar_clients` and `dashboardTests` cover the interface. Real Mojang, Fabric, Forge and NeoForge downloads and a real game need a hand test.
+`clientTests` covers profiles, downloads, Java, loaders, launch commands and the manager against a local web server and a stand-in for the game. `sidebar_clients` and `dashboardTests` cover the interface. `liveClients` is opt-in and starts real games of each loader; it passed on Linux. Windows and macOS need a hand test.

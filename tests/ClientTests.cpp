@@ -14,6 +14,7 @@
 #include "tests/client/ClientManagerTests.h"
 #include "tests/client/ClientModelTests.h"
 #include "tests/client/GameFileTests.h"
+#include "tests/client/LiveClientTests.h"
 #include "tests/client/VersionProfileTests.h"
 #include "tests/client/FabricLoaderTests.h"
 #include "tests/client/ForgeLoaderTests.h"
@@ -34,6 +35,7 @@ int main(int argc, char** argv)
 
     AccountSignInTests accountSignInTests;
     AccountSessionTests accountSessionTests;
+    LiveClientTests liveClientTests;
     ClientManagerTests clientManagerTests;
     ClientModelTests clientModelTests;
     VersionProfileTests versionProfileTests;
@@ -51,5 +53,6 @@ int main(int argc, char** argv)
                            &fabricLoaderTests,
                            &forgeLoaderTests,
                            &accountSignInTests,
-                           &accountSessionTests}, argc, argv);
+                           &accountSessionTests,
+                           &liveClientTests}, argc, argv);
 }

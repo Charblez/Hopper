@@ -46,6 +46,7 @@ qt_add_executable(clientTests ${test_sources}
     tests/client/ClientManagerTests.cpp
     tests/client/ClientModelTests.cpp
     tests/client/GameFileTests.cpp
+    tests/client/LiveClientTests.cpp
     tests/client/VersionProfileTests.cpp
     tests/client/FabricLoaderTests.cpp
     tests/client/ForgeFixture.cpp
