@@ -82,6 +82,12 @@ QVariantMap ModBrowserModel::projectAt(int arg_row) const
     return m_hits.at(arg_row).toMap();
 }
 
+QString ModBrowserModel::projectIdAt(int arg_row) const
+{
+    if(arg_row < 0 || arg_row >= m_hits.size()) return {};
+    return m_hits.at(arg_row).projectId;
+}
+
 void ModBrowserModel::fetchProjectDetails(const QString& arg_projectIdOrSlug, const QString& arg_source)
 {
     const QString key = arg_projectIdOrSlug.trimmed();
@@ -156,7 +162,7 @@ QString ModBrowserModel::modrinthSearchUrl(int arg_offset) const
 Server* ModBrowserModel::server() const { return mp_server; }
 QString ModBrowserModel::searchText() const { return m_searchText; }
 bool ModBrowserModel::loading() const { return mp_search->loading(); }
-bool ModBrowserModel::hasMore() const { return m_hits.size() < m_totalHits; }
+bool ModBrowserModel::hasMore() const { return m_hits.size() < m_totalHits && m_hits.size() < MAX_HITS; }
 int ModBrowserModel::totalHits() const { return m_totalHits; }
 QVariantList ModBrowserModel::categories() const { return mp_categories->categories(); }
 bool ModBrowserModel::categoriesLoading() const { return mp_categories->loading(); }
@@ -258,13 +264,15 @@ void ModBrowserModel::mf_applyHits(const QList<ModHit>& arg_parsed, int arg_offs
 {
     if(arg_offset > 0)
     {
-        if(!arg_parsed.isEmpty())
+        const qsizetype remaining = MAX_HITS - m_hits.size();
+        const qsizetype take = qMax<qsizetype>(0, qMin<qsizetype>(remaining, arg_parsed.size()));
+        if(take > 0)
         {
-            beginInsertRows(QModelIndex(), m_hits.size(), m_hits.size() + arg_parsed.size() - 1);
-            m_hits.append(arg_parsed);
+            beginInsertRows(QModelIndex(), m_hits.size(), m_hits.size() + static_cast<int>(take) - 1);
+            for(qsizetype i = 0; i < take; ++i) m_hits.append(arg_parsed.at(i));
             endInsertRows();
         }
-        else
+        else if(arg_parsed.isEmpty())
         {
             //An empty page past the reported total would otherwise loop
             m_totalHits = m_hits.size();
@@ -279,10 +287,11 @@ void ModBrowserModel::mf_applyHits(const QList<ModHit>& arg_parsed, int arg_offs
             endRemoveRows();
         }
 
-        if(!arg_parsed.isEmpty())
+        const qsizetype take = qMin<qsizetype>(MAX_HITS, arg_parsed.size());
+        if(take > 0)
         {
-            beginInsertRows(QModelIndex(), 0, arg_parsed.size() - 1);
-            m_hits = arg_parsed;
+            beginInsertRows(QModelIndex(), 0, static_cast<int>(take) - 1);
+            m_hits = arg_parsed.mid(0, take);
             endInsertRows();
         }
     }

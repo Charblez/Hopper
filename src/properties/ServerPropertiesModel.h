@@ -93,6 +93,8 @@ private:
     //-----------------------------------------------------------------------
     QString mf_path() const;
     void mf_watch();
+    void mf_recordStamp();
+    void mf_onDirectoryChanged();
     void mf_onDiskChanged();
     void mf_setError(const QString& arg_error);
     int mf_row(const QString& arg_key) const;
@@ -111,6 +113,9 @@ private:
     QMap<QString, QString> m_edits;
     QFileSystemWatcher m_watcher;
     bool m_exists = false;
+    bool m_stampValid = false;
+    qint64 m_lastModifiedMs = 0;
+    qint64 m_fileSize = -1;
     bool m_changedOnDisk = false;
     QString m_errorText;
 

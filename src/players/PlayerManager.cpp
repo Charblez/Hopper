@@ -76,14 +76,14 @@ namespace
 // Constructors/Destructor
 //---------------------------------------------------------------------------
 PlayerManager::PlayerManager(QObject* argp_parent)
-    : QObject(argp_parent), mp_players(new PlayerListModel(this)), mp_skins(new PlayerSkins(this))
+    : QObject(argp_parent), mp_players(new PlayerListModel(this)), mp_skins(&PlayerSkins::shared())
 {
     //One change often touches several files, and a server may still be writing
     m_readTimer.setSingleShot(true);
     m_readTimer.setInterval(READ_DELAY_MS);
     QObject::connect(&m_readTimer, &QTimer::timeout, this, [this]() { mf_readFilesAsync(m_needLastPlayed); });
     QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_readTimer, qOverload<>(&QTimer::start));
-    QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_readTimer, qOverload<>(&QTimer::start));
+    QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &PlayerManager::mf_onDirectoryChanged);
 
     m_rebuildTimer.setSingleShot(true);
     m_rebuildTimer.setInterval(REBUILD_DELAY_MS);
@@ -108,8 +108,9 @@ PlayerManager::~PlayerManager()
 void PlayerManager::requestSkin(const QString& arg_uuid)
 {
     //A cached skin updates the model at once, which must wait until the view
-    //that asks has finished building its row
-    QMetaObject::invokeMethod(mp_skins, [this, arg_uuid]() { mp_skins->request(arg_uuid); }, Qt::QueuedConnection);
+    //that asks has finished building its row. Context is `this` so a destroyed
+    //PlayerManager cancels the queued call against the shared skin cache.
+    QMetaObject::invokeMethod(this, [this, arg_uuid]() { mp_skins->request(arg_uuid); }, Qt::QueuedConnection);
 }
 
 //---------------------------------------------------------------------------
@@ -328,6 +329,7 @@ void PlayerManager::mf_watchFiles()
     //Replaced files drop off the watch list, so start over each time
     if(!m_watcher.files().isEmpty()) m_watcher.removePaths(m_watcher.files());
     if(!m_watcher.directories().isEmpty()) m_watcher.removePaths(m_watcher.directories());
+    m_watchedStamps.clear();
     if(!mp_server) return;
 
     //The folder catches files being created or replaced
@@ -338,6 +340,36 @@ void PlayerManager::mf_watchFiles()
         paths.append(dir.filePath(PlayerListFile::fileName(kind)));
     for(const QString& path : std::as_const(paths))
         if(QFileInfo::exists(path)) m_watcher.addPath(path);
+    m_watchedStamps = mf_fileStamps();
+}
+
+void PlayerManager::mf_onDirectoryChanged()
+{
+    if(!mp_server) return;
+    const QList<FileStamp> current = mf_fileStamps();
+    if(current == m_watchedStamps) return;
+
+    m_watchedStamps = current;
+    m_readTimer.start();
+}
+
+QList<PlayerManager::FileStamp> PlayerManager::mf_fileStamps() const
+{
+    QList<FileStamp> stamps;
+    if(!mp_server) return stamps;
+    const QDir dir = mp_server->serverDir();
+    stamps.reserve(5);
+    for(const QString& name : {QStringLiteral("server.properties"),
+                               PlayerListFile::fileName(PlayerListFile::NAME_CACHE),
+                               PlayerListFile::fileName(PlayerListFile::OPS),
+                               PlayerListFile::fileName(PlayerListFile::WHITELIST),
+                               PlayerListFile::fileName(PlayerListFile::BANS)})
+    {
+        const QFileInfo info(dir.filePath(name));
+        const bool exists = info.exists();
+        stamps.append({exists, exists ? info.size() : -1, exists ? info.lastModified().toMSecsSinceEpoch() : 0});
+    }
+    return stamps;
 }
 
 void PlayerManager::mf_rebuild()

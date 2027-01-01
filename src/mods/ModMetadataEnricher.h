@@ -16,6 +16,8 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <atomic>
+#include <memory>
 
 #include "../network/NetworkTicket.h"
 
@@ -23,6 +25,7 @@
 // Forward Declarations
 //---------------------------------------------------------------------------
 class InstalledModsModel;
+class QThread;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -71,11 +74,15 @@ private:
     // Private Constants
     //-----------------------------------------------------------------------
     static constexpr int PROJECT_BATCH_SIZE = 50;
+    static constexpr int MAX_ATTEMPTED_FILES = 1024;
+    static constexpr unsigned long WORKER_WAIT_MS = 2000;
 
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
     void mf_start();
+    void mf_recordAttempt(const QString& arg_key);
+    void mf_cancelWorker(bool arg_wait);
     void mf_beginFileLookup(const QList<Candidate>& arg_candidates, int arg_generation);
     void mf_pumpFileLookup();
     void mf_pumpProjectLookup();
@@ -87,12 +94,15 @@ private:
     //-----------------------------------------------------------------------
     InstalledModsModel* mp_installedModel = nullptr;
     QPointer<NetworkTicket> mp_ticket;
+    QPointer<QThread> mp_hashWorker;
+    std::shared_ptr<std::atomic_bool> m_hashCancel;
     QStringList m_hashQueue;
     QMultiHash<QString, Candidate> m_candidates;
     QHash<QString, QJsonObject> m_versionsByFile;
     QStringList m_projectQueue;
     QHash<QString, QJsonObject> m_projects;
     QSet<QString> m_attemptedFiles;
+    QStringList m_attemptedOrder;
     QSet<QString> m_runAttemptKeys;
     int m_failures = 0;
     int m_lookups = 0;

@@ -25,6 +25,9 @@ namespace NetworkHttpPolicy
     //True only when scheme, host (case-insensitive) and effective port match
     bool isSameOrigin(const QUrl& arg_from, const QUrl& arg_to);
 
+    //True if the request carries any sensitive authentication/session header
+    bool hasSensitiveHeaders(const QNetworkRequest& arg_request);
+
     //Removes sensitive authentication/session headers on cross-origin redirects
     void stripSensitiveHeaders(QNetworkRequest& arg_request);
 

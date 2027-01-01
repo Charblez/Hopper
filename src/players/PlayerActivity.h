@@ -12,6 +12,7 @@
 #include <QList>
 #include <QObject>
 #include <QTimer>
+#include <list>
 
 #include "src/players/PlayerHistory.h"
 
@@ -46,7 +47,9 @@ public:
     //-----------------------------------------------------------------------
     // Constants
     //-----------------------------------------------------------------------
-    static constexpr int MAX_CHAT_LINES = 25;    //Per player
+    static constexpr int MAX_CHAT_LINES = 25;      //Per player
+    static constexpr int MAX_CHAT_PLAYERS = 256;   //Global LRU cap
+    static constexpr int MAX_CACHED_UUIDS = 1024;  //Global LRU cap
 
     //-----------------------------------------------------------------------
     // Constructors/Destructor
@@ -77,6 +80,8 @@ private:
     //-----------------------------------------------------------------------
     void mf_onOnlinePlayersChanged();
     void mf_onStatusChanged();
+    void mf_recordUuid(const QString& arg_key, const QString& arg_uuid);
+    void mf_recordChat(const QString& arg_key, const QString& arg_text);
     void mf_endSession(const QString& arg_key);
     void mf_save();
 
@@ -89,10 +94,24 @@ private:
         QDateTime start;
     };
 
+    struct UuidEntry
+    {
+        QString uuid;
+        std::list<QString>::iterator lruIt;
+    };
+
+    struct ChatEntry
+    {
+        QList<ChatLine> lines;
+        std::list<QString>::iterator lruIt;
+    };
+
     //All keyed by lowercase name
     QHash<QString, Session> m_sessions;
-    QHash<QString, QString> m_uuids;
-    QHash<QString, QList<ChatLine>> m_chat;
+    QHash<QString, UuidEntry> m_uuids;
+    std::list<QString> m_uuidOrder;
+    QHash<QString, ChatEntry> m_chat;
+    std::list<QString> m_chatOrder;
 
     Server& m_server;
     PlayerHistory m_history;

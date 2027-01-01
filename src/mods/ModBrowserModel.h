@@ -67,6 +67,11 @@ public:
     };
 
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr int MAX_HITS = 500;
+
+    //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ModBrowserModel(QObject* argp_parent = nullptr);
@@ -78,6 +83,7 @@ public:
     Q_INVOKABLE void loadMore();
     Q_INVOKABLE void clear();
     Q_INVOKABLE QVariantMap projectAt(int arg_row) const;
+    Q_INVOKABLE QString projectIdAt(int arg_row) const;
 
     //Full project page, answered through projectDetailsReady; an empty
     //source uses the browser's current one

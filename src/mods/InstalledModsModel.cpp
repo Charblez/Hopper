@@ -218,48 +218,15 @@ void InstalledModsModel::setSearchText(const QString& arg_text)
 void InstalledModsModel::mf_applyFilter()
 {
     QList<InstalledMod> nextRows;
+    nextRows.reserve(m_allRows.size());
     for(const InstalledMod& row : std::as_const(m_allRows))
     {
         if(mf_matchesFilter(row)) nextRows.append(row);
     }
 
-    QSet<QString> nextFileNames;
-    for(const InstalledMod& row : std::as_const(nextRows)) nextFileNames.insert(row.fileName);
-
-    //Remove rows that left the view, then insert or update in order so
-    //delegates animate instead of the whole list resetting
-    for(int i = m_rows.size() - 1; i >= 0; --i)
-    {
-        if(nextFileNames.contains(m_rows.at(i).fileName)) continue;
-
-        beginRemoveRows(QModelIndex(), i, i);
-        m_rows.removeAt(i);
-        endRemoveRows();
-    }
-
-    for(int i = 0; i < nextRows.size(); ++i)
-    {
-        const bool existing = i < m_rows.size() && m_rows.at(i).fileName == nextRows.at(i).fileName;
-        if(existing)
-        {
-            m_rows[i] = nextRows.at(i);
-            const QModelIndex changed = index(i);
-            emit dataChanged(changed, changed);
-            continue;
-        }
-
-        beginInsertRows(QModelIndex(), i, i);
-        m_rows.insert(i, nextRows.at(i));
-        endInsertRows();
-    }
-
-    //Rows left over when an existing name moved further down
-    if(m_rows.size() > nextRows.size())
-    {
-        beginRemoveRows(QModelIndex(), nextRows.size(), m_rows.size() - 1);
-        m_rows.resize(nextRows.size());
-        endRemoveRows();
-    }
+    beginResetModel();
+    m_rows = std::move(nextRows);
+    endResetModel();
 
     emit countChanged();
 }

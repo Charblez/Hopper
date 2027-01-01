@@ -11,8 +11,11 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QPair>
+#include <QPointer>
 
 #include "src/network/NetworkTicket.h"
+
+class QNetworkDiskCache;
 
 //---------------------------------------------------------------------------
 // Class Definition
@@ -28,6 +31,11 @@ class NetworkAccessManager : public QObject
 
 public:
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr qint64 DISK_CACHE_MAX_BYTES = 50LL * 1024 * 1024;
+
+    //-----------------------------------------------------------------------
     // Singleton Setup
     //-----------------------------------------------------------------------
     NetworkAccessManager(const NetworkAccessManager&) = delete;
@@ -40,6 +48,9 @@ public:
     // Public Functions
     //-----------------------------------------------------------------------
     void init();
+    void setDiskCacheDirectory(const QString& arg_dir, qint64 arg_maxBytes = DISK_CACHE_MAX_BYTES);
+    void disableDiskCache();
+    QString diskCacheDirectory() const;
     NetworkTicket* fetchData(const QString& arg_url,
                              QIODevice* argp_device = nullptr,
                              int arg_priority = NetworkTicket::ePriority::NORMAL);
@@ -97,6 +108,7 @@ private:
     // Private Variables
     //-----------------------------------------------------------------------
     QNetworkAccessManager* mp_nam = nullptr;
+    QPointer<QNetworkDiskCache> mp_diskCache;
 
     QList<NetworkTicket*> m_pending;
     QHash<NetworkTicket*, QString> m_inFlightHost;

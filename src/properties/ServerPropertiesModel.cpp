@@ -21,7 +21,7 @@ ServerPropertiesModel::ServerPropertiesModel(QObject* argp_parent)
     QObject::connect(&m_watcher, &QFileSystemWatcher::fileChanged,
                      this, &ServerPropertiesModel::mf_onDiskChanged);
     QObject::connect(&m_watcher, &QFileSystemWatcher::directoryChanged,
-                     this, &ServerPropertiesModel::mf_onDiskChanged);
+                     this, &ServerPropertiesModel::mf_onDirectoryChanged);
 }
 
 //---------------------------------------------------------------------------
@@ -75,6 +75,7 @@ bool ServerPropertiesModel::save()
     emit dataChanged(index(0), index(rowCount() - 1), {VALUE_ROLE, MODIFIED_ROLE});
     emit dirtyChanged();
     emit editsChanged();
+    mf_recordStamp();
     mf_watch();
     return true;
 }
@@ -118,6 +119,7 @@ void ServerPropertiesModel::reload()
     endResetModel();
 
     m_exists = exists;
+    mf_recordStamp();
     mf_setError(exists && !read ? tr("Couldn't read server.properties: %1").arg(error) : QString());
 
     if(m_changedOnDisk)
@@ -229,6 +231,39 @@ void ServerPropertiesModel::mf_watch()
     if(QFileInfo::exists(mf_path())) m_watcher.addPath(mf_path());
 }
 
+void ServerPropertiesModel::mf_recordStamp()
+{
+    const QString path = mf_path();
+    if(path.isEmpty())
+    {
+        m_stampValid = false;
+        m_lastModifiedMs = 0;
+        m_fileSize = -1;
+        return;
+    }
+
+    const QFileInfo info(path);
+    const bool exists = info.exists();
+    m_stampValid = true;
+    m_lastModifiedMs = exists ? info.lastModified().toMSecsSinceEpoch() : 0;
+    m_fileSize = exists ? info.size() : -1;
+}
+
+void ServerPropertiesModel::mf_onDirectoryChanged()
+{
+    const QString path = mf_path();
+    if(path.isEmpty()) return;
+
+    const QFileInfo info(path);
+    const bool exists = info.exists();
+    const qint64 mtime = exists ? info.lastModified().toMSecsSinceEpoch() : 0;
+    const qint64 size = exists ? info.size() : -1;
+    if(m_stampValid && exists == m_exists && (!exists || (mtime == m_lastModifiedMs && size == m_fileSize)))
+        return;
+
+    mf_onDiskChanged();
+}
+
 void ServerPropertiesModel::mf_onDiskChanged()
 {
     QList<ServerPropertiesFile::Entry> entries;
@@ -246,6 +281,7 @@ void ServerPropertiesModel::mf_onDiskChanged()
 
     if(same)
     {
+        mf_recordStamp();
         mf_watch();
         return;
     }

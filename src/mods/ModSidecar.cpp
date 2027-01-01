@@ -65,6 +65,34 @@ namespace
         return QObject::tr("Refusing to overwrite unreadable mod metadata in %1: %2")
             .arg(arg_filePath, arg_read.error);
     }
+
+    bool mf_writePayload(const QString& arg_contentDir, const QJsonObject& arg_files, QString* argp_error)
+    {
+        if(!QDir().mkpath(arg_contentDir))
+        {
+            mf_setError(argp_error, QObject::tr("Couldn't create %1").arg(arg_contentDir));
+            return false;
+        }
+
+        QJsonObject root;
+        root["files"] = arg_files;
+        const QByteArray payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
+
+        QSaveFile file(ModSidecar::path(arg_contentDir));
+        if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        {
+            mf_setError(argp_error, file.errorString());
+            return false;
+        }
+
+        if(file.write(payload) != payload.size() || !file.commit())
+        {
+            mf_setError(argp_error, file.errorString());
+            file.cancelWriting();
+            return false;
+        }
+        return true;
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -162,30 +190,7 @@ bool ModSidecar::write(const QString& arg_contentDir, const QJsonObject& arg_fil
         return false;
     }
 
-    if(!QDir().mkpath(arg_contentDir))
-    {
-        mf_setError(argp_error, QObject::tr("Couldn't create %1").arg(arg_contentDir));
-        return false;
-    }
-
-    QJsonObject root;
-    root["files"] = arg_files;
-    const QByteArray payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
-
-    QSaveFile file(filePath);
-    if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        mf_setError(argp_error, file.errorString());
-        return false;
-    }
-
-    if(file.write(payload) != payload.size() || !file.commit())
-    {
-        mf_setError(argp_error, file.errorString());
-        file.cancelWriting();
-        return false;
-    }
-    return true;
+    return mf_writePayload(arg_contentDir, arg_files, argp_error);
 }
 
 bool ModSidecar::setEntry(const QString& arg_contentDir,
@@ -206,7 +211,7 @@ bool ModSidecar::setEntry(const QString& arg_contentDir,
 
     QJsonObject files = existing.files;
     files[arg_baseFileName] = arg_entry;
-    if(!write(arg_contentDir, files, argp_error))
+    if(!mf_writePayload(arg_contentDir, files, argp_error))
     {
         qCWarning(FS) << "Couldn't update" << path(arg_contentDir);
         return false;
@@ -233,7 +238,7 @@ bool ModSidecar::removeEntry(const QString& arg_contentDir,
     if(!files.contains(arg_baseFileName)) return true;
 
     files.remove(arg_baseFileName);
-    if(!write(arg_contentDir, files, argp_error))
+    if(!mf_writePayload(arg_contentDir, files, argp_error))
     {
         qCWarning(FS) << "Couldn't update" << path(arg_contentDir);
         return false;
