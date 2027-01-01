@@ -142,28 +142,14 @@ DashboardCard
             }
         }
 
-        StyledCheckBox /* Manual Port Forward Tracking */
+        StyledText
         {
-            id: manualPortForwardCheck
-            objectName: "manualPortForwardCheck"
+            visible: root.server.portForwarded && !root._upnpMapped
             Layout.fillWidth: true
-            implicitHeight: ThemeManager.fieldHeightPx
-            text: qsTr("Port forwarded manually")
-            checked: root.server.portForwarded
-            enabled: !root._upnpMapped && !root._upnpBusy
-            onClicked:
-            {
-                root.server.portForwarded = checked
-                ServerManager.updateServerMetadata(root.server.id)
-            }
-
-            StyledToolTip
-            {
-                visible: parent.hovered
-                text: root._upnpMapped
-                      ? qsTr("Managed automatically while UPnP port forwarding is active")
-                      : qsTr("Track that you configured port forwarding on your router")
-            }
+            wrapMode: Text.WordWrap
+            font: ThemeManager.captionFont
+            color: ThemeManager.contrastDull
+            text: qsTr("Last UPnP port forward succeeded. Run Auto Port Forward to renew or confirm it.")
         }
     }
 
@@ -194,16 +180,6 @@ DashboardCard
                 font: ThemeManager.subheadingFont
                 text: shareAddress.address.length > 0 ? shareAddress.address : qsTr("Unavailable")
                 color: shareAddress.address.length > 0 ? ThemeManager.contrast : ThemeManager.contrastDull
-            }
-
-            StyledText
-            {
-                visible: root.server.portForwarded && !shareAddress.isPublic
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                font: ThemeManager.captionFont
-                color: ThemeManager.contrastDull
-                text: qsTr("Marked as forwarded. Share your public IP with this port for outside players.")
             }
         }
 

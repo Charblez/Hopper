@@ -48,7 +48,7 @@ class Server : public QObject
     Q_PROPERTY(QColor iconPrimaryColor READ iconPrimaryColor NOTIFY iconChanged)
     Q_PROPERTY(QColor iconSecondaryColor READ iconSecondaryColor NOTIFY iconChanged)
     Q_PROPERTY(bool favorited READ favorited WRITE setFavorited NOTIFY favoritedChanged)
-    Q_PROPERTY(bool portForwarded READ portForwarded WRITE setPortForwarded NOTIFY portForwardedChanged)
+    Q_PROPERTY(bool portForwarded READ portForwarded NOTIFY portForwardedChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(QStringList onlinePlayers READ onlinePlayers NOTIFY onlinePlayersChanged)
     Q_PROPERTY(int onlinePlayerCount READ onlinePlayerCount NOTIFY onlinePlayersChanged)

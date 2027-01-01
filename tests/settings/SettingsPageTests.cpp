@@ -189,7 +189,11 @@ void SettingsPageTests::settingsPage()
     QVERIFY(!server->portForwarded());
     server->setStatus(Server::STOPPED);
 
-    //port_forwarded defaults to false for older metadata.json and persists on save/reload
+    //port_forwarded defaults to false for older metadata.json, is read-only to QML,
+    //and persists when updated from a successful port forward
+    const int pfPropIndex = server->metaObject()->indexOfProperty("portForwarded");
+    QVERIFY(pfPropIndex >= 0);
+    QVERIFY(!server->metaObject()->property(pfPropIndex).isWritable());
     server->setPortForwarded(true);
     servers.updateServerMetadata(server->id());
     servers.reset();
