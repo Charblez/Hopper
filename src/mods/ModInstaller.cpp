@@ -35,7 +35,7 @@ ModInstaller::~ModInstaller()
     if(mp_ticket) mp_ticket->cancel();
     mp_downloader->cancel();
     mf_discardModpackFiles();
-    if(mp_modpackThread && mp_modpackThread->isRunning()) mp_modpackThread->wait(3000);
+    if(mp_modpackThread && mp_modpackThread->isRunning() && !mp_modpackThread->wait(3000)) return;
     if(mp_modpackServer) mp_modpackServer->setModpackInstalling(false);
 }
 
