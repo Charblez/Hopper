@@ -32,6 +32,12 @@ class ServerProcessController : public QObject
 
 public:
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr int DEFAULT_SHUTDOWN_GRACE_MS = 5000;
+    static constexpr int SHUTDOWN_KILL_WAIT_MS = 1000;
+
+    //-----------------------------------------------------------------------
     // Public Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ServerProcessController(QObject* argp_parent = nullptr);
@@ -44,7 +50,7 @@ public:
     void stop(const QString& arg_id);
     void stopAndWait(const QString& arg_id);
     void writeLine(const QString& arg_id, const QString& arg_line);
-    void shutdown();
+    void shutdown(int arg_graceMs = DEFAULT_SHUTDOWN_GRACE_MS);
 
     bool isRunning(const QString& arg_id) const;
     bool anyRunning() const;

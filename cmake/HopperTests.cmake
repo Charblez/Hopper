@@ -29,7 +29,12 @@ qt_add_executable(featureTests ${test_sources}
     tests/features/FlavorTests.cpp
     tests/features/LaunchTests.cpp
     tests/features/LiveTests.cpp
+    tests/features/ModSafetyTests.cpp
+    tests/features/ModWebTests.cpp
+    tests/features/ModWorkflowTests.cpp
+    tests/features/NetSecurityTests.cpp
     tests/features/PlayerDataTests.cpp
+    tests/features/PlayerPerfTests.cpp
     tests/features/PropertiesTests.cpp
     tests/features/ZipArchiveTests.cpp
     tests/support/StaticHttpServer.cpp
@@ -62,7 +67,7 @@ foreach(test_target bootstrapTests sideBarTests settingsTests featureTests dashb
         PREFIX /qt/qml/Hopper
         FILES ${qml_sources} ${resources} ${app_qml_dir}/qmldir
     )
-    target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} Qt6::Test)
+    target_link_libraries(${test_target} PRIVATE Qt6::Quick Qt6::Sql Qt6::Svg Qt6::Widgets ${HOPPER_ZLIB_TARGET} ${HOPPER_PLATFORM_LIBS} Qt6::Test)
     hopper_enable_warnings(${test_target})
 endforeach()
 # The test executables bundle the QML themselves, so only the app can show that

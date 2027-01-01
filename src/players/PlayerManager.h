@@ -14,6 +14,8 @@
 #include <QPointer>
 #include <QTimer>
 #include <QVariantMap>
+#include <atomic>
+#include <memory>
 
 #include "src/players/PlayerListModel.h"
 #include "src/players/PlayerRecord.h"
@@ -43,6 +45,7 @@ public:
     // Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit PlayerManager(QObject* argp_parent = nullptr);
+    ~PlayerManager();
 
     //-----------------------------------------------------------------------
     // Invokable Functions
@@ -119,9 +122,19 @@ private:
     void mf_giveUpWaiting();
 
     void mf_openServer();
-    void mf_readFiles();
+    qint64 mf_listFilesBytes() const;
+    void mf_readFilesSync();
+    void mf_readFilesAsync(bool arg_includeLastPlayed);
+    void mf_refreshAfterEdit();
+    void mf_cancelRead();
+    void mf_applyReadResult(const PlayerRecord::Lists& arg_lists, bool arg_whitelistOn,
+                            const QStringList& arg_unreadable);
     void mf_watchFiles();
     void mf_rebuild();
+    void mf_onChatChanged(const QString& arg_playerName);
+    void mf_onOnlineChanged(const QStringList& arg_names);
+    void mf_onSkinReady(const QString& arg_uuid);
+    PlayerRecord mf_buildRecordForName(const QString& arg_name) const;
 
     //-----------------------------------------------------------------------
     // Private Variables
@@ -140,6 +153,10 @@ private:
 
     QFileSystemWatcher m_watcher;
     QTimer m_readTimer;
+    QTimer m_rebuildTimer;
+    quint64 m_readGeneration = 0;
+    bool m_needLastPlayed = false;
+    std::shared_ptr<std::atomic_bool> m_readCancel;
 
 signals:
     //-----------------------------------------------------------------------

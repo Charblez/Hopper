@@ -7,6 +7,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -30,10 +31,10 @@ QStringList JsonThemeHandler::getThemes()
     QFileInfoList fileList = themesDir.entryInfoList({"*.json"}, QDir::Files | QDir::NoDotAndDotDot);
     ret.reserve(fileList.size());
 
-    //Store file names
+    //Store real file names so case-sensitive filesystems (Linux) can load them back
     for(const QFileInfo& info : fileList)
     {
-        ret.append(info.baseName().toLower());
+        ret.append(info.completeBaseName());
     }
 
     qCDebug(THEME) << "Found" << ret.size() << "theme(s)";
@@ -46,9 +47,25 @@ bool JsonThemeHandler::loadTheme(Theme &arg_theme, const QString &arg_themeName,
     //Ensure files
     FileSystemStager::ensureDirectory(THEMES_DIR);
 
-    //Check if file exists
-    QString themeName = arg_themeName.trimmed() + ".json";
-    QFile jsonFile(themeFilePath(themeName));
+    //Resolve exact filename first, falling back to a case-insensitive scan for Linux
+    const QString baseName = arg_themeName.trimmed();
+    QString themeName = baseName + ".json";
+    QString filePath = themeFilePath(themeName);
+    if(!QFileInfo::exists(filePath) && !baseName.isEmpty())
+    {
+        const QDir themesDir(themeFilePath(""));
+        const QFileInfoList fileList = themesDir.entryInfoList({"*.json"}, QDir::Files | QDir::NoDotAndDotDot);
+        for(const QFileInfo& info : fileList)
+        {
+            if(info.completeBaseName().compare(baseName, Qt::CaseInsensitive) == 0)
+            {
+                themeName = info.fileName();
+                filePath = info.absoluteFilePath();
+                break;
+            }
+        }
+    }
+    QFile jsonFile(filePath);
 
     if(!jsonFile.open(QIODevice::ReadOnly))
     {

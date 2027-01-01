@@ -43,6 +43,12 @@ void ModInstaller::installModpack(const QString& arg_projectId, const QString& a
         return;
     }
 
+    if(mp_server->modpackInstalling())
+    {
+        emit errorOccurred(tr("Wait for the current modpack install to finish"));
+        return;
+    }
+
     if(ModpackManifest::loaderName(mp_server->flavorInfo()).isEmpty())
     {
         emit errorOccurred(tr("Modpacks need a Fabric, Forge or NeoForge server"));
@@ -69,6 +75,9 @@ void ModInstaller::installModpack(const QString& arg_projectId, const QString& a
     m_modpack.source = ModSource::normalized(arg_source);
     m_modpack.title = arg_title.isEmpty() ? arg_projectId : arg_title;
     m_modpack.tempDir = tempDir;
+    m_modpackCancel = std::make_shared<std::atomic_bool>(false);
+    mp_modpackServer = mp_server;
+    mp_modpackServer->setModpackInstalling(true);
 
     m_resolveQueue.clear();
     m_downloadQueue.clear();
@@ -106,6 +115,12 @@ void ModInstaller::mf_onModpackVersionReply(const QByteArray& arg_data)
 
 void ModInstaller::mf_startModpackExtract()
 {
+    if(mf_serverBusy())
+    {
+        mf_failModpack(tr("Stop the server before installing a modpack"));
+        return;
+    }
+
     m_phase = ePhase::MODPACK_EXTRACT;
     m_currentName = tr("Extracting %1").arg(m_modpack.title);
     emit stateChanged();
@@ -114,35 +129,44 @@ void ModInstaller::mf_startModpackExtract()
     const QString extractDir = QDir(m_modpack.tempDir).absoluteFilePath("extract");
     const QString tempDir = m_modpack.tempDir;
     const int generation = m_generation;
+    const auto p_cancel = m_modpackCancel;
 
     //Archives can be large, so they're unpacked off the UI thread
     auto p_error = std::make_shared<QString>();
-    QThread* p_worker = QThread::create([archivePath, extractDir, p_error]()
+    QThread* p_worker = QThread::create([archivePath, extractDir, p_error, p_cancel]()
     {
-        *p_error = ModpackFiles::extract(archivePath, extractDir);
+        *p_error = ModpackFiles::extract(archivePath, extractDir, p_cancel.get());
     });
 
     ++m_modpackWorkers;
+    mp_modpackThread = p_worker;
 
     //Tied to the worker rather than this, so the scratch folder still goes
-    //when the installer is deleted first
+    //and the server lock releases when the installer is deleted first
     const QPointer<ModInstaller> p_self(this);
-    QObject::connect(p_worker, &QThread::finished, p_worker, [this, p_self, generation, tempDir, p_error]()
+    const QPointer<Server> p_modpackServer(mp_modpackServer);
+    QObject::connect(p_worker, &QThread::finished, p_worker, [p_self, p_modpackServer, generation, tempDir, p_error]()
     {
-        if(p_self) --m_modpackWorkers;
-        if(!p_self || generation != m_generation)
+        if(p_self)
+        {
+            --p_self->m_modpackWorkers;
+            p_self->mf_releaseModpackLock();
+        }
+        else if(p_modpackServer) p_modpackServer->setModpackInstalling(false);
+
+        if(!p_self || generation != p_self->m_generation)
         {
             ModpackFiles::removeTempDir(tempDir);
             return;
         }
 
-        m_phase = ePhase::IDLE;
+        p_self->m_phase = ePhase::IDLE;
         if(!p_error->isEmpty())
         {
-            mf_failModpack(*p_error);
+            p_self->mf_failModpack(*p_error);
             return;
         }
-        mf_onModpackExtracted();
+        p_self->mf_onModpackExtracted();
     });
     QObject::connect(p_worker, &QThread::finished, p_worker, &QObject::deleteLater);
     p_worker->start();
@@ -258,6 +282,11 @@ void ModInstaller::mf_applyModpackOverrides()
         mf_failModpack(tr("The server is no longer available"));
         return;
     }
+    if(mf_serverBusy())
+    {
+        mf_failModpack(tr("Stop the server before installing a modpack"));
+        return;
+    }
 
     m_phase = ePhase::MODPACK_APPLY;
     m_currentName = tr("Applying %1 configs").arg(m_modpack.title);
@@ -268,27 +297,37 @@ void ModInstaller::mf_applyModpackOverrides()
     const QString tempDir = m_modpack.tempDir;
     const QStringList overrideDirs = m_modpack.overrideDirs;
     const int generation = m_generation;
+    const auto p_cancel = m_modpackCancel;
 
     //overrides/ then server-overrides/, then the scratch folder goes
     auto p_error = std::make_shared<QString>();
-    QThread* p_worker = QThread::create([extractDir, serverDir, tempDir, overrideDirs, p_error]()
+    QThread* p_worker = QThread::create([extractDir, serverDir, tempDir, overrideDirs, p_error, p_cancel]()
     {
-        *p_error = ModpackFiles::applyOverrides(extractDir, serverDir, overrideDirs);
+        *p_error = ModpackFiles::applyOverrides(extractDir, serverDir, overrideDirs, p_cancel.get());
         ModpackFiles::removeTempDir(tempDir);
     });
 
     ++m_modpackWorkers;
-    QObject::connect(p_worker, &QThread::finished, this, [this, generation, p_error]()
+    mp_modpackThread = p_worker;
+    const QPointer<ModInstaller> p_self(this);
+    const QPointer<Server> p_modpackServer(mp_modpackServer);
+    QObject::connect(p_worker, &QThread::finished, p_worker, [p_self, p_modpackServer, generation, p_error]()
     {
-        --m_modpackWorkers;
-        if(generation != m_generation) return;
+        if(p_self)
+        {
+            --p_self->m_modpackWorkers;
+            p_self->mf_releaseModpackLock();
+        }
+        else if(p_modpackServer) p_modpackServer->setModpackInstalling(false);
 
-        m_phase = ePhase::IDLE;
-        if(!p_error->isEmpty()) emit errorOccurred(tr("Some modpack files couldn't be copied: %1").arg(*p_error));
+        if(!p_self || generation != p_self->m_generation) return;
 
-        mp_installedModel->refresh();
-        emit modsChanged();
-        mf_finishInstallRun();
+        p_self->m_phase = ePhase::IDLE;
+        if(!p_error->isEmpty()) emit p_self->errorOccurred(tr("Some modpack files couldn't be copied: %1").arg(*p_error));
+
+        p_self->mp_installedModel->refresh();
+        emit p_self->modsChanged();
+        p_self->mf_finishInstallRun();
     });
     QObject::connect(p_worker, &QThread::finished, p_worker, &QObject::deleteLater);
     p_worker->start();
@@ -302,6 +341,7 @@ void ModInstaller::mf_failModpack(const QString& arg_message)
     mf_discardModpackFiles();
 
     m_modpack = ModpackState();
+    mf_releaseModpackLock();
     m_phase = ePhase::IDLE;
     m_resolveQueue.clear();
     m_downloadQueue.clear();
@@ -318,8 +358,21 @@ void ModInstaller::mf_failModpack(const QString& arg_message)
 void ModInstaller::mf_discardModpackFiles()
 {
     //A running extract or merge removes the folder itself when it ends
-    if(m_modpack.active && m_phase != ePhase::MODPACK_EXTRACT && m_phase != ePhase::MODPACK_APPLY)
+    if(m_modpack.active && m_modpackWorkers == 0 && m_phase != ePhase::MODPACK_EXTRACT && m_phase != ePhase::MODPACK_APPLY)
         ModpackFiles::removeTempDir(m_modpack.tempDir);
+}
+
+void ModInstaller::mf_releaseModpackLock()
+{
+    if(m_modpack.active || m_modpackWorkers > 0) return;
+
+    m_modpackCancel.reset();
+    mp_modpackThread = nullptr;
+    if(mp_modpackServer)
+    {
+        mp_modpackServer->setModpackInstalling(false);
+        mp_modpackServer = nullptr;
+    }
 }
 
 bool ModInstaller::mf_serverBusy() const

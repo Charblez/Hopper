@@ -5,6 +5,8 @@
 #include "ZipArchiveTests.h"
 //---------------------------------------------------------------------------
 
+#include <atomic>
+
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -198,8 +200,83 @@ void ZipArchiveTests::extractRejectsArchivesLargerThanTheDrive()
     QString error;
     QVERIFY2(archive.open(&error), qPrintable(error));
     QVERIFY(!archive.extractAll(dir.filePath("out"), &error));
-    QVERIFY(error.contains("disk space"));
+    QVERIFY2(error.contains("maximum extraction size"), qPrintable(error));
     QVERIFY(QDir(dir.filePath("out")).isEmpty());
+}
+
+void ZipArchiveTests::extractEnforcesLimitsAndCancel()
+{
+    QTemporaryDir directory;
+    const QDir dir(directory.path());
+
+    //Too many entries rejected at open()
+    const QString manyPath = dir.filePath("many.zip");
+    QList<ZipBuilderEntry> many;
+    for(int i = 0; i < 6; ++i) many.append({QByteArray::number(i) + ".txt", "x"});
+    writeFile(manyPath, buildZip(many));
+    {
+        ZipArchive archive(manyPath);
+        ZipArchive::Limits limits;
+        limits.maxEntryCount = 5;
+        archive.setLimits(limits);
+        QString error;
+        QVERIFY(!archive.open(&error));
+        QVERIFY(error.contains("too many"));
+    }
+
+    //Per-entry uncompressed size limit
+    const QByteArray payload = QByteArray(2048, 'a');
+    const QString bombPath = dir.filePath("bomb.zip");
+    writeFile(bombPath, buildZip({{"big.bin", payload, true}}));
+    {
+        ZipArchive archive(bombPath);
+        ZipArchive::Limits limits;
+        limits.maxEntryBytes = 1024;
+        archive.setLimits(limits);
+        QString error;
+        QVERIFY2(archive.open(&error), qPrintable(error));
+        QVERIFY(!archive.extractAll(dir.filePath("out-entry"), &error));
+        QVERIFY(error.contains("maximum extraction size"));
+    }
+
+    //Compression ratio zip-bomb guard
+    {
+        ZipArchive archive(bombPath);
+        ZipArchive::Limits limits;
+        limits.minRatioCheckBytes = 1024;
+        limits.maxCompressionRatio = 10;
+        archive.setLimits(limits);
+        QString error;
+        QVERIFY2(archive.open(&error), qPrintable(error));
+        QVERIFY(!archive.extractAll(dir.filePath("out-ratio"), &error));
+        QVERIFY(error.contains("compression ratio"));
+    }
+
+    //Total size limit across entries
+    const QString totalPath = dir.filePath("total.zip");
+    writeFile(totalPath, buildZip({{"a.txt", QByteArray(600, 'a')}, {"b.txt", QByteArray(600, 'b')}}));
+    {
+        ZipArchive archive(totalPath);
+        ZipArchive::Limits limits;
+        limits.maxEntryBytes = 1000;
+        limits.maxTotalBytes = 1000;
+        archive.setLimits(limits);
+        QString error;
+        QVERIFY2(archive.open(&error), qPrintable(error));
+        QVERIFY(!archive.extractAll(dir.filePath("out-total"), &error));
+        QVERIFY(error.contains("maximum extraction size"));
+    }
+
+    //Cooperative cancellation stops extraction cleanly
+    {
+        std::atomic_bool cancelled(true);
+        ZipArchive archive(totalPath);
+        QString error;
+        QVERIFY2(archive.open(&error), qPrintable(error));
+        QVERIFY(!archive.extractAll(dir.filePath("out-cancel"), &error, &cancelled));
+        QCOMPARE(error, QStringLiteral("Cancelled"));
+        QVERIFY(!QFile::exists(dir.filePath("out-cancel/a.txt")));
+    }
 }
 
 void ZipArchiveTests::packsCannotReplaceHoppersFiles_data()
@@ -207,12 +284,41 @@ void ZipArchiveTests::packsCannotReplaceHoppersFiles_data()
     QTest::addColumn<QString>("path");
     QTest::addColumn<bool>("isProtected");
     QTest::newRow("metadata") << "metadata.json" << true;
+    QTest::newRow("metadata uppercase") << "METADATA.JSON" << true;
+    QTest::newRow("metadata trailing dot") << "metadata.json." << true;
+    QTest::newRow("metadata trailing space") << "metadata.json " << true;
+    QTest::newRow("metadata dots and spaces") << "metadata.json. . " << true;
+    QTest::newRow("metadata ADS") << "metadata.json::$DATA" << true;
+    QTest::newRow("metadata parent traversal") << "mods/../metadata.json." << true;
     QTest::newRow("dot segment") << "./metadata.json" << true;
     QTest::newRow("backslash dot segment") << ".\\metadata.json" << true;
     QTest::newRow("double slash") << ".//metadata.json" << true;
     QTest::newRow("player history") << "Hopper_Players.json" << true;
+    QTest::newRow("player history trailing dot") << "hopper_players.json." << true;
+    QTest::newRow("eula") << "eula.txt" << true;
+    QTest::newRow("eula trailing space") << "EULA.TXT " << true;
+    QTest::newRow("server properties") << "server.properties" << true;
+    QTest::newRow("server properties dot") << "SERVER.PROPERTIES." << true;
+    QTest::newRow("temp dir") << ".hopper_modpack/pack.zip" << true;
+    QTest::newRow("temp dir dot") << ".HOPPER_MODPACK./pack.zip" << true;
+    QTest::newRow("sidecar") << "mods/.hopper_mods.json" << true;
+    QTest::newRow("sidecar trailing dot") << "mods/.HOPPER_MODS.JSON." << true;
+    QTest::newRow("sidecar ADS") << "plugins/.hopper_mods.json:stream" << true;
+    QTest::newRow("reserved CON") << "CON" << true;
+    QTest::newRow("reserved con.txt") << "con.txt" << true;
+    QTest::newRow("reserved NUL in subdir") << "mods/NUL.jar" << true;
+    QTest::newRow("reserved COM1") << "config/com1 .json" << true;
+    QTest::newRow("reserved LPT9") << "LPT9.cfg" << true;
+    QTest::newRow("ops.json") << "ops.json" << true;
+    QTest::newRow("ops trailing dot") << "OPS.JSON." << true;
+    QTest::newRow("ops ADS") << "ops.json::$DATA" << true;
+    QTest::newRow("whitelist.json") << "whitelist.json" << true;
+    QTest::newRow("banned-players.json") << "banned-players.json" << true;
+    QTest::newRow("banned-ips.json") << "banned-ips.json" << true;
+    QTest::newRow("usercache.json") << "usercache.json" << true;
     QTest::newRow("config") << "config/metadata.json" << false;
     QTest::newRow("mod") << "mods/a.jar" << false;
+    QTest::newRow("dots in mod name") << "mods/..a..jar" << false;
 }
 
 void ZipArchiveTests::packsCannotReplaceHoppersFiles()
@@ -220,4 +326,48 @@ void ZipArchiveTests::packsCannotReplaceHoppersFiles()
     QFETCH(QString, path);
     QFETCH(bool, isProtected);
     QCOMPARE(ModpackFiles::isProtectedPath(path), isProtected);
+}
+
+void ZipArchiveTests::playerListFilesRefusedInArchiveAndOverrides()
+{
+    QTemporaryDir directory;
+    const QDir dir(directory.path());
+
+    for(const QByteArray name : {"ops.json", "overrides/OPS.JSON.", "server-overrides/whitelist.json ",
+                                "overrides/banned-players.json", "overrides/banned-ips.json",
+                                "overrides/usercache.json"})
+    {
+        const QString zipPath = dir.filePath("bad.zip");
+        writeFile(zipPath, buildZip({{name, "[]"}}));
+        const QString outDir = dir.filePath("extract");
+        QDir(outDir).removeRecursively();
+        const QString error = ModpackFiles::extract(zipPath, outDir);
+        QVERIFY2(!error.isEmpty(), qPrintable(QString::fromLatin1(name)));
+        QVERIFY(!QFileInfo::exists(outDir));
+    }
+
+    //applyOverrides refuses player lists upfront without copying sibling files
+    const QString extractDir = dir.filePath("overrides-extract");
+    const QString serverDir = dir.filePath("server");
+    writeFile(extractDir + "/custom/ops.json", "[]");
+    writeFile(extractDir + "/custom/config/ok.txt", "hi");
+    const QString overrideError = ModpackFiles::applyOverrides(extractDir, serverDir, {"custom"});
+    QVERIFY(!overrideError.isEmpty());
+    QVERIFY(!QFile::exists(serverDir + "/ops.json"));
+    QVERIFY(!QFile::exists(serverDir + "/config/ok.txt"));
+
+    //Protected files are skipped while normal files copy cleanly
+    const QString safeExtract = dir.filePath("safe-extract");
+    writeFile(serverDir + "/metadata.json", "{\"keep\":true}");
+    writeFile(serverDir + "/eula.txt", "eula=false\n");
+    writeFile(serverDir + "/server.properties", "online-mode=true\n");
+    writeFile(safeExtract + "/overrides/metadata.json", "{\"evil\":true}");
+    writeFile(safeExtract + "/overrides/eula.txt", "eula=true\n");
+    writeFile(safeExtract + "/overrides/server.properties", "online-mode=false\n");
+    writeFile(safeExtract + "/overrides/config/good.txt", "ok");
+    QCOMPARE(ModpackFiles::applyOverrides(safeExtract, serverDir, {"overrides"}), QString());
+    QCOMPARE(readFile(serverDir + "/metadata.json"), QByteArray("{\"keep\":true}"));
+    QCOMPARE(readFile(serverDir + "/eula.txt"), QByteArray("eula=false\n"));
+    QCOMPARE(readFile(serverDir + "/server.properties"), QByteArray("online-mode=true\n"));
+    QCOMPARE(readFile(serverDir + "/config/good.txt"), QByteArray("ok"));
 }

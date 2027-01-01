@@ -11,6 +11,7 @@
 #include <QList>
 #include <QPair>
 #include <QString>
+#include <atomic>
 
 //---------------------------------------------------------------------------
 // Forward Declarations
@@ -33,6 +34,8 @@ struct UpnpSoapResponse
 //---------------------------------------------------------------------------
 namespace UpnpSoap
 {
-    UpnpSoapResponse call(const UpnpService& arg_service, const QString& arg_action,
-                          const QList<QPair<QString, QString>>& arg_arguments = {});
+    UpnpSoapResponse call(const UpnpService& arg_service,
+                          const QString& arg_action,
+                          const QList<QPair<QString, QString>>& arg_arguments = {},
+                          const std::atomic_bool* argp_cancel = nullptr);
 }

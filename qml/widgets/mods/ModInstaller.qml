@@ -33,6 +33,22 @@ QtObject
     //file lands on disk
     property var _requested: ({})
 
+    property Connections _managerConnections: Connections
+    {
+        target: root.manager
+        function onProjectInstallFailed(projectId)
+        {
+            if(!projectId || root._requested[projectId] !== true) return
+            let next = Object.assign({}, root._requested)
+            delete next[projectId]
+            root._requested = next
+        }
+        function onInstallFinished()
+        {
+            root.forgetRequested()
+        }
+    }
+
     //-----------------------------------------------------------------------
     // Signals
     //-----------------------------------------------------------------------

@@ -6,7 +6,6 @@
 //---------------------------------------------------------------------------
 
 #include <QElapsedTimer>
-#include <QHostAddress>
 #include <QNetworkInterface>
 #include <QObject>
 #include <QSet>
@@ -18,6 +17,7 @@
 #include <memory>
 #include <vector>
 
+#include "src/core/Logging.h"
 #include "src/network/UpnpHttp.h"
 
 //---------------------------------------------------------------------------
@@ -25,6 +25,8 @@
 //---------------------------------------------------------------------------
 #define DISCOVERY_TIMEOUT_MS 3200
 #define DISCOVERY_RESEND_MS 1200
+#define MAX_SSDP_DATAGRAM_BYTES 8192
+#define MAX_DISCOVERED_LOCATIONS 32
 #define SSDP_ADDRESS "239.255.255.250"
 #define SSDP_PORT 1900
 
@@ -36,8 +38,21 @@ namespace
     struct Location
     {
         QUrl url;
+        QHostAddress responder;
         QString localIp;
     };
+
+    QHostAddress sf_normalizeIpv4(const QHostAddress& arg_address)
+    {
+        bool ok = false;
+        const quint32 ipv4 = arg_address.toIPv4Address(&ok);
+        return ok ? QHostAddress(ipv4) : arg_address;
+    }
+
+    bool sf_isCancelled(const std::atomic_bool* argp_cancel)
+    {
+        return argp_cancel && argp_cancel->load();
+    }
 
     QString sf_header(const QByteArray& arg_datagram, const QByteArray& arg_name)
     {
@@ -108,7 +123,7 @@ namespace
         return sockets;
     }
 
-    QList<Location> sf_discover(QString& arg_error)
+    QList<Location> sf_discover(QString& arg_error, const std::atomic_bool* argp_cancel)
     {
         std::vector<SearchSocket> sockets = sf_openSockets();
         if(sockets.empty())
@@ -122,21 +137,50 @@ namespace
         QElapsedTimer elapsed;
         elapsed.start();
         bool resent = false;
-        while(elapsed.elapsed() < DISCOVERY_TIMEOUT_MS)
+        while(elapsed.elapsed() < DISCOVERY_TIMEOUT_MS && found.size() < MAX_DISCOVERED_LOCATIONS)
         {
+            if(sf_isCancelled(argp_cancel))
+            {
+                arg_error = QObject::tr("UPnP discovery was cancelled.");
+                return {};
+            }
+
             for(SearchSocket& entry : sockets)
             {
-                if(!entry.socket->hasPendingDatagrams()) entry.socket->waitForReadyRead(25);
-                while(entry.socket->hasPendingDatagrams())
+                if(sf_isCancelled(argp_cancel))
                 {
-                    QByteArray datagram(qsizetype(entry.socket->pendingDatagramSize()), Qt::Uninitialized);
-                    entry.socket->readDatagram(datagram.data(), datagram.size());
+                    arg_error = QObject::tr("UPnP discovery was cancelled.");
+                    return {};
+                }
+                if(!entry.socket->hasPendingDatagrams()) entry.socket->waitForReadyRead(25);
+                while(entry.socket->hasPendingDatagrams() && found.size() < MAX_DISCOVERED_LOCATIONS)
+                {
+                    const qint64 pending = entry.socket->pendingDatagramSize();
+                    if(pending <= 0 || pending > MAX_SSDP_DATAGRAM_BYTES)
+                    {
+                        entry.socket->readDatagram(nullptr, 0);
+                        continue;
+                    }
+
+                    QByteArray datagram(static_cast<qsizetype>(pending), Qt::Uninitialized);
+                    QHostAddress sender;
+                    const qint64 read = entry.socket->readDatagram(datagram.data(), datagram.size(), &sender);
+                    if(read <= 0) continue;
+                    datagram.truncate(static_cast<qsizetype>(read));
+
                     const QUrl location(sf_header(datagram, "LOCATION"));
+                    if(!UpnpDiscovery::isValidUrl(location, sender))
+                    {
+                        qCDebug(NETWORK) << "Rejected UPnP LOCATION URL" << location.toString()
+                                         << "from responder" << sender.toString();
+                        continue;
+                    }
+
                     const QString key = location.toString().toCaseFolded() + '|' + entry.localIp;
-                    if(location.isValid() && !seen.contains(key))
+                    if(!seen.contains(key))
                     {
                         seen.insert(key);
-                        found.append({location, entry.localIp});
+                        found.append({location, sf_normalizeIpv4(sender), entry.localIp});
                     }
                 }
             }
@@ -153,70 +197,142 @@ namespace
             arg_error = QObject::tr("No UPnP router answered. Make sure UPnP is enabled on your router.");
         return found;
     }
-
-    QList<UpnpService> sf_parseServices(const QByteArray& arg_description, const Location& arg_location)
-    {
-        struct Parsed { QString type; QString controlUrl; };
-        QList<Parsed> parsed;
-        QUrl urlBase;
-        QXmlStreamReader xml(arg_description);
-        while(!xml.atEnd())
-        {
-            xml.readNext();
-            if(!xml.isStartElement()) continue;
-            if(xml.name() == u"URLBase")
-            {
-                urlBase = QUrl(xml.readElementText().trimmed());
-                continue;
-            }
-            if(xml.name() != u"service") continue;
-
-            Parsed service;
-            while(!xml.atEnd())
-            {
-                xml.readNext();
-                if(xml.isEndElement() && xml.name() == u"service") break;
-                if(!xml.isStartElement()) continue;
-                if(xml.name() == u"serviceType") service.type = xml.readElementText().trimmed();
-                else if(xml.name() == u"controlURL") service.controlUrl = xml.readElementText().trimmed();
-            }
-            if(!service.type.isEmpty() && !service.controlUrl.isEmpty()) parsed.append(service);
-        }
-        if(xml.hasError()) return {};
-
-        const QUrl base = urlBase.isValid() ? urlBase : arg_location.url;
-        QList<UpnpService> services;
-        for(const Parsed& service : parsed)
-        {
-            if(!service.type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
-               && !service.type.startsWith("urn:schemas-upnp-org:service:WANPPPConnection:")) continue;
-            const QUrl control = base.resolved(QUrl(service.controlUrl));
-            if(control.isValid()) services.append({control, service.type, arg_location.localIp, arg_location.url.host()});
-        }
-
-        //Prefer IP connections, then the newest service version
-        std::sort(services.begin(), services.end(), [](const UpnpService& arg_left, const UpnpService& arg_right)
-        {
-            const bool leftIp = arg_left.type.contains("WANIPConnection");
-            const bool rightIp = arg_right.type.contains("WANIPConnection");
-            if(leftIp != rightIp) return leftIp;
-            return arg_left.type > arg_right.type;
-        });
-        return services;
-    }
 }
 
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
-QList<UpnpService> UpnpDiscovery::services(QStringList& arg_details, QString& arg_error)
+bool UpnpDiscovery::isPrivateLanAddress(const QHostAddress& arg_address)
+{
+    const QHostAddress addr = sf_normalizeIpv4(arg_address);
+    if(addr.protocol() != QAbstractSocket::IPv4Protocol) return false;
+
+    const quint32 ip = addr.toIPv4Address();
+    const quint8 b0 = static_cast<quint8>((ip >> 24) & 0xFF);
+    const quint8 b1 = static_cast<quint8>((ip >> 16) & 0xFF);
+
+    if(b0 == 10) return true;                                  // 10.0.0.0/8
+    if(b0 == 172 && b1 >= 16 && b1 <= 31) return true;         // 172.16.0.0/12
+    if(b0 == 192 && b1 == 168) return true;                    // 192.168.0.0/16
+    if(b0 == 169 && b1 == 254 && ip != 0xA9FEA9FEu) return true; // 169.254.0.0/16 excluding metadata IP
+    return false;
+}
+
+bool UpnpDiscovery::isValidUrl(const QUrl& arg_url,
+                               const QHostAddress& arg_responder,
+                               bool arg_allowLoopback)
+{
+    if(!arg_url.isValid() || arg_responder.isNull()) return false;
+    if(arg_url.scheme().compare(QLatin1String("http"), Qt::CaseInsensitive) != 0) return false;
+    if(!arg_url.userName().isEmpty() || !arg_url.password().isEmpty()) return false;
+
+    const int port = arg_url.port();
+    if(port != -1 && (port < 1 || port > 65535)) return false;
+
+    //Require a literal IP (no DNS names/rebinding or alternative encodings)
+    QHostAddress urlAddr;
+    if(!urlAddr.setAddress(arg_url.host())) return false;
+
+    const QHostAddress normalizedUrl = sf_normalizeIpv4(urlAddr);
+    const QHostAddress normalizedResponder = sf_normalizeIpv4(arg_responder);
+    if(normalizedUrl != normalizedResponder) return false;
+
+    if(isPrivateLanAddress(normalizedUrl)) return true;
+    return arg_allowLoopback && normalizedUrl.isLoopback();
+}
+
+QList<UpnpService> UpnpDiscovery::parseServices(const QByteArray& arg_description,
+                                                const QUrl& arg_locationUrl,
+                                                const QHostAddress& arg_responder,
+                                                const QString& arg_localIp,
+                                                bool arg_allowLoopback)
+{
+    if(!isValidUrl(arg_locationUrl, arg_responder, arg_allowLoopback)) return {};
+
+    struct Parsed { QString type; QString controlUrl; };
+    QList<Parsed> parsed;
+    QUrl urlBase;
+    bool hasUrlBase = false;
+    QXmlStreamReader xml(arg_description);
+    while(!xml.atEnd())
+    {
+        xml.readNext();
+        if(!xml.isStartElement()) continue;
+        if(xml.name() == u"URLBase")
+        {
+            hasUrlBase = true;
+            urlBase = QUrl(xml.readElementText().trimmed());
+            continue;
+        }
+        if(xml.name() != u"service") continue;
+
+        Parsed service;
+        while(!xml.atEnd())
+        {
+            xml.readNext();
+            if(xml.isEndElement() && xml.name() == u"service") break;
+            if(!xml.isStartElement()) continue;
+            if(xml.name() == u"serviceType") service.type = xml.readElementText().trimmed();
+            else if(xml.name() == u"controlURL") service.controlUrl = xml.readElementText().trimmed();
+        }
+        if(!service.type.isEmpty() && !service.controlUrl.isEmpty()) parsed.append(service);
+    }
+    if(xml.hasError()) return {};
+
+    QUrl base = arg_locationUrl;
+    if(hasUrlBase)
+    {
+        if(!isValidUrl(urlBase, arg_responder, arg_allowLoopback))
+        {
+            qCDebug(NETWORK) << "Rejected UPnP URLBase" << urlBase.toString()
+                             << "from responder" << arg_responder.toString();
+            return {};
+        }
+        base = urlBase;
+    }
+
+    QList<UpnpService> services;
+    for(const Parsed& service : parsed)
+    {
+        if(!service.type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
+           && !service.type.startsWith("urn:schemas-upnp-org:service:WANPPPConnection:")) continue;
+        const QUrl control = base.resolved(QUrl(service.controlUrl));
+        if(!isValidUrl(control, arg_responder, arg_allowLoopback))
+        {
+            qCDebug(NETWORK) << "Rejected UPnP controlURL" << control.toString()
+                             << "from responder" << arg_responder.toString();
+            continue;
+        }
+        services.append({control, service.type, arg_localIp, arg_locationUrl.host()});
+    }
+
+    //Prefer IP connections, then the newest service version
+    std::sort(services.begin(), services.end(), [](const UpnpService& arg_left, const UpnpService& arg_right)
+    {
+        const bool leftIp = arg_left.type.contains("WANIPConnection");
+        const bool rightIp = arg_right.type.contains("WANIPConnection");
+        if(leftIp != rightIp) return leftIp;
+        return arg_left.type > arg_right.type;
+    });
+    return services;
+}
+
+QList<UpnpService> UpnpDiscovery::services(QStringList& arg_details,
+                                           QString& arg_error,
+                                           const std::atomic_bool* argp_cancel)
 {
     QList<UpnpService> services;
     QSet<QString> seen;
     QString lastFailure;
-    for(const Location& location : sf_discover(arg_error))
+    for(const Location& location : sf_discover(arg_error, argp_cancel))
     {
-        const UpnpHttpResponse description = UpnpHttp::send(location.url, "GET");
+        if(sf_isCancelled(argp_cancel))
+        {
+            arg_error = QObject::tr("UPnP discovery was cancelled.");
+            return {};
+        }
+
+        const UpnpHttpResponse description = UpnpHttp::send(location.url, "GET", {}, {}, argp_cancel);
         if(description.status < 200 || description.status >= 300 || description.body.isEmpty())
         {
             lastFailure = !description.error.isEmpty() ? description.error
@@ -224,7 +340,8 @@ QList<UpnpService> UpnpDiscovery::services(QStringList& arg_details, QString& ar
             continue;
         }
 
-        for(const UpnpService& service : sf_parseServices(description.body, location))
+        for(const UpnpService& service : parseServices(description.body, location.url,
+                                                       location.responder, location.localIp))
         {
             const QString key = service.controlUrl.toString().toCaseFolded() + '|' + service.type.toCaseFolded();
             if(seen.contains(key)) continue;

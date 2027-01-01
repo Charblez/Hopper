@@ -37,11 +37,27 @@ public:
     ~ModUpdateChecker() override;
 
     //-----------------------------------------------------------------------
+    // Types
+    //-----------------------------------------------------------------------
+    struct UpdateResult
+    {
+        bool ok = false;
+        bool hasUpdate = false;
+        QString latestVersionId;
+        QString latestVersionName;
+    };
+
+    //-----------------------------------------------------------------------
     // Functions
     //-----------------------------------------------------------------------
     //Results land in the installed model, one file at a time
     void start();
     void cancel();
+
+    //Evaluates a Modrinth or CurseForge versions reply against an installed id
+    static UpdateResult evaluateReply(const QByteArray& arg_data,
+                                      const QString& arg_source,
+                                      const QString& arg_installedVersionId);
 
     //-----------------------------------------------------------------------
     // Getters/Setters

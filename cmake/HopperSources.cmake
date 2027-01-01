@@ -18,6 +18,9 @@ set(sources
         src/core/FileSystemStager.cpp
         src/core/JsonSettingsHandler.h
         src/core/JsonSettingsHandler.cpp
+        src/core/SecretStore.h
+        src/core/SecretStore.cpp
+        src/core/SecretStore_Platform.cpp
         src/core/Logging.h
         src/core/Logging.cpp
         src/core/main.cpp
@@ -124,6 +127,8 @@ set(sources
         src/network/UpnpHttp.cpp
         src/network/NetworkAccessManager.h
         src/network/NetworkAccessManager.cpp
+        src/network/NetworkHttpPolicy.h
+        src/network/NetworkHttpPolicy.cpp
         src/network/NetworkTicket.h
         src/network/NetworkTicket.cpp
         src/network/HashingFile.h
@@ -138,6 +143,8 @@ set(sources
         src/flavor/FlavorRegistry.cpp
         src/flavor/FlavorManifestHandler_Base.h
         src/flavor/FlavorManifestHandler_Base.cpp
+        src/flavor/ChecksumUtils.h
+        src/flavor/ChecksumUtils.cpp
         src/flavor/FlavorJarDownloader_Base.h
         src/flavor/FlavorJarDownloader_Base.cpp
         src/flavor/MavenInstallerJarDownloader_Base.h

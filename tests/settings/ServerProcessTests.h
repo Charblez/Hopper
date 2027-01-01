@@ -24,4 +24,6 @@ private slots:
     void detachedProcessSurvivesParent();
     void launchArgumentsAndStop();
     void failedLaunchReportsDiagnostics();
+    void shutdownStopsServersInParallelAndBounded();
+    void transientWriteErrorDoesNotCrashRunningServer();
 };

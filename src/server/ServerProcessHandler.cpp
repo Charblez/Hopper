@@ -13,26 +13,37 @@
 #include "src/server/ServerLaunchResolver.h"
 
 //---------------------------------------------------------------------------
+// Macros
+//---------------------------------------------------------------------------
+#define STOP_GRACE_MS 30000
+#define DESTRUCTOR_GRACE_MS 5000
+#define KILL_WAIT_MS 1000
+#define MAX_STDOUT_LINE_CHARS (64 * 1024)
+#define STDOUT_COMPACT_OFFSET 4096
+
+//---------------------------------------------------------------------------
 // Public Constructors/Destructor
 //---------------------------------------------------------------------------
 ServerProcessHandler::ServerProcessHandler(Server &arg_server)
-    : QObject(&arg_server), m_server(arg_server)
+    : QObject(&arg_server), m_server(arg_server), m_stopTimer(this)
 {
-    // QObject parent ownership handles destruction.
+    m_stopTimer.setSingleShot(true);
 }
 
 ServerProcessHandler::~ServerProcessHandler()
 {
+    m_stopTimer.stop();
     // A parent's QObject teardown happens after Server's members are gone.
     // Never access m_server or emit process callbacks from this destructor.
     if(m_process && m_process->state() != QProcess::NotRunning)
     {
         m_process->disconnect(this);
-        m_process->write("stop\n");
-        if(!m_process->waitForFinished(30000))
+        if(!m_stopRequested) m_process->write("stop\n");
+        const int graceMs = m_stopRequested ? 0 : DESTRUCTOR_GRACE_MS;
+        if(graceMs == 0 || !m_process->waitForFinished(graceMs))
         {
             m_process->kill();
-            m_process->waitForFinished(1000);
+            m_process->waitForFinished(KILL_WAIT_MS);
         }
     }
 }
@@ -44,8 +55,14 @@ void ServerProcessHandler::start()
 {
     if(m_server.status() == Server::STOPPED || m_server.status() == Server::CRASHED)
     {
+        ++m_generation;
+        m_stopTimer.stop();
+        m_stopTimer.disconnect(this);
+        m_process->disconnect(this);
         m_stopRequested = false;
         m_stdoutLineBuffer.clear();
+        m_stdoutOffset = 0;
+        m_stdoutLineTruncated = false;
         mf_clearPlayers();
         //Announcement + handling
         qCDebug(SERVER) << "Server starting:" << m_server.name();
@@ -71,14 +88,13 @@ void ServerProcessHandler::start()
         m_process->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
 #endif
 
-        //Connect process signals
+        //Connect process signals (keep errorOccurred connected so transient errors cannot silence later failures)
         QObject::connect(m_process.get(), &QProcess::finished,
                          this, &ServerProcessHandler::ms_onProcessFinished,
                          Qt::SingleShotConnection);
 
         QObject::connect(m_process.get(), &QProcess::errorOccurred,
-                         this, &ServerProcessHandler::ms_onProcessError,
-                         Qt::SingleShotConnection);
+                         this, &ServerProcessHandler::ms_onProcessError);
 
         QObject::connect(m_process.get(), &QProcess::readyReadStandardOutput,
                          this, &ServerProcessHandler::ms_onProcessReadyReadStandardOutput);
@@ -115,27 +131,40 @@ void ServerProcessHandler::stop()
         emit serverStopping();
 
         m_process->write("stop\n");
-        // Keep the UI event loop running while Java saves its world.
-        QTimer::singleShot(30000, this, [this]() {
-            if(m_process && m_process->state() != QProcess::NotRunning) m_process->kill();
+        // Guard against a quick restart firing an older stop timeout
+        const quint64 generation = m_generation;
+        m_stopTimer.disconnect(this);
+        QObject::connect(&m_stopTimer, &QTimer::timeout, this, [this, generation]() {
+            if(generation == m_generation && m_process && m_process->state() != QProcess::NotRunning)
+                m_process->kill();
         });
+        m_stopTimer.start(STOP_GRACE_MS);
     }
 }
 
 void ServerProcessHandler::stopAndWait()
 {
     stop();
-    // Used only when quitting or deleting a server, where completion is required.
+    // Used only when deleting a single server, where completion is required.
     if(m_process && m_process->state() != QProcess::NotRunning
-       && !m_process->waitForFinished(30000))
+       && !m_process->waitForFinished(STOP_GRACE_MS))
     {
-        m_process->kill();
-        m_process->waitForFinished(1000);
+        forceKill();
+        m_process->waitForFinished(KILL_WAIT_MS);
     }
+}
+
+void ServerProcessHandler::forceKill()
+{
+    m_stopTimer.stop();
+    if(m_process && m_process->state() != QProcess::NotRunning) m_process->kill();
 }
 
 void ServerProcessHandler::detachOnExit()
 {
+    ++m_generation;
+    m_stopTimer.stop();
+    m_stopTimer.disconnect(this);
     if(!m_process || m_process->state() == QProcess::NotRunning) return;
     // Only called during application exit. QProcess has no detach-running API:
     // relinquish its wrapper so its destructor cannot kill the child. The OS
@@ -144,6 +173,11 @@ void ServerProcessHandler::detachOnExit()
     m_process->disconnect();
     m_server.playerActivity()->endSessions();
     (void)m_process.release();
+}
+
+bool ServerProcessHandler::isProcessRunning() const
+{
+    return m_process && m_process->state() != QProcess::NotRunning;
 }
 
 //---------------------------------------------------------------------------
@@ -178,6 +212,9 @@ void ServerProcessHandler::mf_clearPlayers()
 //---------------------------------------------------------------------------
 void ServerProcessHandler::ms_onProcessFinished(int arg_returnCode, QProcess::ExitStatus arg_error)
 {
+    ++m_generation;
+    m_stopTimer.stop();
+    m_stopTimer.disconnect(this);
     // Preserve final diagnostics before the manager schedules our deletion.
     ms_onProcessReadyReadStandardOutput();
     ms_onProcessReadyReadStandardError();
@@ -203,15 +240,35 @@ void ServerProcessHandler::ms_onProcessFinished(int arg_returnCode, QProcess::Ex
     }
 }
 
-void ServerProcessHandler::ms_onProcessError()
+void ServerProcessHandler::ms_onProcessError(QProcess::ProcessError arg_error)
 {
-    if(m_server.status() == Server::CRASHED) return;
-    //Announcement + handling
+    if(m_server.status() == Server::CRASHED || m_server.status() == Server::STOPPED) return;
+
     const QString message = tr("Server process error: %1").arg(m_process->errorString());
-    qCCritical(SERVER) << "Server crashed:" << m_server.name() << message;
-    emit stdErrReady((message + '\n').toUtf8());
-    m_server.setStatus(Server::CRASHED);
-    emit serverCrashed();
+    if(arg_error == QProcess::FailedToStart)
+    {
+        ++m_generation;
+        m_stopTimer.stop();
+        mf_clearPlayers();
+        qCCritical(SERVER) << "Server failed to start:" << m_server.name() << message;
+        emit stdErrReady((message + '\n').toUtf8());
+        m_server.setStatus(Server::CRASHED);
+        emit serverCrashed();
+        return;
+    }
+
+    if(arg_error == QProcess::WriteError)
+    {
+        //Transient stdin pipe failures (or writes while stopping) must not crash a running server
+        qCWarning(SERVER) << "Server write error:" << m_server.name() << message;
+        if(!m_stopRequested)
+            emit stdErrReady((tr("Failed to send input to server: %1").arg(m_process->errorString()) + '\n').toUtf8());
+        return;
+    }
+
+    //QProcess::Crashed is followed by finished(), which drains output and marks CRASHED once.
+    //ReadError, Timedout, and UnknownError are non-fatal while the process remains alive.
+    qCWarning(SERVER) << "Server process warning:" << m_server.name() << arg_error << message;
 }
 
 void ServerProcessHandler::ms_onProcessReadyReadStandardOutput()
@@ -220,14 +277,35 @@ void ServerProcessHandler::ms_onProcessReadyReadStandardOutput()
     if(data.isEmpty()) return;
 
     m_stdoutLineBuffer += m_stdoutDecoder(data);
-    qsizetype newline = m_stdoutLineBuffer.indexOf('\n');
+    qsizetype newline = m_stdoutLineBuffer.indexOf('\n', m_stdoutOffset);
     while(newline >= 0)
     {
-        QString line = m_stdoutLineBuffer.left(newline);
-        m_stdoutLineBuffer.remove(0, newline + 1);
-        if(line.endsWith('\r')) line.chop(1);
-        mf_processStdoutLine(line);
-        newline = m_stdoutLineBuffer.indexOf('\n');
+        if(!m_stdoutLineTruncated)
+        {
+            QString line = m_stdoutLineBuffer.mid(m_stdoutOffset, newline - m_stdoutOffset);
+            if(line.endsWith('\r')) line.chop(1);
+            mf_processStdoutLine(line);
+        }
+        m_stdoutOffset = newline + 1;
+        m_stdoutLineTruncated = false;
+        newline = m_stdoutLineBuffer.indexOf('\n', m_stdoutOffset);
+    }
+
+    if(m_stdoutOffset == m_stdoutLineBuffer.size())
+    {
+        m_stdoutLineBuffer.clear();
+        m_stdoutOffset = 0;
+    }
+    else if(m_stdoutOffset >= STDOUT_COMPACT_OFFSET && m_stdoutOffset * 2 >= m_stdoutLineBuffer.size())
+    {
+        m_stdoutLineBuffer.remove(0, m_stdoutOffset);
+        m_stdoutOffset = 0;
+    }
+    else if(m_stdoutLineBuffer.size() - m_stdoutOffset > MAX_STDOUT_LINE_CHARS)
+    {
+        m_stdoutLineBuffer.clear();
+        m_stdoutOffset = 0;
+        m_stdoutLineTruncated = true;
     }
 
     emit stdOutReady(data);

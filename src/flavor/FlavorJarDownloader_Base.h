@@ -8,9 +8,9 @@
 #pragma once
 //---------------------------------------------------------------------------
 
-#include <QObject>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QObject>
 #include <QPointer>
 #include <QProcess>
 #include <functional>
@@ -21,6 +21,7 @@
 // Forward Declarations
 //---------------------------------------------------------------------------
 class NetworkTicket;
+class QTimer;
 
 //---------------------------------------------------------------------------
 // Struct Definition
@@ -45,6 +46,19 @@ class FlavorJarDownloader_Base : public QObject
 
 public:
     //-----------------------------------------------------------------------
+    // Enumerations / Limits
+    //-----------------------------------------------------------------------
+    enum class eHashPolicy
+    {
+        Required,
+        AllowUnverified
+    };
+
+    static constexpr int DEFAULT_DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+    static constexpr int DEFAULT_PROCESS_TIMEOUT_MS = 10 * 60 * 1000;
+    static constexpr qint64 MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
+
+    //-----------------------------------------------------------------------
     // Public Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit FlavorJarDownloader_Base(QObject* argp_parent = nullptr);
@@ -64,6 +78,7 @@ protected:
     // Protected Types
     //-----------------------------------------------------------------------
     using DataCallback = std::function<void(const QByteArray&)>;
+    using FailCallback = std::function<void(const QString& arg_reason, int arg_httpStatus)>;
     using DoneCallback = std::function<void()>;
     using ProcessCallback = std::function<void(int arg_exitCode)>;
 
@@ -76,25 +91,34 @@ protected:
     //-----------------------------------------------------------------------
     // Protected Functions
     //-----------------------------------------------------------------------
-    void mf_fetch(const QString& arg_url, const DataCallback& arg_onDone);
+    void mf_fetch(const QString& arg_url,
+                  const DataCallback& arg_onDone,
+                  const FailCallback& arg_onFail = {});
 
-    //Downloads to a temporary file, verifies it when a hash is given, then
-    //moves it into place
+    //Downloads to a temporary file, verifies its checksum (required unless
+    //explicitly AllowUnverified for upstreams publishing no hash), then moves
+    //it into place.
     void mf_downloadFile(const QString& arg_url,
                          const QString& arg_destination,
                          const DoneCallback& arg_onDone,
                          const QByteArray& arg_expectedHex = {},
-                         QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256);
+                         QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256,
+                         eHashPolicy arg_hashPolicy = eHashPolicy::Required);
 
     //Downloads server.jar as the last step
     void mf_downloadServerJar(const QString& arg_url,
                               const QByteArray& arg_expectedHex = {},
-                              QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256);
+                              QCryptographicHash::Algorithm arg_algorithm = QCryptographicHash::Sha256,
+                              eHashPolicy arg_hashPolicy = eHashPolicy::Required);
 
     //Runs the request's Java with the arguments, merging its output
     void mf_runJava(const QStringList& arg_arguments,
                     const QString& arg_workingDir,
-                    const ProcessCallback& arg_onFinished);
+                    const ProcessCallback& arg_onFinished,
+                    int arg_timeoutMs = -1);
+
+    void mf_setDownloadTimeoutMs(int arg_timeoutMs);
+    void mf_setProcessTimeoutMs(int arg_timeoutMs);
 
     void mf_setStatus(const QString& arg_status);
     void mf_finish();
@@ -117,6 +141,9 @@ private:
     //-----------------------------------------------------------------------
     // Private Functions
     //-----------------------------------------------------------------------
+    void mf_startDownloadTimer(quint64 arg_generation, const QString& arg_label);
+    void mf_stopDownloadTimer();
+    void mf_stopProcessTimer();
     void mf_stopActiveWork();
     bool mf_isCurrent(quint64 arg_generation) const;
 
@@ -124,8 +151,13 @@ private:
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<NetworkTicket> mp_ticket;
+    QPointer<QTimer> mp_downloadTimer;
     QPointer<QProcess> mp_process;
+    QPointer<QTimer> mp_processTimer;
+    QString m_activePartialPath;
     QString m_processOutput;
+    int m_downloadTimeoutMs = DEFAULT_DOWNLOAD_TIMEOUT_MS;
+    int m_processTimeoutMs = DEFAULT_PROCESS_TIMEOUT_MS;
     bool m_downloading = false;
     quint64 m_generation = 0;
 

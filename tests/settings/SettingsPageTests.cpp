@@ -268,3 +268,25 @@ void SettingsPageTests::settingsPage()
     QVERIFY(!fixture.exists());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
+
+void SettingsPageTests::mixedCaseThemeLoads()
+{
+    Theme theme;
+    QVERIFY(JsonThemeHandler::loadTheme(theme, "default"));
+    theme.name = "MixedCaseTheme";
+    QVERIFY(JsonThemeHandler::saveTheme(theme));
+    const QString savedPath = JsonThemeHandler::themeFilePath("MixedCaseTheme.json");
+    struct Cleanup { QString path; ~Cleanup() { QFile::remove(path); } } cleanup{savedPath};
+
+    const QStringList themes = JsonThemeHandler::getThemes();
+    QVERIFY(themes.contains("MixedCaseTheme"));
+    QVERIFY(!themes.contains("mixedcasetheme"));
+
+    Theme loadedExact;
+    QVERIFY(JsonThemeHandler::loadTheme(loadedExact, "MixedCaseTheme"));
+    QCOMPARE(loadedExact.name, QString("MixedCaseTheme"));
+
+    Theme loadedLower;
+    QVERIFY(JsonThemeHandler::loadTheme(loadedLower, "mixedcasetheme"));
+    QCOMPARE(loadedLower.name, QString("MixedCaseTheme"));
+}

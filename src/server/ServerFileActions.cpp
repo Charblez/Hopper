@@ -9,12 +9,73 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QObject>
+#include <QSet>
 #include <algorithm>
 
 #include "../core/Logging.h"
 #include "../properties/ServerPropertiesFile.h"
 #include "../server/JsonServerMetadataHandler.h"
 #include "../server/Server.h"
+
+//---------------------------------------------------------------------------
+// Internal Helpers
+//---------------------------------------------------------------------------
+namespace
+{
+    bool sf_isReservedWindowsName(const QString& arg_name)
+    {
+        const qsizetype dot = arg_name.indexOf('.');
+        QString stem = (dot >= 0 ? arg_name.left(dot) : arg_name).toLower();
+        while(stem.endsWith(' ')) stem.chop(1);
+        static const QSet<QString> reserved = {
+            "con", "prn", "aux", "nul",
+            "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+            "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"
+        };
+        return reserved.contains(stem);
+    }
+
+    bool sf_isProtectedServerFolder(const QString& arg_name)
+    {
+        static const QSet<QString> protectedFolders = {
+            "plugins", "mods", "config", "defaultconfigs", "logs",
+            "libraries", "versions", "cache", "crash-reports", "debug",
+            "bundler", "backups", "scripts", "kubejs", "local",
+            "essential", ".fabric", ".mixin.out", ".hopper_modpack",
+            "meta-inf", "server-resource-packs"
+        };
+        return protectedFolders.contains(arg_name.toLower());
+    }
+
+    bool sf_isSafeWorldName(const QString& arg_levelName)
+    {
+        if(arg_levelName.isEmpty() || QDir::isAbsolutePath(arg_levelName)) return false;
+        if(arg_levelName.endsWith('.') || arg_levelName.endsWith(' ')) return false;
+
+        for(const QChar ch : arg_levelName)
+        {
+            const ushort code = ch.unicode();
+            if(code < 0x20 || ch == '/' || ch == '\\' || ch == ':' || ch == '<'
+               || ch == '>' || ch == '"' || ch == '|' || ch == '?' || ch == '*')
+                return false;
+        }
+
+        QString normalized = arg_levelName;
+        while(normalized.endsWith('.') || normalized.endsWith(' ')) normalized.chop(1);
+        if(normalized.isEmpty() || normalized == "." || normalized == "..") return false;
+        if(sf_isReservedWindowsName(normalized) || sf_isProtectedServerFolder(normalized)) return false;
+        return true;
+    }
+
+    bool sf_isSamePath(const QString& arg_left, const QString& arg_right)
+    {
+#ifdef Q_OS_WIN
+        return QDir::cleanPath(arg_left).compare(QDir::cleanPath(arg_right), Qt::CaseInsensitive) == 0;
+#else
+        return QDir::cleanPath(arg_left) == QDir::cleanPath(arg_right);
+#endif
+    }
+}
 
 //---------------------------------------------------------------------------
 // Public Functions
@@ -39,8 +100,22 @@ bool ServerFileActions::createServerFolder(const QDir& arg_serversDir, const QSt
     }
 
     const QStringList servers = arg_serversDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    if(servers.contains(arg_folderName, Qt::CaseInsensitive))
+    for(const QString& existingName : servers)
     {
+        if(existingName.compare(arg_folderName, Qt::CaseInsensitive) != 0) continue;
+
+        QDir existingDir(arg_serversDir.filePath(existingName));
+        if(existingDir.exists(INCOMPLETE_MARKER) && !existingDir.exists("metadata.json"))
+        {
+            if(existingDir.removeRecursively())
+            {
+                qCWarning(SERVER) << "Removed incomplete server folder before recreating:" << existingName;
+                break;
+            }
+            arg_error = "Previous incomplete server folder could not be removed";
+            return false;
+        }
+
         arg_error = "Server already exists";
         return false;
     }
@@ -51,6 +126,18 @@ bool ServerFileActions::createServerFolder(const QDir& arg_serversDir, const QSt
         return false;
     }
     return true;
+}
+
+void ServerFileActions::removeOrMarkIncomplete(const QDir& arg_serverDir, const QString& arg_serverName)
+{
+    QDir dir(arg_serverDir);
+    if(dir.removeRecursively()) return;
+
+    qCWarning(SERVER) << "Failed to cleanup server folder for" << arg_serverName << "- marking incomplete";
+    if(!arg_serverDir.exists()) return;
+    QFile marker(arg_serverDir.filePath(INCOMPLETE_MARKER));
+    if(!marker.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        qCWarning(SERVER) << "Failed to write incomplete marker for" << arg_serverName << ":" << marker.errorString();
 }
 
 bool ServerFileActions::rename(Server& arg_server, const QString& arg_name, QString& arg_error)
@@ -146,28 +233,67 @@ bool ServerFileActions::resetWorld(const QDir& arg_serverDir, QString& arg_error
         return false;
     }
 
-    const QString serverPath = QDir::cleanPath(arg_serverDir.absolutePath());
-    const QString worldPath = QDir::cleanPath(arg_serverDir.absoluteFilePath(levelName));
-    const QString relativeWorldPath = QDir(serverPath).relativeFilePath(worldPath);
-    if(relativeWorldPath.isEmpty() || relativeWorldPath == "."
-       || QDir::isAbsolutePath(relativeWorldPath) || relativeWorldPath == ".."
-       || relativeWorldPath.startsWith("../") || relativeWorldPath.startsWith("..\\"))
+    if(!sf_isSafeWorldName(levelName))
     {
-        arg_error = QObject::tr("The configured world path is unsafe.");
+        arg_error = QObject::tr("The configured world name is unsafe.");
         return false;
     }
 
-    QDir world(worldPath);
-    if(!world.exists())
+    const QString serverPath = QDir::cleanPath(arg_serverDir.absolutePath());
+    const QString canonicalServer = QFileInfo(serverPath).canonicalFilePath();
+    if(canonicalServer.isEmpty())
+    {
+        arg_error = QObject::tr("The server folder could not be resolved.");
+        return false;
+    }
+
+    //Validate all targets (including Paper/Spigot Nether and End folders) before deleting anything
+    const QStringList candidates = {levelName, levelName + "_nether", levelName + "_the_end"};
+    QStringList toRemove;
+    for(const QString& candidate : candidates)
+    {
+        if(!sf_isSafeWorldName(candidate))
+        {
+            arg_error = QObject::tr("The configured world path is unsafe.");
+            return false;
+        }
+
+        const QString worldPath = QDir::cleanPath(arg_serverDir.absoluteFilePath(candidate));
+        if(QDir(serverPath).relativeFilePath(worldPath) != candidate)
+        {
+            arg_error = QObject::tr("The configured world path is unsafe.");
+            return false;
+        }
+
+        const QFileInfo info(worldPath);
+        if(info.isSymLink())
+        {
+            arg_error = QObject::tr("The configured world path is unsafe.");
+            return false;
+        }
+        if(!info.exists()) continue;
+        if(!info.isDir() || !sf_isSamePath(QFileInfo(info.canonicalFilePath()).path(), canonicalServer))
+        {
+            arg_error = QObject::tr("The configured world path is unsafe.");
+            return false;
+        }
+
+        toRemove.append(candidate);
+    }
+
+    if(toRemove.isEmpty())
     {
         arg_error = QObject::tr("No generated world was found.");
         return false;
     }
 
-    if(!world.removeRecursively())
+    for(const QString& candidate : std::as_const(toRemove))
     {
-        arg_error = QObject::tr("The world folder could not be removed.");
-        return false;
+        if(!QDir(arg_serverDir.absoluteFilePath(candidate)).removeRecursively())
+        {
+            arg_error = QObject::tr("The world folder \"%1\" could not be removed.").arg(candidate);
+            return false;
+        }
     }
     return true;
 }

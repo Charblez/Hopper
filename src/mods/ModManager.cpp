@@ -36,6 +36,7 @@ ModManager::ModManager(QObject* argp_parent)
     QObject::connect(mp_installer, &ModInstaller::finished, this, &ModManager::installFinished);
     QObject::connect(mp_installer, &ModInstaller::modsChanged, this, &ModManager::modsChanged);
     QObject::connect(mp_installer, &ModInstaller::errorOccurred, this, &ModManager::errorOccurred);
+    QObject::connect(mp_installer, &ModInstaller::projectInstallFailed, this, &ModManager::projectInstallFailed);
     QObject::connect(mp_installer, &ModInstaller::modpackInstalled, this, &ModManager::modpackInstalled);
     QObject::connect(mp_updateChecker, &ModUpdateChecker::checkingChanged, this, &ModManager::checkingUpdatesChanged);
     QObject::connect(mp_metadataEnricher, &ModMetadataEnricher::modsChanged, this, &ModManager::modsChanged);
@@ -57,12 +58,14 @@ void ModManager::installProject(const QString& arg_projectId,
 
     if(mp_installer->modpackActive())
     {
+        emit projectInstallFailed(arg_projectId);
         emit errorOccurred(tr("Wait for the modpack install to finish"));
         return;
     }
 
     if(ModSource::isCurseForge(arg_source) && !CurseForgeApi::hasApiKey())
     {
+        emit projectInstallFailed(arg_projectId);
         emit errorOccurred(tr("Add a CurseForge API key in Settings to download from CurseForge"));
         return;
     }
@@ -88,6 +91,12 @@ void ModManager::installModpack(const QString& arg_projectId, const QString& arg
 
 void ModManager::setModEnabled(const QString& arg_fileName, bool arg_enabled)
 {
+    if(mf_serverBusy())
+    {
+        emit errorOccurred(tr("Stop the server before changing mods"));
+        return;
+    }
+
     const QString dir = mp_installedModel->contentDirPath();
     if(dir.isEmpty() || arg_fileName.isEmpty()) return;
 
@@ -110,6 +119,12 @@ void ModManager::setModEnabled(const QString& arg_fileName, bool arg_enabled)
 
 void ModManager::deleteMod(const QString& arg_fileName)
 {
+    if(mf_serverBusy())
+    {
+        emit errorOccurred(tr("Stop the server before changing mods"));
+        return;
+    }
+
     const QString dir = mp_installedModel->contentDirPath();
     if(dir.isEmpty() || arg_fileName.isEmpty()) return;
 
@@ -119,7 +134,9 @@ void ModManager::deleteMod(const QString& arg_fileName)
         return;
     }
 
-    ModSidecar::removeEntry(dir, ModSidecar::baseFileName(arg_fileName));
+    QString sidecarError;
+    if(!ModSidecar::removeEntry(dir, ModSidecar::baseFileName(arg_fileName), &sidecarError))
+        emit errorOccurred(sidecarError);
     mp_installedModel->refresh();
     emit modsChanged();
 }
@@ -179,6 +196,11 @@ void ModManager::resolveConflict(const QString& arg_keepFileName,
                                  const QString& arg_action)
 {
     Q_UNUSED(arg_keepFileName)
+    if(mf_serverBusy())
+    {
+        emit errorOccurred(tr("Stop the server before changing mods"));
+        return;
+    }
 
     const QString dir = mp_installedModel->contentDirPath();
     if(dir.isEmpty()) return;
@@ -189,7 +211,11 @@ void ModManager::resolveConflict(const QString& arg_keepFileName,
         if(arg_action == "delete")
         {
             if(QFile::remove(contentDir.absoluteFilePath(other)))
-                ModSidecar::removeEntry(dir, ModSidecar::baseFileName(other));
+            {
+                QString sidecarError;
+                if(!ModSidecar::removeEntry(dir, ModSidecar::baseFileName(other), &sidecarError))
+                    emit errorOccurred(sidecarError);
+            }
             else emit errorOccurred(tr("Couldn't delete %1").arg(other));
         }
         else if(ModSidecar::baseFileName(other) == other
@@ -202,6 +228,24 @@ void ModManager::resolveConflict(const QString& arg_keepFileName,
 
     mp_installedModel->refresh();
     emit modsChanged();
+}
+
+bool ModManager::mf_serverBusy() const
+{
+    if(mp_installer->modpackActive()) return true;
+    if(!mp_server) return false;
+    if(mp_server->modpackInstalling()) return true;
+
+    switch(mp_server->status())
+    {
+        case Server::STARTING:
+        case Server::RUNNING:
+        case Server::STOPPING:
+        case Server::GENERATING:
+            return true;
+        default:
+            return false;
+    }
 }
 
 //---------------------------------------------------------------------------

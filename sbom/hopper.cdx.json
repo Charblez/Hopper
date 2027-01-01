@@ -122,7 +122,14 @@
       "bom-ref": "forge-installers",
       "name": "Forge and NeoForge installers",
       "scope": "excluded",
-      "description": "Not shipped. Downloaded from their Maven repositories and launched when such a server is created. No published checksum is verified."
+      "description": "Not shipped. Downloaded from their Maven repositories and launched when such a server is created. Verified against Maven .sha256 sidecars (or .sha1 when .sha256 returns HTTP 404); fails closed if missing or mismatched."
+    },
+    {
+      "type": "application",
+      "bom-ref": "secret-tool",
+      "name": "secret-tool (libsecret)",
+      "scope": "excluded",
+      "description": "Not shipped. Optional OS-provided CLI used on Linux to store the CurseForge API key in the keyring without plaintext fallback. Windows uses Credential Manager (advapi32) and macOS uses Keychain (Security.framework)."
     },
     {
       "type": "application",

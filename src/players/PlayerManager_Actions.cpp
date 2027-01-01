@@ -5,6 +5,7 @@
 #include "PlayerManager.h"
 //---------------------------------------------------------------------------
 
+#include "src/players/PlayerActivity.h"
 #include "src/players/PlayerCommands.h"
 #include "src/players/PlayerIdentity.h"
 #include "src/properties/ServerPropertiesFile.h"
@@ -15,6 +16,7 @@
 //---------------------------------------------------------------------------
 #define CONFIRM_TIMEOUT_MS 5000
 #define DEFAULT_OP_LEVEL "4"
+#define MAX_INCREMENTAL_ONLINE_DELTA 64
 
 //---------------------------------------------------------------------------
 // Invokable Functions
@@ -78,7 +80,7 @@ void PlayerManager::mf_perform(const Action& arg_action)
         emit actionFinished(false, error);
         return;
     }
-    mf_readFiles();
+    mf_refreshAfterEdit();
     emit actionFinished(true, mf_doneText(arg_action));
 }
 
@@ -221,4 +223,101 @@ void PlayerManager::mf_giveUpWaiting()
 {
     mf_setPending({});
     emit actionFinished(false, tr("The server didn't confirm the change. Check the console."));
+}
+
+//---------------------------------------------------------------------------
+// Incremental Updates
+//---------------------------------------------------------------------------
+void PlayerManager::mf_onChatChanged(const QString& arg_playerName)
+{
+    if(m_selectedKey.isEmpty()) return;
+    const PlayerRecord* p_selected = mp_players->find(m_selectedKey);
+    if(p_selected && p_selected->name.compare(arg_playerName, Qt::CaseInsensitive) == 0)
+        emit selectedChanged();
+}
+
+void PlayerManager::mf_onOnlineChanged(const QStringList& arg_names)
+{
+    if(!mp_server) return;
+    if(arg_names.size() > MAX_INCREMENTAL_ONLINE_DELTA)
+    {
+        m_rebuildTimer.start();
+        return;
+    }
+
+    const PlayerRecord* p_selected = m_selectedKey.isEmpty() ? nullptr : mp_players->find(m_selectedKey);
+    const QString selectedName = p_selected ? p_selected->name : QString();
+    QList<PlayerRecord> updates;
+    updates.reserve(arg_names.size());
+    bool touchesSelected = false;
+    for(const QString& name : arg_names)
+    {
+        PlayerRecord record = mf_buildRecordForName(name);
+        if(!m_selectedKey.isEmpty()
+           && (record.key() == m_selectedKey
+               || (!selectedName.isEmpty() && selectedName.compare(name, Qt::CaseInsensitive) == 0)))
+            touchesSelected = true;
+        updates.append(record);
+    }
+
+    mp_players->updatePlayers(updates);
+    if(touchesSelected) emit selectedChanged();
+    mf_finishConfirmed();
+}
+
+void PlayerManager::mf_onSkinReady(const QString& arg_uuid)
+{
+    const PlayerSkins::Skin skin = mp_skins->skin(arg_uuid);
+    if(mp_players->updateSkin(arg_uuid, skin.url, skin.slim) && m_selectedKey == arg_uuid)
+        emit selectedChanged();
+}
+
+PlayerRecord PlayerManager::mf_buildRecordForName(const QString& arg_name) const
+{
+    PlayerActivity* p_activity = mp_server->playerActivity();
+    const QString activityUuid = p_activity->uuidOf(arg_name);
+    const PlayerRecord* p_existing = activityUuid.isEmpty() ? nullptr : mp_players->find(activityUuid);
+    if(!p_existing) p_existing = mp_players->findByName(arg_name);
+
+    PlayerRecord record = p_existing ? *p_existing : PlayerRecord();
+    if(record.name.isEmpty()) record.name = arg_name;
+    if(record.uuid.isEmpty()) record.uuid = activityUuid;
+
+    if(!p_existing)
+    {
+        const auto matches = [&record](const PlayerListFile::Entry& arg_entry)
+        {
+            if(!record.uuid.isEmpty() && !arg_entry.uuid.isEmpty()) return record.uuid == arg_entry.uuid;
+            return arg_entry.name.compare(record.name, Qt::CaseInsensitive) == 0;
+        };
+        for(const PlayerListFile::Entry& entry : m_lists.ops)
+            if(matches(entry)) { record.op = true; break; }
+        for(const PlayerListFile::Entry& entry : m_lists.whitelisted)
+            if(matches(entry)) { record.whitelisted = true; break; }
+        const QDateTime now = QDateTime::currentDateTime();
+        for(const PlayerListFile::Entry& entry : m_lists.banned)
+        {
+            if(matches(entry) && (!entry.expires.isValid() || entry.expires > now))
+            {
+                record.banned = true;
+                record.banReason = entry.reason;
+                break;
+            }
+        }
+        if(!record.uuid.isEmpty()) record.lastSeen = m_lists.lastPlayed.value(record.uuid);
+    }
+
+    if(const PlayerHistory::Entry* p_hist = p_activity->history().find(record.uuid, record.name))
+    {
+        record.firstSeen = p_hist->firstSeen;
+        if(!record.lastSeen.isValid() || p_hist->lastSeen > record.lastSeen) record.lastSeen = p_hist->lastSeen;
+        record.playSeconds = p_hist->playSeconds;
+    }
+
+    record.sessionStart = p_activity->sessionStart(arg_name);
+    record.online = record.sessionStart.isValid();
+    const PlayerSkins::Skin skin = mp_skins->skin(record.uuid);
+    record.skin = skin.url;
+    record.slimSkin = skin.slim;
+    return record;
 }

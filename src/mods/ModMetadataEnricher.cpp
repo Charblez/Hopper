@@ -268,6 +268,42 @@ void ModMetadataEnricher::mf_pumpProjectLookup()
     });
 }
 
+int ModMetadataEnricher::applyMatches(QJsonObject* argp_files,
+                                      const QHash<QString, QJsonObject>& arg_versionsByFile,
+                                      const QHash<QString, QJsonObject>& arg_projects)
+{
+    if(!argp_files) return 0;
+
+    int enriched = 0;
+    for(auto it = arg_versionsByFile.constBegin(); it != arg_versionsByFile.constEnd(); ++it)
+    {
+        const QJsonObject version = it.value();
+        const QString projectId = version.value("project_id").toString();
+        if(projectId.isEmpty()) continue;
+
+        QJsonObject entry = argp_files->value(it.key()).toObject();
+        if(ModSource::isCurseForge(entry.value("source").toString())) continue;
+
+        entry["source"] = QString::fromLatin1(ModrinthApi::SOURCE_NAME);
+        entry["projectId"] = projectId;
+        entry["versionId"] = version.value("id").toString();
+        entry["version"] = version.value("version_number").toString();
+
+        const QJsonObject project = arg_projects.value(projectId);
+        if(!project.isEmpty())
+        {
+            entry["name"] = project.value("title").toString();
+            entry["slug"] = project.value("slug").toString();
+            entry["iconUrl"] = project.value("icon_url").toString();
+            entry["description"] = project.value("description").toString();
+        }
+
+        (*argp_files)[it.key()] = entry;
+        ++enriched;
+    }
+    return enriched;
+}
+
 void ModMetadataEnricher::mf_apply()
 {
     //Every lookup failing usually means no connection, so allow a retry
@@ -278,38 +314,20 @@ void ModMetadataEnricher::mf_apply()
         return;
     }
 
-    QJsonObject files = ModSidecar::read(dir);
-    int enriched = 0;
-    for(auto it = m_versionsByFile.constBegin(); it != m_versionsByFile.constEnd(); ++it)
+    const ModSidecar::ReadResult existing = ModSidecar::readChecked(dir, true);
+    if(!existing.ok())
     {
-        const QJsonObject version = it.value();
-        const QString projectId = version.value("project_id").toString();
-        if(projectId.isEmpty()) continue;
-
-        QJsonObject entry = files.value(it.key()).toObject();
-        if(ModSource::isCurseForge(entry.value("source").toString())) continue;
-
-        entry["source"] = QString::fromLatin1(ModrinthApi::SOURCE_NAME);
-        entry["projectId"] = projectId;
-        entry["versionId"] = version.value("id").toString();
-        entry["version"] = version.value("version_number").toString();
-
-        const QJsonObject project = m_projects.value(projectId);
-        if(!project.isEmpty())
-        {
-            entry["name"] = project.value("title").toString();
-            entry["slug"] = project.value("slug").toString();
-            entry["iconUrl"] = project.value("icon_url").toString();
-            entry["description"] = project.value("description").toString();
-        }
-
-        files[it.key()] = entry;
-        ++enriched;
+        qCWarning(FS) << "Skipping metadata enrichment for" << dir << ":" << existing.error;
+        mf_endRun(false);
+        return;
     }
 
-    if(enriched > 0 && !ModSidecar::write(dir, files))
+    QJsonObject files = existing.files;
+    const int enriched = applyMatches(&files, m_versionsByFile, m_projects);
+    QString writeError;
+    if(enriched > 0 && !ModSidecar::write(dir, files, &writeError))
     {
-        qCWarning(FS) << "Couldn't save matched Modrinth metadata to" << dir;
+        qCWarning(FS) << "Couldn't save matched Modrinth metadata to" << dir << ":" << writeError;
         mf_endRun(true);
         return;
     }

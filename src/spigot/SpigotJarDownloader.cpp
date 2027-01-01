@@ -14,6 +14,7 @@
 // Macros
 //---------------------------------------------------------------------------
 #define BUILDTOOLS_URL "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar"
+#define BUILDTOOLS_TIMEOUT_MS (15 * 60 * 1000)
 
 //---------------------------------------------------------------------------
 // Protected Functions
@@ -34,10 +35,12 @@ void SpigotJarDownloader::mf_start()
 
     const QString buildToolsPath = QDir(mf_workDir()).filePath("BuildTools.jar");
     mf_setStatus("Downloading BuildTools");
+    //Spigot's Jenkins lastSuccessfulBuild endpoint rebuilds continuously and
+    //publishes no static .sha256/.sha1 sidecar checksum; transport relies on HTTPS.
     mf_downloadFile(BUILDTOOLS_URL, buildToolsPath, [this, buildToolsPath]()
     {
         mf_runBuildTools(buildToolsPath);
-    });
+    }, {}, QCryptographicHash::Sha256, eHashPolicy::AllowUnverified);
 }
 
 //---------------------------------------------------------------------------
@@ -78,7 +81,7 @@ void SpigotJarDownloader::mf_runBuildTools(const QString& arg_buildToolsPath)
         qCDebug(SERVER) << "Spigot" << m_request.version << "built in" << m_request.serverDir.absolutePath();
         emit progress(2, 2);
         mf_finish();
-    });
+    }, BUILDTOOLS_TIMEOUT_MS);
 }
 
 QString SpigotJarDownloader::mf_workDir() const
