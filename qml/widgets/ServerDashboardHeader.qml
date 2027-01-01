@@ -96,6 +96,7 @@ ContainerRect
             source: root.server.iconPath
             serverName: root.server.name
             borderWidth: 2
+            asyncLoading: false
             opacity: root.iconHidden ? 0.0 : 1.0
         }
 
@@ -174,18 +175,20 @@ ContainerRect
 
                     Rectangle
                     {
+                        readonly property bool forwarded: shareAddress.isPublic || root.server.portForwarded
                         implicitWidth: addrBadgeText.implicitWidth + 14
                         implicitHeight: 22
                         radius: 7
-                        color: shareAddress.isPublic ? ThemeManager.goodFill : ThemeManager.surface2
+                        color: forwarded ? ThemeManager.goodFill : ThemeManager.surface2
 
                         StyledText
                         {
                             id: addrBadgeText
                             anchors.centerIn: parent
-                            text: shareAddress.isPublic ? qsTr("Public") : qsTr("LAN")
+                            text: shareAddress.isPublic ? qsTr("Public")
+                                  : root.server.portForwarded ? qsTr("Forwarded") : qsTr("LAN")
                             font: ThemeManager.captionFont
-                            color: shareAddress.isPublic ? ThemeManager.good : ThemeManager.contrastDull
+                            color: parent.forwarded ? ThemeManager.good : ThemeManager.contrastDull
                         }
                     }
 

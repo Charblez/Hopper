@@ -40,6 +40,7 @@ bool JsonServerMetadataHandler::saveMetadata(const Server &arg_server)
     metadataObj.insert("java_xms", arg_server.javaXms());
     metadataObj.insert("java_xmx", arg_server.javaXmx());
     metadataObj.insert("favorited", arg_server.favorited());
+    metadataObj.insert("port_forwarded", arg_server.portForwarded());
     metadataDoc.setObject(metadataObj);
 
     //Written atomically: a server whose metadata can't be read is no longer listed
@@ -129,6 +130,8 @@ Server *JsonServerMetadataHandler::loadMetadata(const QString &arg_cleanedServer
     p_server->setServerDir(serverDir);
     p_server->setJavaArgs(JsonUtils::stringListFromValue(obj.value("java_args")));
     p_server->setFavorited(obj.value("favorited").toBool());
+    //Optional so metadata files created before port-forward tracking keep loading
+    p_server->setPortForwarded(obj.value("port_forwarded").toBool(false));
 
     return p_server;
 }

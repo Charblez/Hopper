@@ -48,6 +48,7 @@ class Server : public QObject
     Q_PROPERTY(QColor iconPrimaryColor READ iconPrimaryColor NOTIFY iconChanged)
     Q_PROPERTY(QColor iconSecondaryColor READ iconSecondaryColor NOTIFY iconChanged)
     Q_PROPERTY(bool favorited READ favorited WRITE setFavorited NOTIFY favoritedChanged)
+    Q_PROPERTY(bool portForwarded READ portForwarded WRITE setPortForwarded NOTIFY portForwardedChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(QStringList onlinePlayers READ onlinePlayers NOTIFY onlinePlayersChanged)
     Q_PROPERTY(int onlinePlayerCount READ onlinePlayerCount NOTIFY onlinePlayersChanged)
@@ -95,6 +96,7 @@ public:
     QColor iconPrimaryColor() const;
     QColor iconSecondaryColor() const;
     bool favorited() const;
+    bool portForwarded() const;
     QString statusMessage() const;
     QStringList onlinePlayers() const;
     int onlinePlayerCount() const;
@@ -114,6 +116,7 @@ public:
     void setHasIcon(const bool arg_has);
     void refreshIcon();
     void setFavorited(const bool arg_favorited);
+    void setPortForwarded(const bool arg_forwarded);
 
     //Detail for the current status, such as installer progress
     void setStatusMessage(const QString& arg_message);
@@ -146,6 +149,7 @@ private:
     mutable QColor m_iconPrimaryColor;
     mutable QColor m_iconSecondaryColor;
     bool m_favorited = false;
+    bool m_portForwarded = false;
     QString m_statusMessage;
     QStringList m_onlinePlayers;
     bool m_modpackInstalling = false;
@@ -168,6 +172,7 @@ signals:
     void hasIconChanged();
     void iconChanged();
     void favoritedChanged();
+    void portForwardedChanged();
     void statusMessageChanged();
     void onlinePlayersChanged();
     void modpackInstallingChanged();

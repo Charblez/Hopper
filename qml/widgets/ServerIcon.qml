@@ -104,7 +104,7 @@ Item
             anchors.fill: parent
             source: root.source
             sourceSize: root._hasImage ? Qt.size(root._sourceSide, root._sourceSide) : Qt.size(0, 0)
-            asynchronous: true
+            asynchronous: root.asyncLoading
             fillMode: Image.PreserveAspectCrop
 
             scale: root.zoom ? root.zoomAmount : 1.0
@@ -171,6 +171,8 @@ Item
 
     property string source: ""
     property string serverName: ""
+    property bool asyncLoading: true
+    property int fixedSourceSize: 0
 
     property real _currentBlur: (blurEnabled && blur) ? blurAmount : 0.0
 
@@ -184,5 +186,7 @@ Item
     readonly property bool _needsLayer: _hasImage && (_useBlur || _hasRadius)
     readonly property real _logicalSize: Math.max(root.width, root.height, root.implicitWidth, root.implicitHeight)
     readonly property int _rawSourceSide: Math.ceil((_logicalSize > 0 ? _logicalSize : 64) * (Screen.devicePixelRatio || 1))
-    readonly property int _sourceSide: Math.min(256, Math.max(32, Math.ceil(_rawSourceSide / 32) * 32))
+    readonly property int _sourceSide: root.fixedSourceSize > 0
+                                       ? root.fixedSourceSize
+                                       : Math.min(256, Math.max(32, Math.ceil(_rawSourceSide / 32) * 32))
 }

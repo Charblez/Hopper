@@ -288,11 +288,7 @@ bool ServerManager::copyServerAddress(const QString& arg_id) const
 bool ServerManager::isUpnpMapped(const QString& arg_id) const { return m_networkHandler.isMapped(arg_id); }
 bool ServerManager::isUpnpBusy(const QString& arg_id) const { return m_networkHandler.isBusy(arg_id); }
 
-void ServerManager::addUpnpRule(const QString& arg_id)
-{
-    const Server* p_server = m_serverLUT.value(arg_id);
-    if(p_server) m_networkHandler.addRule(*p_server);
-}
+void ServerManager::addUpnpRule(const QString& arg_id) { if(const Server* p_s = m_serverLUT.value(arg_id)) m_networkHandler.addRule(*p_s); }
 
 void ServerManager::removeUpnpRule(const QString& arg_id) { m_networkHandler.removeRule(arg_id, m_serverLUT.value(arg_id)); }
 QString ServerManager::consoleText(const QString& arg_id) const { return m_processController.consoleText(arg_id); }
@@ -370,6 +366,8 @@ ServerManager::ServerManager(QObject *argp_parent)
     QObject::connect(&m_networkHandler, &ServerNetworkHandler::ruleFinished,
                      this, [this](const QString& arg_id, bool arg_success, const QString& arg_message)
     {
+        if(arg_success) if(Server* p_s = m_serverLUT.value(arg_id))
+        { p_s->setPortForwarded(m_networkHandler.isMapped(arg_id)); JsonServerMetadataHandler::saveMetadata(*p_s); }
         emit serverActionFinished(arg_id, "upnp", arg_success, arg_message);
     });
 }

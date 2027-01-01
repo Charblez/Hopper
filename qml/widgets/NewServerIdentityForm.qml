@@ -61,9 +61,9 @@ StyledRowLayout
 
     ServerIcon
     {
-        Layout.alignment: Qt.AlignTop
-        Layout.preferredHeight: 58
-        Layout.preferredWidth: 58
+        Layout.alignment: Qt.AlignVCenter
+        Layout.preferredHeight: 92
+        Layout.preferredWidth: 92
         borderWidth: 2
         serverName: serverNameTF.text
         source: root.iconUrl
@@ -72,6 +72,7 @@ StyledRowLayout
     StyledColumnLayout /* Name */
     {
         Layout.fillWidth: true
+        Layout.alignment: Qt.AlignVCenter
         spacing: 4
 
         StyledText

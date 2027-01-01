@@ -65,31 +65,34 @@ void NewServerPopupTests::newServerPopup()
     click("newServerAdvancedButton");
     QTRY_VERIFY(!visible("newServerMaxRam"));
 
-    for(const char* flavor : {"Paper", "Purpur", "Spigot", "Fabric", "Forge", "NeoForge"})
-        QVERIFY2(findObject(popup.data(), QString("flavorButton") + flavor), flavor);
+    //Every flavor is visible directly across 3 rows: Vanilla, Mods, Plugins
+    for(const char* flavor : {"Vanilla", "Paper", "Purpur", "Spigot", "Fabric", "Forge", "NeoForge"})
+        QVERIFY2(visible(QString("flavorButton") + flavor), flavor);
+
+    const auto itemY = [&](const char* name) {
+        auto* button = qobject_cast<QQuickItem*>(findObject(popup.data(), name));
+        return button ? button->mapToItem(window.contentItem(), QPointF(0, 0)).y() : -1.0;
+    };
+    QVERIFY(itemY("flavorButtonVanilla") < itemY("flavorButtonFabric"));
+    QVERIFY(qAbs(itemY("flavorButtonFabric") - itemY("flavorButtonForge")) < 2.0);
+    QVERIFY(qAbs(itemY("flavorButtonForge") - itemY("flavorButtonNeoForge")) < 2.0);
+    QVERIFY(itemY("flavorButtonFabric") < itemY("flavorButtonPaper"));
+    QVERIFY(qAbs(itemY("flavorButtonPaper") - itemY("flavorButtonPurpur")) < 2.0);
+    QVERIFY(qAbs(itemY("flavorButtonPurpur") - itemY("flavorButtonSpigot")) < 2.0);
 
     auto* versionCombo = findObject(popup.data(), "newServerVersionCombo");
     QVERIFY(versionCombo);
     QTRY_COMPARE(versionCombo->property("count").toInt(), 2); //Snapshots hidden
     capture(window, "new-server-vanilla");
 
-    QVERIFY(!visible("flavorButtonPaper"));
-    QVERIFY(!visible("flavorButtonFabric"));
-
-    click("serverTypeMods");
-    QTRY_COMPARE(popup->property("_flavor").toInt(), int(FlavorInfo::FABRIC));
-    QTRY_VERIFY(visible("flavorButtonNeoForge"));
-    QVERIFY(!visible("flavorButtonPaper"));
     click("flavorButtonNeoForge");
     QTRY_COMPARE(popup->property("_flavor").toInt(), int(FlavorInfo::NEOFORGE));
 
-    click("serverTypePlugins");
+    click("flavorButtonPaper");
     QTRY_COMPARE(popup->property("_flavor").toInt(), int(FlavorInfo::PAPER));
     auto* secondaryCombo = qobject_cast<QQuickItem*>(findObject(popup.data(), "newServerSecondaryCombo"));
     QVERIFY(secondaryCombo);
     QTRY_VERIFY(secondaryCombo->isVisible());
-    QVERIFY(visible("flavorButtonPurpur") && visible("flavorButtonSpigot"));
-    QVERIFY(!visible("flavorButtonNeoForge"));
 
     //The name is only complained about once one was typed
     auto* name = findObject(popup.data(), "newServerName");

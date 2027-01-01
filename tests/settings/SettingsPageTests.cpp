@@ -186,6 +186,16 @@ void SettingsPageTests::settingsPage()
     QCOMPARE(model->rowCount(), 1);
     auto* server = model->data(model->index(0, 0), model->roleNames().key("modelData")).value<Server*>();
     QVERIFY(server);
+    QVERIFY(!server->portForwarded());
+    server->setStatus(Server::STOPPED);
+
+    //port_forwarded defaults to false for older metadata.json and persists on save/reload
+    server->setPortForwarded(true);
+    servers.updateServerMetadata(server->id());
+    servers.reset();
+    server = model->data(model->index(0, 0), model->roleNames().key("modelData")).value<Server*>();
+    QVERIFY(server);
+    QVERIFY(server->portForwarded());
     server->setStatus(Server::STOPPED);
 
     // General-tab backend actions validate input, update metadata/icons,

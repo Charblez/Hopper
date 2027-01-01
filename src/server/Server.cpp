@@ -63,6 +63,7 @@ QColor Server::iconSecondaryColor() const
 }
 
 bool Server::favorited() const { return m_favorited; }
+bool Server::portForwarded() const { return m_portForwarded; }
 QString Server::statusMessage() const { return m_statusMessage; }
 QStringList Server::onlinePlayers() const { return m_onlinePlayers; }
 int Server::onlinePlayerCount() const { return m_onlinePlayers.size(); }
@@ -185,6 +186,15 @@ void Server::setFavorited(const bool arg_favorited)
     {
         m_favorited = arg_favorited;
         emit favoritedChanged();
+    }
+}
+
+void Server::setPortForwarded(const bool arg_forwarded)
+{
+    if(arg_forwarded != m_portForwarded)
+    {
+        m_portForwarded = arg_forwarded;
+        emit portForwardedChanged();
     }
 }
 

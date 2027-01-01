@@ -53,18 +53,20 @@ DashboardCard
 
         Rectangle
         {
+            readonly property bool forwarded: root._upnpMapped || root.server.portForwarded
             implicitWidth: upnpBadge.implicitWidth + 16
             implicitHeight: 22
             radius: 11
-            color: root._upnpMapped ? ThemeManager.goodFill : ThemeManager.surface2
+            color: forwarded ? ThemeManager.goodFill : ThemeManager.surface2
 
             StyledText
             {
                 id: upnpBadge
+                objectName: "networkForwardBadge"
                 anchors.centerIn: parent
                 font: ThemeManager.captionFont
-                text: root._upnpMapped ? qsTr("Port Forwarded") : qsTr("LAN Only")
-                color: root._upnpMapped ? ThemeManager.good : ThemeManager.contrastDull
+                text: parent.forwarded ? qsTr("Port Forwarded") : qsTr("LAN Only")
+                color: parent.forwarded ? ThemeManager.good : ThemeManager.contrastDull
             }
         }
     ]
@@ -139,6 +141,30 @@ DashboardCard
                 text: qsTr("Lets players outside your network join (UPnP)")
             }
         }
+
+        StyledCheckBox /* Manual Port Forward Tracking */
+        {
+            id: manualPortForwardCheck
+            objectName: "manualPortForwardCheck"
+            Layout.fillWidth: true
+            implicitHeight: ThemeManager.fieldHeightPx
+            text: qsTr("Port forwarded manually")
+            checked: root.server.portForwarded
+            enabled: !root._upnpMapped && !root._upnpBusy
+            onClicked:
+            {
+                root.server.portForwarded = checked
+                ServerManager.updateServerMetadata(root.server.id)
+            }
+
+            StyledToolTip
+            {
+                visible: parent.hovered
+                text: root._upnpMapped
+                      ? qsTr("Managed automatically while UPnP port forwarding is active")
+                      : qsTr("Track that you configured port forwarding on your router")
+            }
+        }
     }
 
     VerticalSpacer { visible: root.wide }
@@ -168,6 +194,16 @@ DashboardCard
                 font: ThemeManager.subheadingFont
                 text: shareAddress.address.length > 0 ? shareAddress.address : qsTr("Unavailable")
                 color: shareAddress.address.length > 0 ? ThemeManager.contrast : ThemeManager.contrastDull
+            }
+
+            StyledText
+            {
+                visible: root.server.portForwarded && !shareAddress.isPublic
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font: ThemeManager.captionFont
+                color: ThemeManager.contrastDull
+                text: qsTr("Marked as forwarded. Share your public IP with this port for outside players.")
             }
         }
 

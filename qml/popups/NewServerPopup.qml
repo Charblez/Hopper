@@ -89,7 +89,7 @@ StyledPopup
     id: root
     width: 600
     height: Math.min(implicitHeight, parent ? parent.height - 24 : implicitHeight)
-    padding: 16
+    padding: 14
     //Pick up defaults changed in Settings since the last open
     onAboutToShow: reset()
     Component.onCompleted: reset()
@@ -105,7 +105,7 @@ StyledPopup
     StyledColumnLayout
     {
         anchors.fill: parent
-        spacing: ThemeManager.contentSpacingPx * 1.5
+        spacing: ThemeManager.contentSpacingPx
 
         StyledRowLayout /* Title & Start Over */
         {
@@ -140,7 +140,7 @@ StyledPopup
             {
                 id: form
                 width: scroll.availableWidth
-                spacing: ThemeManager.contentSpacingPx * 1.5
+                spacing: ThemeManager.contentSpacingPx
 
                 NewServerIdentityForm
                 {
@@ -193,6 +193,7 @@ StyledPopup
                 StyledText /* Build Problem */
                 {
                     Layout.fillWidth: true
+                    visible: text.length > 0
                     wrapMode: Text.WordWrap
                     font: ThemeManager.captionFont
                     color: ThemeManager.warning
