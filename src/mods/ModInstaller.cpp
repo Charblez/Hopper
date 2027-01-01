@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonObject>
+#include <QThread>
 
 #include "InstalledModsModel.h"
 #include "ModFileDownloader.h"
@@ -30,9 +31,12 @@ ModInstaller::ModInstaller(InstalledModsModel* argp_installedModel, QObject* arg
 ModInstaller::~ModInstaller()
 {
     ++m_generation;
+    if(m_modpackCancel) m_modpackCancel->store(true, std::memory_order_relaxed);
     if(mp_ticket) mp_ticket->cancel();
     mp_downloader->cancel();
     mf_discardModpackFiles();
+    if(mp_modpackThread && mp_modpackThread->isRunning()) mp_modpackThread->wait(3000);
+    if(mp_modpackServer) mp_modpackServer->setModpackInstalling(false);
 }
 
 //---------------------------------------------------------------------------
@@ -40,6 +44,19 @@ ModInstaller::~ModInstaller()
 //---------------------------------------------------------------------------
 void ModInstaller::enqueue(const ModResolveTask& arg_task)
 {
+    if(m_modpack.active || m_modpackWorkers > 0)
+    {
+        mf_emitProjectFailure(arg_task.projectId.isEmpty() ? arg_task.id : arg_task.projectId);
+        emit errorOccurred(tr("Wait for the modpack install to finish"));
+        return;
+    }
+    if(mf_serverBusy())
+    {
+        mf_emitProjectFailure(arg_task.projectId.isEmpty() ? arg_task.id : arg_task.projectId);
+        emit errorOccurred(tr("Stop the server before changing mods"));
+        return;
+    }
+
     //Counters persist for display until the next run starts
     if(!m_active)
     {
@@ -64,11 +81,13 @@ void ModInstaller::enqueueUpdate(const ModResolveTask& arg_task)
 void ModInstaller::cancel()
 {
     ++m_generation;
+    if(m_modpackCancel) m_modpackCancel->store(true, std::memory_order_relaxed);
     if(mp_ticket) mp_ticket->cancel();
     mp_downloader->cancel();
 
     mf_discardModpackFiles();
     m_modpack = ModpackState();
+    mf_releaseModpackLock();
 
     m_phase = ePhase::IDLE;
     m_resolveQueue.clear();
@@ -173,6 +192,14 @@ void ModInstaller::mf_watchResolveTicket(NetworkTicket* argp_ticket)
 
 void ModInstaller::mf_beginDownload(const ModDownloadTask& arg_task)
 {
+    if(mf_serverBusy())
+    {
+        m_phase = ePhase::DOWNLOAD;
+        m_currentDownload = arg_task;
+        mf_onInstallError(tr("Stop the server before changing files"));
+        return;
+    }
+
     //Pack files carry their own target; everything else lands in mods/plugins
     QString savePath = arg_task.destPath;
     if(savePath.isEmpty())
@@ -180,6 +207,7 @@ void ModInstaller::mf_beginDownload(const ModDownloadTask& arg_task)
         const QString dir = mp_installedModel->contentDirPath();
         if(dir.isEmpty() || !QDir().mkpath(dir))
         {
+            mf_emitProjectFailure(arg_task.projectId);
             emit errorOccurred(tr("No content folder available for this server"));
             mf_pump();
             return;
@@ -226,7 +254,11 @@ void ModInstaller::mf_onResolveReply(const QByteArray& arg_data)
 
     QString error;
     const QJsonObject release = ModInstallTasks::release(arg_data, m_currentResolve, &error);
-    if(!error.isEmpty()) emit errorOccurred(error);
+    if(!error.isEmpty())
+    {
+        mf_emitProjectFailure(m_currentResolve.projectId.isEmpty() ? m_currentResolve.id : m_currentResolve.projectId);
+        emit errorOccurred(error);
+    }
     else mf_queueRelease(release, m_currentResolve);
 
     mf_pump();
@@ -251,8 +283,11 @@ void ModInstaller::mf_onDownloadWritten()
                                   && QDir::cleanPath(QFileInfo(m_currentDownload.destPath).absolutePath())
                                          == QDir::cleanPath(contentDir));
     if(inContentDir && !m_currentDownload.projectId.isEmpty())
-        ModSidecar::setEntry(contentDir, m_currentDownload.fileName, m_currentDownload.sidecarEntry());
-
+    {
+        QString sidecarError;
+        if(!ModSidecar::setEntry(contentDir, m_currentDownload.fileName, m_currentDownload.sidecarEntry(), &sidecarError))
+            emit errorOccurred(sidecarError);
+    }
     const QString replaceFileName = m_currentDownload.replaceFileName;
     if(!replaceFileName.isEmpty() && replaceFileName != m_currentDownload.fileName)
     {
@@ -260,9 +295,10 @@ void ModInstaller::mf_onDownloadWritten()
         QFile replaced(QDir(contentDir).absoluteFilePath(replaceFileName));
         if(replaced.exists() && !replaced.remove())
             qCWarning(FS) << "Couldn't remove" << replaced.fileName() << "after updating it:" << replaced.errorString();
-        if(replaceBase != m_currentDownload.fileName) ModSidecar::removeEntry(contentDir, replaceBase);
+        QString sidecarError;
+        if(replaceBase != m_currentDownload.fileName && !ModSidecar::removeEntry(contentDir, replaceBase, &sidecarError))
+            emit errorOccurred(sidecarError);
     }
-
     m_completed += 1;
     mp_installedModel->refresh();
     emit modsChanged();
@@ -274,30 +310,26 @@ void ModInstaller::mf_onInstallError(const QString& arg_error)
 {
     const ePhase phase = m_phase;
     m_phase = ePhase::IDLE;
-
-    //Without the pack itself nothing else can follow
     if(phase == ePhase::MODPACK_RESOLVE || phase == ePhase::MODPACK_RESOLVE_FILES
        || (phase == ePhase::DOWNLOAD && m_currentDownload.isPackArchive))
     {
         mf_failModpack(arg_error);
         return;
     }
-
-    //Names for blocked files are a nicety; keep going without them
     if(phase == ePhase::MODPACK_BLOCKED_LOOKUP)
     {
         qCWarning(NETWORK) << "Couldn't look up blocked CurseForge mods:" << arg_error;
         mf_pump();
         return;
     }
-
-    //A failed download still counts as done so the queue doesn't stall
-    if(phase == ePhase::DOWNLOAD)
+    if(phase == ePhase::RESOLVE_PROJECT || phase == ePhase::RESOLVE_VERSION)
+        mf_emitProjectFailure(m_currentResolve.projectId.isEmpty() ? m_currentResolve.id : m_currentResolve.projectId);
+    else if(phase == ePhase::DOWNLOAD)
     {
+        mf_emitProjectFailure(m_currentDownload.projectId);
         m_completed += 1;
         emit stateChanged();
     }
-
     emit errorOccurred(tr("Install failed: %1").arg(arg_error));
     mf_pump();
 }
@@ -311,6 +343,7 @@ void ModInstaller::mf_queueRelease(const QJsonObject& arg_release, const ModReso
     const ModDownloadTask task = ModInstallTasks::download(arg_release, arg_context, &error);
     if(!error.isEmpty())
     {
+        mf_emitProjectFailure(projectId);
         emit errorOccurred(error);
         return;
     }
@@ -343,6 +376,7 @@ void ModInstaller::mf_finishInstallRun()
     const QString title = m_modpack.title;
     const QVariantList blocked = m_modpack.blocked;
     m_modpack = ModpackState();
+    mf_releaseModpackLock();
 
     m_active = false;
     m_currentName.clear();
@@ -350,4 +384,9 @@ void ModInstaller::mf_finishInstallRun()
 
     if(wasModpack) emit modpackInstalled(title, blocked);
     else emit finished();
+}
+
+void ModInstaller::mf_emitProjectFailure(const QString& arg_projectId)
+{
+    if(!arg_projectId.isEmpty()) emit projectInstallFailed(arg_projectId);
 }

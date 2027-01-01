@@ -30,6 +30,8 @@ private slots:
     void extractRejectsDamagedEntries_data();
     void extractRejectsDamagedEntries();
     void extractRejectsArchivesLargerThanTheDrive();
+    void extractEnforcesLimitsAndCancel();
     void packsCannotReplaceHoppersFiles_data();
     void packsCannotReplaceHoppersFiles();
+    void playerListFilesRefusedInArchiveAndOverrides();
 };

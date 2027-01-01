@@ -14,6 +14,48 @@
 #include "../network/NetworkAccessManager.h"
 
 //---------------------------------------------------------------------------
+// Helpers
+//---------------------------------------------------------------------------
+namespace
+{
+    class BoundedHashingFile final : public HashingFile
+    {
+    public:
+        BoundedHashingFile(const QString& arg_path, QCryptographicHash::Algorithm arg_algorithm, qint64 arg_maxBytes)
+            : HashingFile(arg_path, arg_algorithm), m_maxBytes(arg_maxBytes) {}
+
+        bool open(OpenMode arg_mode) override
+        {
+            m_written = 0;
+            m_limitExceeded = false;
+            return HashingFile::open(arg_mode);
+        }
+
+        bool limitExceeded() const { return m_limitExceeded; }
+
+    protected:
+        qint64 writeData(const char* arg_data, qint64 arg_length) override
+        {
+            if(m_maxBytes > 0 && arg_length > m_maxBytes - m_written)
+            {
+                m_limitExceeded = true;
+                setErrorString(QObject::tr("Download exceeds maximum allowed size"));
+                return -1;
+            }
+
+            const qint64 written = HashingFile::writeData(arg_data, arg_length);
+            if(written > 0) m_written += written;
+            return written;
+        }
+
+    private:
+        qint64 m_maxBytes = 0;
+        qint64 m_written = 0;
+        bool m_limitExceeded = false;
+    };
+}
+
+//---------------------------------------------------------------------------
 // Constructors/Destructor
 //---------------------------------------------------------------------------
 ModFileDownloader::ModFileDownloader(QObject* argp_parent)
@@ -27,10 +69,23 @@ ModFileDownloader::~ModFileDownloader()
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
+void ModFileDownloader::setMaxDownloadBytes(qint64 arg_bytes)
+{
+    m_maxDownloadBytes = arg_bytes > 0 ? arg_bytes : 0;
+}
+
+qint64 ModFileDownloader::maxDownloadBytes() const
+{
+    return m_maxDownloadBytes;
+}
+
 void ModFileDownloader::start(const ModDownloadTask& arg_task, const QString& arg_savePath)
 {
     //Downloads land beside the final name and are only moved in once verified
     const QString partialPath = arg_savePath + ".part";
+    const qint64 limitBytes = m_maxDownloadBytes > 0
+                                  ? m_maxDownloadBytes
+                                  : (arg_task.isPackArchive ? DEFAULT_MAX_PACK_ARCHIVE_BYTES : DEFAULT_MAX_FILE_BYTES);
     qCInfo(NETWORK) << "Downloading" << arg_task.fileName << "to" << arg_savePath;
 
     //Modrinth publishes SHA-512, CurseForge SHA-1
@@ -41,7 +96,9 @@ void ModFileDownloader::start(const ModDownloadTask& arg_task, const QString& ar
 
     const int generation = ++m_generation;
     const QString fileName = arg_task.fileName;
-    HashingFile* p_file = new HashingFile(partialPath, useSha1 ? QCryptographicHash::Sha1 : QCryptographicHash::Sha512);
+    auto* p_file = new BoundedHashingFile(partialPath,
+                                          useSha1 ? QCryptographicHash::Sha1 : QCryptographicHash::Sha512,
+                                          limitBytes);
     NetworkTicket* p_ticket = NetworkAccessManager::instance().fetchData(arg_task.url, p_file);
     p_file->setParent(p_ticket);
     mp_ticket = p_ticket;
@@ -54,6 +111,19 @@ void ModFileDownloader::start(const ModDownloadTask& arg_task, const QString& ar
     QObject::connect(p_ticket, &NetworkTicket::cancelled, p_ticket, [partialPath]()
     {
         QFile::remove(partialPath);
+    });
+
+    QObject::connect(p_ticket, &NetworkTicket::progress, this,
+                     [this, generation, p_ticket, partialPath, limitBytes, fileName](qint64 arg_received, qint64 arg_total)
+    {
+        if(generation != m_generation) return;
+        if(arg_received > limitBytes || (arg_total > 0 && arg_total > limitBytes))
+        {
+            ++m_generation;
+            p_ticket->cancel();
+            QFile::remove(partialPath);
+            emit failed(tr("%1 exceeds the maximum download size").arg(fileName));
+        }
     });
 
     QObject::connect(p_ticket, &NetworkTicket::written, this,
@@ -84,9 +154,12 @@ void ModFileDownloader::start(const ModDownloadTask& arg_task, const QString& ar
         emit finished();
     });
 
-    QObject::connect(p_ticket, &NetworkTicket::failed, this, [this, generation](const QString& arg_error)
+    QObject::connect(p_ticket, &NetworkTicket::failed, this,
+                     [this, generation, p_file, fileName](const QString& arg_error)
     {
-        if(generation == m_generation) emit failed(arg_error);
+        if(generation != m_generation) return;
+        if(p_file->limitExceeded()) emit failed(tr("%1 exceeds the maximum download size").arg(fileName));
+        else emit failed(arg_error);
     });
 }
 

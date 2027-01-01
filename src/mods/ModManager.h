@@ -97,6 +97,11 @@ public:
 
 private:
     //-----------------------------------------------------------------------
+    // Private Functions
+    //-----------------------------------------------------------------------
+    bool mf_serverBusy() const;
+
+    //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<Server> mp_server;
@@ -116,6 +121,7 @@ signals:
     void checkingUpdatesChanged();
     void modsChanged();
     void errorOccurred(const QString& arg_message);
+    void projectInstallFailed(const QString& arg_projectId);
 
     //arg_blockedFiles: [{ name, url }] to download by hand from CurseForge
     void modpackInstalled(const QString& arg_title, const QVariantList& arg_blockedFiles);

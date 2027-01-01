@@ -30,6 +30,12 @@ class ModFileDownloader : public QObject
 
 public:
     //-----------------------------------------------------------------------
+    // Constants
+    //-----------------------------------------------------------------------
+    static constexpr qint64 DEFAULT_MAX_FILE_BYTES = 256LL * 1024 * 1024;
+    static constexpr qint64 DEFAULT_MAX_PACK_ARCHIVE_BYTES = 512LL * 1024 * 1024;
+
+    //-----------------------------------------------------------------------
     // Constructors/Destructor
     //-----------------------------------------------------------------------
     explicit ModFileDownloader(QObject* argp_parent = nullptr);
@@ -44,11 +50,16 @@ public:
     //Neither signal follows for a cancelled download
     void cancel();
 
+    //Zero restores the per-task default limits above
+    void setMaxDownloadBytes(qint64 arg_bytes);
+    qint64 maxDownloadBytes() const;
+
 private:
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<NetworkTicket> mp_ticket;
+    qint64 m_maxDownloadBytes = 0;
     int m_generation = 0;
 
 signals:

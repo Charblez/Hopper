@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QPair>
+#include <QUrl>
 
 #include "ModpackFiles.h"
 #include "ModrinthApi.h"
@@ -16,7 +17,51 @@
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
-ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index, const ModpackTarget& arg_target)
+QStringList ModpackManifest::modrinthAllowedHosts()
+{
+    return {QStringLiteral("cdn.modrinth.com"),
+            QStringLiteral("github.com"),
+            QStringLiteral("raw.githubusercontent.com"),
+            QStringLiteral("gitlab.com")};
+}
+
+QStringList ModpackManifest::curseForgeAllowedHosts()
+{
+    return {QStringLiteral("edge.forgecdn.net"),
+            QStringLiteral("mediafilez.forgecdn.net"),
+            QStringLiteral("media.forgecdn.net")};
+}
+
+QStringList ModpackManifest::defaultAllowedDownloadHosts()
+{
+    return modrinthAllowedHosts() + curseForgeAllowedHosts();
+}
+
+bool ModpackManifest::isAllowedDownloadUrl(const QString& arg_url, const QStringList& arg_allowedHosts)
+{
+    if(arg_url.isEmpty() || arg_url.trimmed() != arg_url) return false;
+
+    const QUrl url(arg_url, QUrl::StrictMode);
+    if(!url.isValid() || url.scheme().compare(QLatin1String("https"), Qt::CaseInsensitive) != 0) return false;
+    if(!url.userInfo().isEmpty()) return false;
+
+    const int port = url.port();
+    if(port != -1 && port != 443) return false;
+
+    const QString host = url.host(QUrl::FullyEncoded).toLower();
+    if(host.isEmpty() || host.endsWith('.')) return false;
+
+    const QStringList allowed = arg_allowedHosts.isEmpty() ? defaultAllowedDownloadHosts() : arg_allowedHosts;
+    for(const QString& entry : allowed)
+    {
+        if(host == entry.trimmed().toLower()) return true;
+    }
+    return false;
+}
+
+ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
+                                                   const ModpackTarget& arg_target,
+                                                   const QStringList& arg_allowedHosts)
 {
     ModpackManifest manifest;
     if(arg_index.isEmpty())
@@ -69,13 +114,19 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
             manifest.error = QObject::tr("It contains an unsafe path: %1").arg(path);
             return manifest;
         }
+        if(ModpackFiles::isPlayerListPath(path))
+        {
+            manifest.error = QObject::tr("It contains a disallowed player list file: %1").arg(path);
+            return manifest;
+        }
         if(ModpackFiles::isProtectedPath(path)) continue;
 
+        const QStringList allowedHosts = arg_allowedHosts.isEmpty() ? modrinthAllowedHosts() : arg_allowedHosts;
         QString url;
         for(const QJsonValue& download : file.value("downloads").toArray())
         {
             const QString candidate = download.toString();
-            if(candidate.startsWith("https://") || candidate.startsWith("http://"))
+            if(isAllowedDownloadUrl(candidate, allowedHosts))
             {
                 url = candidate;
                 break;
@@ -91,8 +142,13 @@ ModpackManifest ModpackManifest::fromModrinthIndex(const QJsonObject& arg_index,
         task.sha512 = file.value("hashes").toObject().value("sha512").toString();
         task.sha1 = file.value("hashes").toObject().value("sha1").toString();
 
-        //Every pack file must be verifiable
-        if(task.url.isEmpty() || (task.sha512.isEmpty() && task.sha1.isEmpty()))
+        //Every pack file must use an allowed HTTPS host and be verifiable
+        if(task.url.isEmpty())
+        {
+            manifest.skipped.append(QObject::tr("Skipped %1: no allowed HTTPS download").arg(path));
+            continue;
+        }
+        if(task.sha512.isEmpty() && task.sha1.isEmpty())
         {
             manifest.skipped.append(QObject::tr("Skipped %1: no verifiable download").arg(path));
             continue;
@@ -142,7 +198,7 @@ ModpackManifest ModpackManifest::fromCurseForgeManifest(const QJsonObject& arg_m
     }
 
     const QString overrides = arg_manifest.value("overrides").toString(QStringLiteral("overrides"));
-    if(!ZipArchive::isSafeRelativePath(overrides))
+    if(!ZipArchive::isSafeRelativePath(overrides) || ModpackFiles::isProtectedPath(overrides))
     {
         manifest.error = QObject::tr("It contains an unsafe path: %1").arg(overrides);
         return manifest;

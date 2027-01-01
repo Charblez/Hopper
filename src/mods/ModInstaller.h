@@ -7,6 +7,9 @@
 #pragma once
 //---------------------------------------------------------------------------
 
+#include <atomic>
+#include <memory>
+
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -25,6 +28,7 @@
 class InstalledModsModel;
 class ModFileDownloader;
 class QJsonObject;
+class QThread;
 struct ModpackManifest;
 
 //---------------------------------------------------------------------------
@@ -124,12 +128,16 @@ private:
     void mf_applyModpackOverrides();
     void mf_failModpack(const QString& arg_message);
     void mf_discardModpackFiles();
+    void mf_releaseModpackLock();
     bool mf_serverBusy() const;
+    void mf_emitProjectFailure(const QString& arg_projectId);
 
     //-----------------------------------------------------------------------
     // Private Variables
     //-----------------------------------------------------------------------
     QPointer<Server> mp_server;
+    QPointer<Server> mp_modpackServer;
+    QPointer<QThread> mp_modpackThread;
     InstalledModsModel* mp_installedModel = nullptr;
     ModFileDownloader* mp_downloader = nullptr;
     QPointer<NetworkTicket> mp_ticket;
@@ -145,6 +153,7 @@ private:
     QString m_currentName;
     int m_generation = 0;       //Replies and workers from a cancelled run are dropped
     ModpackState m_modpack;
+    std::shared_ptr<std::atomic_bool> m_modpackCancel;
     int m_modpackWorkers = 0;   //Extract or merge threads still running
 
 signals:
@@ -155,6 +164,7 @@ signals:
     void finished();
     void modsChanged();
     void errorOccurred(const QString& arg_message);
+    void projectInstallFailed(const QString& arg_projectId);
 
     //arg_blockedFiles: [{ name, url }] to download by hand from CurseForge
     void modpackInstalled(const QString& arg_title, const QVariantList& arg_blockedFiles);
