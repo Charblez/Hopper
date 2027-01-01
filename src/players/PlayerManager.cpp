@@ -176,7 +176,7 @@ void PlayerManager::setServer(Server* argp_server)
         PlayerActivity* p_activity = mp_server->playerActivity();
         QObject::connect(mp_server, &Server::statusChanged, this, &PlayerManager::editableChanged);
         QObject::connect(mp_server, &Server::serverDirChanged, this, &PlayerManager::mf_openServer);
-        QObject::connect(p_activity, &PlayerActivity::changed, &m_rebuildTimer, qOverload<>(&QTimer::start));
+        QObject::connect(p_activity, &PlayerActivity::changed, this, [this]() { m_rebuildTimer.start(); });
         QObject::connect(p_activity, &PlayerActivity::chatChanged, this, &PlayerManager::mf_onChatChanged);
         QObject::connect(p_activity, &PlayerActivity::onlineChanged, this, &PlayerManager::mf_onOnlineChanged);
     }

@@ -25,7 +25,8 @@ namespace
     bool sf_isReservedWindowsName(const QString& arg_name)
     {
         const qsizetype dot = arg_name.indexOf('.');
-        const QString stem = (dot >= 0 ? arg_name.left(dot) : arg_name).toLower();
+        QString stem = (dot >= 0 ? arg_name.left(dot) : arg_name).toLower();
+        while(stem.endsWith(' ')) stem.chop(1);
         static const QSet<QString> reserved = {
             "con", "prn", "aux", "nul",
             "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",

@@ -186,4 +186,10 @@ void PlayerPerfTests::serverSwitchingCancelsStaleRead()
     QCOMPARE(manager.players()->rowCount(), 2);
     QVERIFY(manager.players()->findByName("Small0"));
     QVERIFY(!manager.players()->findByName("Large0"));
+
+    //Inactive server's activity signal must be disconnected after switching
+    QSignalSpy selectedChanged(&manager, &PlayerManager::selectedChanged);
+    emit serverA.playerActivity()->changed();
+    QTest::qWait(200);
+    QCOMPARE(selectedChanged.count(), 0);
 }

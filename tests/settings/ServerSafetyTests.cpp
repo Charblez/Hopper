@@ -189,7 +189,7 @@ void ServerSafetyTests::resetWorldRemovesDimensionsAndBlocksUnsafeNames()
     writeFile(dir.filePath("regularfile"), "keep");
 
     QStringList unsafeNames = {"", ".", "..", "../escape", "sub/world", "sub\\world",
-                               "/abs", "C:\\abs", "world:stream", "CON", "NUL",
+                               "/abs", "C:\\abs", "world:stream", "CON", "CON .foo", "NUL",
                                "PLUGINS", "plugins.", "plugins ", "regularfile"};
     unsafeNames.append(protectedFolders);
     for(const QString& unsafe : unsafeNames)
